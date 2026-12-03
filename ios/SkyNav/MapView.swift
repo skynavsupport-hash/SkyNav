@@ -20,7 +20,7 @@ struct SkyMapView: UIViewRepresentable {
         map.compassView.isHidden = true            // SkyNav's own compass control does this
         map.allowsTilting = false
         map.zoomLevel = 12
-        map.maximumZoomLevel = 16
+        map.maximumZoomLevel = 19   // thermal zoom goes up to 19 (16 held every thermal zoom setting above 1× at the same zoom)
         context.coordinator.map = map
         handle.map = map
         // hold on the map: Go to that point (or the waypoint under your finger), as Android
@@ -46,6 +46,7 @@ struct SkyMapView: UIViewRepresentable {
         private var styleLoaded = false
         private var shown = [String: Int]()          // overlay versions already on the map
         private var lastCenteredMs: Int64 = -1
+        private var lastLat = 0.0, lastLon = 0.0, lastFixAt = 0.0, fixInterval = 1.0
         private var layersShown = ""
         private var kk7Shown = ""
         private var leeShown = ""
@@ -179,20 +180,27 @@ struct SkyMapView: UIViewRepresentable {
             let e = parent.engine
             let d = e.data
             // the glider and the camera: every update
-            if d.hasFix && d.timeMs != lastCenteredMs {
-                // once per new fix (not on every screen update: that would fight the camera animation)
+            // a new GPS position (not just a new barometer reading: those come 10 times a second and made the camera
+            // restart its glide each time, rushing to the fix and then standing still: the jumpy map)
+            let moved = d.hasFix && (d.lat != lastLat || d.lon != lastLon)
+            if moved {
+                lastLat = d.lat; lastLon = d.lon
+                let now = CACurrentMediaTime()
+                let gap = lastFixAt > 0 ? now - lastFixAt : 0
+                lastFixAt = now
+                // how often fixes come (1 s from the phone, 0.2–1 s from varios), smoothed: the glide lasts that long
+                if gap > 0.05 && gap < 3 { fixInterval = fixInterval * 0.7 + gap * 0.3 }
                 if parent.follow {
-                    // glide from where the camera is to the new fix over the time between fixes, at an even speed,
-                    // so the map (and the glider at its middle) moves smoothly instead of hopping once a second
-                    let gap = lastCenteredMs > 0 ? Double(d.timeMs - lastCenteredMs) / 1000 : 0
-                    lastCenteredMs = d.timeMs
+                    // glide at an even speed from where the camera is to the new fix, arriving as the next one comes:
+                    // the map (and the glider at its middle) keeps moving instead of hopping once a second
                     let z = followZoom(map, s, d)
                     if Diag.on { Diag.fixes += 1; Diag.zoomWanted = z; Diag.zoomShown = map.zoomLevel; Diag.thermalling = d.thermal.thermalling; Diag.zoomScale = s.thermalZoomScale }
                     let cam = map.camera
                     cam.centerCoordinate = CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon)
                     cam.heading = s.northUp ? 0 : e.heading
                     cam.altitude = map.camera.altitude * pow(2, map.zoomLevel - z)
-                    let dt = gap > 0 && gap < 3 ? min(max(gap * 1.05, 0.3), 1.6) : 0
+                    let dt = lastCenteredMs > 0 && gap > 0 && gap < 3 ? min(max(fixInterval * 1.08, 0.2), 1.6) : 0
+                    lastCenteredMs = d.timeMs
                     map.setCamera(cam, withDuration: dt, animationTimingFunction: CAMediaTimingFunction(name: .linear))
                 }
             } else if parent.follow && !s.northUp && e.compassHeading {
@@ -200,7 +208,7 @@ struct SkyMapView: UIViewRepresentable {
                 let h = e.heading
                 if abs(((h - map.direction + 540).truncatingRemainder(dividingBy: 360)) - 180) > 3 { map.setDirection(h, animated: true) }
             }
-            if !parent.follow { lastCenteredMs = -1 }
+            if !parent.follow { lastCenteredMs = -1; lastLat = 0; lastLon = 0 }
             publishCamera(map)
             style.layer(withIdentifier: "glider")?.isVisible = false
             // layers switched on/off in the layers sheet
@@ -271,8 +279,8 @@ struct SkyMapView: UIViewRepresentable {
             let base: Double
             if thermal {
                 if savedZoom == nil { savedZoom = cur }
-                // as Android's (zoom 15.6 at 1×), and 1.5× closer on iPhone, as asked after flying both
-                base = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4) * 1.5), 19)
+                // as Android's: zoom 15.6 at 1×, 1.5× and 2× closer and so on (the map allows up to 19)
+                base = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4)), 19)
             } else if let z = landZoom { savedZoom = nil; base = z }
             else if let z = taskZoom { savedZoom = nil; base = z }
             else if let z = xcZoom { savedZoom = nil; base = z }
@@ -410,7 +418,7 @@ struct SkyMapView: UIViewRepresentable {
             style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
             style.setImage(windArrowImage(), forName: m.IMG_CONV_ARROW)
             styleLoaded = true
-            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""; leeShown = ""; trigShown = "?"; lastRamp = ""; reliefShown = ""
+            shown = [:]; layersShown = ""; lastCenteredMs = -1; lastLat = 0; lastLon = 0; kk7Shown = ""; opacityShown = ""; leeShown = ""; trigShown = "?"; lastRamp = ""; reliefShown = ""
             refresh(mapView)
         }
 
