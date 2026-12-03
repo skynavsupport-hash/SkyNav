@@ -16,3 +16,7 @@ jobs:
           done
           echo "== no UA"; curl -s -o /dev/null -m 20 -H "User-Agent:" -w "http %{http_code} %{time_total}s\n" "$U" || echo failed
           curl -sI -m 20 "$U" | head -20
+          sleep 2
+          echo "== body"; curl -s -m 25 -A "SkyNav/1 (paragliding; skynav.support@gmail.com)" "$U" -o body.json -w "http %{http_code}\n" || true
+          head -c 300 body.json; echo
+          python3 -c "import json;j=json.load(open('body.json'));a=j.get('ac') or j.get('aircraft') or [];print('AIRCRAFT',len(a));[print(' ',x.get('flight','').strip() or x.get('r',''),x.get('t',''),x.get('alt_baro'),'ft',round(x.get('lat',0),2),round(x.get('lon',0),2)) for x in a[:15]]" || true
