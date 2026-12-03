@@ -261,8 +261,8 @@ struct PacksView: View {
     var body: some View {
         let d = engine.data
         let here: (Double, Double)? = d.hasFix ? (d.lat, d.lon) : nil
-        let mapBytes = off.areas.reduce(Int64(0)) { $0 + $1.bytes } + store.installed.reduce(Int64(0)) { $0 + fileBytes([$1.mapPath, $1.demPath, $1.contoursPath]) }
-        let covered = here.map { h in off.areas.contains { $0.complete && $0.box.contains(lat: h.0, lon: h.1) } || store.installed.contains { $0.box.contains(lat: h.0, lon: h.1) } } ?? false
+        let mapBytes: Int64 = summaryBytes()
+        let covered: Bool = isCovered(here)
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 // ---- summary
@@ -334,6 +334,40 @@ struct PacksView: View {
         .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
     }
 
+    private func summaryBytes() -> Int64 {
+        var n: Int64 = 0
+        for a in off.areas { n += a.bytes }
+        for p in store.installed { n += fileBytes([p.mapPath, p.demPath, p.contoursPath]) }
+        return n
+    }
+    private func isCovered(_ here: (Double, Double)?) -> Bool {
+        guard let h = here else { return false }
+        if off.areas.contains(where: { $0.complete && $0.box.contains(lat: h.0, lon: h.1) }) { return true }
+        return store.installed.contains(where: { $0.box.contains(lat: h.0, lon: h.1) })
+    }
+    private func satLine(_ i: InstalledPack, _ ps: MLNOfflinePack?) -> String {
+        if let p = ps {
+            if p.state == .complete { return "🛰 Satellite map saved · \(mb(Int64(p.progress.countOfBytesCompleted)))" }
+            return "🛰 Satellite map \(OfflineStore.percent(p))%"
+        }
+        if !off.hasKey { return "🛰 Satellite map: needs your MapTiler key (Settings → Map)" }
+        let est = Int(OfflineArea.shared.satEstimateMb(b: i.box, maxZoom: Int32(OfflineStore.satMax)))
+        return "🛰 No satellite map saved (+\(est) MB)"
+    }
+    private func packLine(_ r: Row, _ remote: PackInfo?, _ inst: InstalledPack?, _ prog: PackStore.Progress?, _ newer: Bool) -> String {
+        if let e = prog?.error { return e }
+        if let p = prog {
+            let pc = p.total > 0 ? Int(100 * p.done / p.total) : 0
+            return "Downloading \(mb(p.done)) of \(mb(p.total)) (\(pc)%)"
+        }
+        if let i = inst {
+            let built = i.built.isEmpty ? "" : " · map of \(i.built)"
+            return "On this phone · \(mb(fileBytes([i.mapPath, i.demPath, i.contoursPath])))" + built + (newer ? " · update available" : "")
+        }
+        if let rp = remote { return mb(rp.totalBytes) + (rp.built.isEmpty ? "" : " · map of \(rp.built)") }
+        return ""
+    }
+
     private func card<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 4, content: c)
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -384,7 +418,10 @@ struct PacksView: View {
         let remote = store.remote.first { $0.id == r.id }
         let inst = store.installed.first { $0.id == r.id }
         let prog = store.progress[r.id]
-        let newer = inst != nil && remote != nil && remote!.built > inst!.built
+        let newer: Bool = {
+            guard let i = inst, let rp = remote else { return false }
+            return rp.built > i.built
+        }()
         let ps = off.packSats[r.id]
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
@@ -393,23 +430,10 @@ struct PacksView: View {
                 Spacer()
                 if let h = here, r.box.contains(lat: h.0, lon: h.1) { Image(systemName: "location.fill").foregroundStyle(Sky.accent) }
             }
-            Group {
-                if let e = prog?.error { Text(e).foregroundStyle(Sky.warn) }
-                else if let p = prog { Text("Downloading \(mb(p.done)) of \(mb(p.total)) (\(p.total > 0 ? Int(100 * p.done / p.total) : 0)%)").foregroundStyle(Sky.dim) }
-                else if let i = inst {
-                    Text("On this phone · \(mb(fileBytes([i.mapPath, i.demPath, i.contoursPath])))" + (i.built.isEmpty ? "" : " · map of \(i.built)") + (newer ? " · update available" : ""))
-                        .foregroundStyle(newer ? Sky.warn : Sky.dim)
-                } else if let rp = remote { Text(mb(rp.totalBytes) + (rp.built.isEmpty ? "" : " · map of \(rp.built)")).foregroundStyle(Sky.dim) }
-            }
-            .font(.system(size: 13))
+            Text(packLine(r, remote, inst, prog, newer)).font(.system(size: 13))
+                .foregroundStyle(prog?.error != nil || newer ? Sky.warn : Sky.dim)
             if let p = prog, p.error == nil { ProgressView(value: Double(p.done), total: Double(max(p.total, 1))).tint(Sky.accent) }
-            if let i = inst {
-                Text(ps?.state == .complete ? "🛰 Satellite map saved · \(mb(Int64(ps!.progress.countOfBytesCompleted)))"
-                     : ps != nil ? "🛰 Satellite map \(OfflineStore.percent(ps!))%"
-                     : !off.hasKey ? "🛰 Satellite map: needs your MapTiler key (Settings → Map)"
-                     : "🛰 No satellite map saved (+\(Int(OfflineArea.shared.satEstimateMb(b: i.box, maxZoom: Int32(OfflineStore.satMax)))) MB)")
-                    .font(.system(size: 13)).foregroundStyle(Sky.dim)
-            }
+            if let i = inst { Text(satLine(i, ps)).font(.system(size: 13)).foregroundStyle(Sky.dim) }
             HStack(spacing: 4) {
                 act("Show", "map") { show(r.box) }
                 if let rp = remote, prog == nil || prog?.error != nil, inst == nil || newer || prog?.error != nil {
@@ -472,6 +496,12 @@ struct PacksView: View {
     private func areaCard(_ a: OfflineStore.Area, _ here: (Double, Double)?) -> some View {
         let running = off.jobs.contains { $0.id == a.name && $0.error == nil }
         let f = DateFormatter(); f.dateFormat = "d MMM yyyy"
+        let size = "\(Int(a.box.widthKm)) × \(Int(a.box.heightKm)) km · \(mb(a.bytes)) · "
+        var sat = ""
+        if let st = a.sat { sat = "🛰 satellite" + (st.state == .complete ? "" : " \(OfflineStore.percent(st))%") + " · " }
+        let when = a.savedMs > 0 ? f.string(from: Date(timeIntervalSince1970: Double(a.savedMs) / 1000)) : ""
+        let state = a.complete ? "" : (running ? " · downloading \(a.percent)%" : " · incomplete (\(a.percent)%)")
+        let line: String = size + sat + when + state
         return card {
             HStack(spacing: 6) {
                 if a.complete { Image(systemName: "checkmark.circle.fill").foregroundStyle(Sky.climb) }
@@ -479,10 +509,7 @@ struct PacksView: View {
                 Spacer()
                 if let h = here, a.box.contains(lat: h.0, lon: h.1) { Image(systemName: "location.fill").foregroundStyle(Sky.accent) }
             }
-            Text("\(Int(a.box.widthKm)) × \(Int(a.box.heightKm)) km · \(mb(a.bytes)) · " +
-                 (a.sat != nil ? "🛰 satellite" + (a.sat!.state == .complete ? "" : " \(OfflineStore.percent(a.sat!))%") + " · " : "") +
-                 (a.savedMs > 0 ? f.string(from: Date(timeIntervalSince1970: Double(a.savedMs) / 1000)) : "") +
-                 (a.complete ? "" : running ? " · downloading \(a.percent)%" : " · incomplete (\(a.percent)%)"))
+            Text(line)
                 .font(.system(size: 13)).foregroundStyle(a.complete || running ? Sky.dim : Sky.warn)
             if a.sat == nil && !off.hasKey { Text("🛰 Satellite map: needs your MapTiler key (Settings → Map)").font(.system(size: 13)).foregroundStyle(Sky.dim) }
             HStack(spacing: 4) {

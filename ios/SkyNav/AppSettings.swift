@@ -186,7 +186,6 @@ final class AppSettings: ObservableObject {
     // Display & units
     var keepScreenOn: Bool { get { rd("screenOn", true) } set { put("screenOn", newValue) } }
     var landSplit: Bool { get { rd("landSplit", false) } set { put("landSplit", newValue) } }
-    var autoRotate: Bool { get { rd("autoRotate", false) } set { put("autoRotate", newValue) } }
     var textSize: Int { get { rd("textSize", 1) } set { put("textSize", newValue) } }
     var varioAvgSec: Double { get { rd("varioAvg", 1.0) } set { put("varioAvg", newValue) } }
     var nettoAvgSec: Int { get { rd("nettoAvg", 3) } set { put("nettoAvg", newValue) } }
@@ -267,7 +266,6 @@ final class AppSettings: ObservableObject {
     var varioResponse: Int { get { rd("varioResp", 1) } set { put("varioResp", newValue) } }
     var readoutInsts: String { get { rd("readoutInsts", "") } set { put("readoutInsts", newValue) } }
     var readoutEveryMin: Int { get { rd("readoutEveryMin", 0) } set { put("readoutEveryMin", newValue) } }
-    var headsetKeys: Bool { get { rd("headsetKeys", false) } set { put("headsetKeys", newValue) } }
     var zelloHold: Bool { get { rd("zelloHold", true) } set { put("zelloHold", newValue) } }
 
     /// kk7 thermals and skyways: season and time of day ("auto", "all", …), as Android.
