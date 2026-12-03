@@ -16,6 +16,8 @@ data class LivePilot(val id: String, val name: String, val glider: String, val l
                      val alt: Int, val vario: Double, val track: Int, val ageS: Long, val short: String = "") {
     /** Code on the map: their code (up to 3 letters), else the first three letters of their name. */
     val mapName: String get() = short.take(3).ifBlank { name.filter { it.isLetterOrDigit() }.take(3).uppercase() }
+    /** [short] under a name Swift can use ("short" is a C type name there): an OGN pilot's PG / HG. */
+    val typeCode: String get() = short
 }
 
 /** The live tracking settings (Settings → Live tracking on Android). */

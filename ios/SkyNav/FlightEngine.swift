@@ -597,7 +597,7 @@ final class FlightEngine: ObservableObject {
                      : m.liveThermalsJson(list: self.liveThermals, at: nil)
         }))
         out.append((m.SRC_OTHERS, othersVersion, { m.othersJson(list: self.otherPilots.map { p in
-            MapOverlays.PilotDot(id: p.id, label: [p.short.isEmpty ? "PG" : p.short, Fmt.shared.alt(m: Double(p.alt))].joined(separator: " "),
+            MapOverlays.PilotDot(id: p.id, label: [p.typeCode.isEmpty ? "PG" : p.typeCode, Fmt.shared.alt(m: Double(p.alt))].joined(separator: " "),
                                  lat: p.lat, lon: p.lon, ageS: Int32(clamping: p.ageS)) }) }))
         out.append((m.SRC_REACH, landingVersion, { self.landingJson }))
         // air traffic, the flight alert line and the conflict zone
