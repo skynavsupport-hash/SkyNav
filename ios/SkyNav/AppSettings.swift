@@ -132,8 +132,107 @@ final class AppSettings: ObservableObject {
 
     /** Air traffic warning settings for the shared TrafficWatch. */
     func trafficSettings() -> TrafficWatch.Settings {
-        TrafficWatch.Settings(flightAlert: flightAlert, flightAlertKm: 5, red: trafficRed, amber: trafficAmber, redM: 500, amberM: 1000)
+        TrafficWatch.Settings(flightAlert: flightAlert, flightAlertKm: Int32(flightAlertKm), red: trafficRed, amber: trafficAmber,
+                              redM: Int32(trafficRedM), amberM: Int32(trafficAmberM))
     }
+
+    // MARK: the rest of Android's settings, under Android's own names and defaults (Settings.kt)
+
+    private func rd<T>(_ k: String, _ def: T) -> T { d.object(forKey: k) as? T ?? def }
+    private func put(_ k: String, _ v: Any) { objectWillChange.send(); d.set(v, forKey: k) }
+
+    // Pilot & wing
+    var polarClass: String { get { rd("polarClass", "B") } set { put("polarClass", newValue) } }
+    var polarWing: String { get { rd("polarWing", "") } set { put("polarWing", newValue) } }
+    var polarTrimKmh: Double { get { rd("polarTrimKmh", 0.0) } set { put("polarTrimKmh", newValue) } }
+    var polarTrimSink: Double { get { rd("polarTrimSink", 0.0) } set { put("polarTrimSink", newValue) } }
+    var polarFullKmh: Double { get { rd("polarFullKmh", 0.0) } set { put("polarFullKmh", newValue) } }
+    var polarFullSink: Double { get { rd("polarFullSink", 0.0) } set { put("polarFullSink", newValue) } }
+    func polar() -> Polar { SettingsInfo.shared.polar(cls: polarClass, wing: polarWing, trimKmh: polarTrimKmh, trimSink: polarTrimSink, fullKmh: polarFullKmh, fullSink: polarFullSink) }
+
+    // Air traffic
+    var flightAlertKm: Int { get { rd("flightAlertKm", 5) } set { put("flightAlertKm", newValue) } }
+    var trafficRedM: Int { get { rd("trafficRedM", 500) } set { put("trafficRedM", newValue) } }
+    var trafficAmberM: Int { get { rd("trafficAmberM", 1000) } set { put("trafficAmberM", newValue) } }
+
+    // Airspace warnings
+    var airspaceClasses: [String] { get { rd("airClasses", SettingsInfo.shared.defaultAirspaceClasses()) } set { put("airClasses", newValue) } }
+    var airspaceHorizontal: Double { get { rd("airH", 500.0) } set { put("airH", newValue) } }
+    var airspaceVertical: Double { get { rd("airV", 100.0) } set { put("airV", newValue) } }
+
+    // Calls & notifications (iPhone: a Focus does it)
+    var quietFlight: Bool { get { rd("quietFlight", false) } set { put("quietFlight", newValue) } }
+
+    // Competition
+    var ceiling: Double { get { rd("ceiling", 0.0) } set { put("ceiling", newValue) } }
+    var ceilingWarn: Double { get { rd("ceilingWarn", 100.0) } set { put("ceilingWarn", newValue) } }
+    var compCode: String { get { rd("compCode", "") } set { put("compCode", newValue) } }
+    var compAutoSend: Bool { get { rd("compAutoSend", true) } set { put("compAutoSend", newValue) } }
+    var startWindowMin: Int { get { rd("startWindow", 2) } set { put("startWindow", newValue) } }
+
+    // Display & units
+    var keepScreenOn: Bool { get { rd("screenOn", true) } set { put("screenOn", newValue) } }
+    var landSplit: Bool { get { rd("landSplit", false) } set { put("landSplit", newValue) } }
+    var autoRotate: Bool { get { rd("autoRotate", false) } set { put("autoRotate", newValue) } }
+    var textSize: Int { get { rd("textSize", 1) } set { put("textSize", newValue) } }
+    var varioAvgSec: Double { get { rd("varioAvg", 1.0) } set { put("varioAvg", newValue) } }
+    var nettoAvgSec: Int { get { rd("nettoAvg", 3) } set { put("nettoAvg", newValue) } }
+    var avgSec: Int { get { rd("avgSec", 30) } set { put("avgSec", newValue) } }
+    var altUnit: String { get { rd("uAlt", "M") } set { put("uAlt", newValue) } }
+    var speedUnit: String { get { rd("uSpeed", "KMH") } set { put("uSpeed", newValue) } }
+    var varioUnit: String { get { rd("uVario", "MS") } set { put("uVario", newValue) } }
+    var distUnit: String { get { rd("uDist", "KM") } set { put("uDist", newValue) } }
+    /// Where banners and alerts were dragged to (Android: mv_<key>_x/y), and Put back.
+    func moveX(_ key: String) -> Double { rd("mv_\(key)_x", 0.0) }
+    func moveY(_ key: String) -> Double { rd("mv_\(key)_y", 0.0) }
+    func setMove(_ key: String, _ x: Double, _ y: Double) { put("mv_\(key)_x", x); put("mv_\(key)_y", y) }
+    func resetMoves() {
+        for k in d.dictionaryRepresentation().keys where k.hasPrefix("mv_") || k == "sideViewDx" || k == "sideViewDy" { d.removeObject(forKey: k) }
+        objectWillChange.send()
+    }
+
+    // Flight archive
+    var flightArchive: String { get { rd("flightArchive", "off") } set { put("flightArchive", newValue) } }
+
+    // Glide & landing
+    var glideAvgSec: Int { get { rd("glideAvg", 20) } set { put("glideAvg", newValue) } }
+    var arrivalGlide: Double { get { rd("arrGlide", 7.0) } set { put("arrGlide", newValue) } }
+    var landingAreaAgl: Double { get { rd("landAgl", 100.0) } set { put("landAgl", newValue) } }
+    var landingGlide: Double { get { rd("landGlide", 7.0) } set { put("landGlide", newValue) } }
+    var landingSatellite: Bool { get { rd("landSat", false) } set { put("landSat", newValue) } }
+    var sideViewAuto: Bool { get { rd("sideViewAuto", true) } set { put("sideViewAuto", newValue) } }
+
+    // Map
+    var autoZoomXc: Bool { get { rd("autoZoomXc", true) } set { put("autoZoomXc", newValue) } }
+    var convCalmAll: Bool { get { rd("convCalmAll", false) } set { put("convCalmAll", newValue) } }
+    var adaptiveColours: Bool { get { rd("adaptiveColours", false) } set { put("adaptiveColours", newValue) } }
+    var leeWindHeight: String { get { rd("leeWindHeight", "AUTO") } set { put("leeWindHeight", newValue) } }
+    var windFixed: Bool { get { rd("windFixed", false) } set { put("windFixed", newValue) } }
+    var convergenceOpacity: Double { get { rd("convOp", 0.75) } set { put("convOp", newValue) } }
+    var kk7Opacity: Double { get { rd("kk7Opacity", 0.4) } set { put("kk7Opacity", newValue) } }
+    var landingOpacity: Double { get { rd("landOp", 0.75) } set { put("landOp", newValue) } }
+    var leeOpacity: Double { get { rd("leeOpacity", 0.4) } set { put("leeOpacity", newValue) } }
+    var triggersOpacity: Double { get { rd("trigOp", 0.75) } set { put("trigOp", newValue) } }
+
+    // Pilots nearby & live tracking
+    var othersAll: Bool { get { rd("othersAll", false) } set { put("othersAll", newValue) } }
+
+    // Simulator
+    var demoPilots: Int { get { rd("demoPilots", 5) } set { put("demoPilots", newValue) } }
+    var demoHideButtons: Bool { get { rd("demoHideButtons", false) } set { put("demoHideButtons", newValue) } }
+
+    // Sound & voice
+    /// 0 fast, 1 normal, 2 smooth (FlightComputer.setResponse).
+    var varioResponse: Int { get { rd("varioResp", 1) } set { put("varioResp", newValue) } }
+    var readoutInsts: String { get { rd("readoutInsts", "") } set { put("readoutInsts", newValue) } }
+    var readoutEveryMin: Int { get { rd("readoutEveryMin", 0) } set { put("readoutEveryMin", newValue) } }
+    var headsetKeys: Bool { get { rd("headsetKeys", false) } set { put("headsetKeys", newValue) } }
+    var zelloHold: Bool { get { rd("zelloHold", true) } set { put("zelloHold", newValue) } }
+
+    // Thermalling
+    var thermalMode: String { get { rd("thermalMode", "BUBBLES") } set { put("thermalMode", newValue) } }
+    var thermalZoomScale: Double { get { rd("thermalZoomScale", 2.0) } set { put("thermalZoomScale", newValue) } }
+    var thermalSound: Bool { get { rd("thermalSound", false) } set { put("thermalSound", newValue) } }
 }
 
 /// The map layers the iPhone app has, with the words Android saves them under.

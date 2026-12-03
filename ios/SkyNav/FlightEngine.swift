@@ -68,6 +68,11 @@ final class FlightEngine: ObservableObject {
     private var varioOnGroundFlag = false
     private var trafficNow: [Traffic] = []
     private var trafficCfg = AppSettings.shared.trafficSettings()
+    private var ceilingM = 0.0, ceilingWarnM = 100.0
+    private var ceilingState = 0, lastCeilingToneMs: Int64 = 0
+    private var lastAirspaceAlert: Int32 = -1, lastAirspaceToneMs: Int64 = 0
+    private var responseLevel: Int32 = -1
+    private var testUntilMs: Int64 = 0
 
     // overlay versions (main thread): the map redraws a source only when its version changes
     private var taskVersion = 0, wptVersion = 0, airVersion = 0, pilotsVersion = 0, goToVersion = 0, fixCount = 0
@@ -85,7 +90,6 @@ final class FlightEngine: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
-        UIApplication.shared.isIdleTimerDisabled = true   // keep the screen on while the app is open
         voice.engine = self
         loadNavFiles()
         applySettings()
@@ -163,7 +167,29 @@ final class FlightEngine: ObservableObject {
         let cfg = s.liveConfig(appVersion: appVersion(), deviceModel: deviceModel())
         let ground = varioOnGround
         let tc = s.trafficSettings()
-        flightQueue.async { self.liveConfig = cfg; self.varioOnGroundFlag = ground; self.trafficCfg = tc }
+        // Display & units: the same names as Android
+        SettingsInfo.shared.applyUnits(alt: s.altUnit, speed: s.speedUnit, vario: s.varioUnit, dist: s.distUnit)
+        UIApplication.shared.isIdleTimerDisabled = s.keepScreenOn
+        Sky.labelScale = SettingsInfo.shared.textScale(setting: Int32(s.textSize))
+        let polar = s.polar(), glideAvg = Int32(s.glideAvgSec), varioAvg = s.varioAvgSec, nettoAvg = Int32(s.nettoAvgSec)
+        let avg = Int32(s.avgSec), resp = Int32(s.varioResponse), arr = max(s.arrivalGlide, 2)
+        let classes = Set(s.airspaceClasses), airH = s.airspaceHorizontal, airV = s.airspaceVertical
+        let ceil = s.ceiling, ceilWarn = s.ceilingWarn
+        flightQueue.async {
+            self.liveConfig = cfg; self.varioOnGroundFlag = ground; self.trafficCfg = tc
+            let c = self.computer
+            c.polar = polar
+            c.glideWindowSec = glideAvg
+            c.varioAvgSec = varioAvg
+            if c.nettoAvgSec != nettoAvg { c.nettoAvgSec = nettoAvg }
+            if c.avgSec != avg { c.avgSec = avg }
+            if self.responseLevel != resp { self.responseLevel = resp; c.setResponse(level: resp) }
+            c.arrivalGlide = arr
+            c.airspaceClasses = classes
+            c.airspaceHorizontalMargin = airH
+            c.airspaceVerticalMargin = airV
+            self.ceilingM = ceil; self.ceilingWarnM = ceilWarn
+        }
     }
 
     // MARK: - sensors (flightQueue)
@@ -174,6 +200,7 @@ final class FlightEngine: ObservableObject {
         let d = computer.data
         live.onFix(d, config: liveConfig)
         checkTraffic(d)
+        checkCeilingAndAirspace(d)
         let flying = d.phase == FlightPhase.flying
         DispatchQueue.main.async {
             self.fixCount += 1
@@ -199,6 +226,49 @@ final class FlightEngine: ObservableObject {
         }
     }
 
+    /// Altitude ceiling (Competition) and airspace warnings, as Android's FlightService: one beep entering the
+    /// warning band or a nearer airspace alert, a repeating alarm while above the ceiling or inside an airspace.
+    private func checkCeilingAndAirspace(_ d: FlightData) {
+        let now = nowMs()
+        if ceilingM > 0 && d.hasFix {
+            let margin = ceilingM - d.altitude
+            let state = margin < 0 ? 2 : (margin <= ceilingWarnM ? 1 : 0)
+            if state > ceilingState || (state == 2 && now - lastCeilingToneMs > 5_000) {
+                AudioServicesPlaySystemSound(state == 2 ? 1005 : 1057)
+                if state == 2 { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
+                lastCeilingToneMs = now
+            }
+            ceilingState = state
+        }
+        let alert = d.airspaceWarnings.first?.alert
+        let ord: Int32 = alert.map { $0.ordinal } ?? -1
+        let inside = alert == AirspaceAlert.inside
+        let worse = alert != nil && (lastAirspaceAlert < 0 || ord < lastAirspaceAlert)
+        if worse || (inside && now - lastAirspaceToneMs > 10_000) {
+            AudioServicesPlaySystemSound(inside ? 1005 : 1057)
+            lastAirspaceToneMs = now
+        }
+        lastAirspaceAlert = ord
+    }
+
+    /// Settings → Sound & voice → Play test sound: 10 s from strong sink to strong climb, with your volume and thresholds.
+    func playTestSound(done: @escaping () -> Void) {
+        let until = nowMs() + 10_500
+        flightQueue.async { self.testUntilMs = until }
+        let tone = audio.tone
+        let wasOn = tone.enabled
+        tone.enabled = true
+        var i = 0
+        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { t in
+            tone.vario = -4.0 + 9.0 * Double(i) / 100
+            i += 1
+            if i > 100 { t.invalidate(); tone.vario = 0; tone.enabled = wasOn && self.settings.audioEnabled; done() }
+        }
+    }
+
+    /// Settings → GPS & altitude → Calibrate altitude: the known elevation where you stand (metres).
+    func setKnownAltitude(_ m: Double) { flightQueue.async { self.computer.setKnownAltitude(meters: m); self.publish(force: true) } }
+
     private func feedPressure(_ hPa: Double, _ timeMs: Int64) {
         computer.onPressure(hPa: hPa, timeMs: timeMs)
         updateSound(computer.data.vario)
@@ -222,6 +292,7 @@ final class FlightEngine: ObservableObject {
     }
 
     private func updateSound(_ v: Double) {
+        if nowMs() < testUntilMs { return }       // the test sound is playing
         let flying = computer.data.phase == FlightPhase.flying
         audio.tone.vario = (flying || varioOnGroundFlag) ? v : 0.0
     }

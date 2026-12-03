@@ -211,32 +211,3 @@ struct LiveSettingsView: View {
     }
 }
 
-struct SettingsView: View {
-    @ObservedObject private var s = AppSettings.shared
-
-    var body: some View {
-        Form {
-            Section("Pilot (written into every IGC file)") {
-                TextField("Pilot name", text: $s.pilotName)
-                TextField("Glider", text: $s.gliderType)
-            }
-            Section("Vario sound") {
-                Toggle("Sound on", isOn: $s.audioEnabled)
-                VStack(alignment: .leading) { Text("Volume"); Slider(value: $s.audioVolume, in: 0...1) }
-                Stepper(String(format: "Climb beep from %.1f m/s", s.climbThreshold), value: $s.climbThreshold, in: 0...1, step: 0.1)
-                Stepper(String(format: "Sink tone below %.1f m/s", s.sinkThreshold), value: $s.sinkThreshold, in: -6...(-0.5), step: 0.5)
-            }
-            Section("Voice") {
-                Toggle("Spoken task announcements", isOn: $s.announcements)
-            }
-            Section(header: Text("Maps"), footer: Text("A MapTiler key adds contour lines and the satellite map (maptiler.com, free plan).")) {
-                TextField("MapTiler key", text: $s.maptilerKey).textInputAutocapitalization(.never).autocorrectionDisabled()
-            }
-            Section("About") {
-                LabeledContent("Version", value: appVersion())
-                LabeledContent("IGC signing", value: Secrets.igcSignKey.isEmpty ? "Off (no key in this build)" : "On")
-            }
-        }
-        .navigationTitle("Settings")
-    }
-}

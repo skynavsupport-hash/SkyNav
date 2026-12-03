@@ -14,6 +14,8 @@ import SkyNavCore
 
 /// Android's colours (com.skynav.ui.Sky, dark theme).
 enum Sky {
+    /// Settings → Display & units → Text size: tile names and map labels (Android's Sky.labelScale).
+    static var labelScale: Double = 1
     static func c(_ hex: UInt32, _ a: Double = 1) -> Color {
         Color(red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255, opacity: a)
     }
@@ -114,7 +116,7 @@ struct InstrumentText: View {
                 OutlinedText(text: value, size: valueSize, color: valueColor)
                 StackedUnit(unit: unit, size: max(valueSize * 0.30, 10))
             }
-            OutlinedText(text: label, size: min(max(valueSize * 0.30, 10), 20), weight: .medium)
+            OutlinedText(text: label, size: min(max(valueSize * 0.30, 10), 20) * CGFloat(Sky.labelScale), weight: .medium)
         }
     }
 }
@@ -195,7 +197,8 @@ struct InstrumentPagesView: View {
             let c = Pages.shared.cells(t: t); return c.cols == sc.cols && c.rows == sc.rows
         }()
         // value size follows the tile: ~56 % of its height, limited by the width for long values
-        let hS = h * 0.56
+        // a larger tile name (Settings → Display & units → Text size) takes its room from the value
+        let hS = h * 0.56 / (1 + 0.3 * (CGFloat(Sky.labelScale) - 1))
         let wS = w / (CGFloat(max(shown.value.count, 2)) * 0.55 + 0.9)
         let vs = max(min(hS, wS), 6)
         ZStack {
