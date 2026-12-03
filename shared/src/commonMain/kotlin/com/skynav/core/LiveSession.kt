@@ -45,6 +45,8 @@ data class LiveConfig(
     val deviceModel: String = "",
     /** The phone's UTC offset in minutes (the server keeps your track until your local midnight). */
     val tzOffsetMin: Int = 0,
+    /** Air traffic layer on: the server adds aircraft with ADS-B within 50 km to its reply. */
+    val wantTraffic: Boolean = false,
 )
 
 /**
@@ -64,6 +66,12 @@ class LiveSession(private val transport: LiveTransport) {
     var pilots: List<LivePilot> = emptyList()
         private set
     var onPilots: ((List<LivePilot>) -> Unit)? = null
+    /** Live thermals from SkyNav pilots nearby (last 2 hours), after each reply. */
+    var onThermals: ((List<LiveThermals.Dot>) -> Unit)? = null
+    /** Aircraft with ADS-B nearby (only with [LiveConfig.wantTraffic]), after each reply. */
+    var onTraffic: ((List<Traffic>) -> Unit)? = null
+    private var lastTraffic: List<Traffic> = emptyList()
+    private var lastTrafficMs = 0L
 
     /** What [perform] has to do for one fix. */
     class Work internal constructor(internal val d: FlightData, internal val skylines: ByteArray?, internal val skynav: Boolean,
@@ -160,7 +168,7 @@ class LiveSession(private val transport: LiveTransport) {
         m["tz"] = c.tzOffsetMin
         m["pub"] = sharing && c.publicMap
         m["arc"] = c.archive; m["ak"] = c.archiveKey; m["cls"] = c.polarClass
-        m["op"] = false; m["at"] = false
+        m["op"] = false; m["at"] = c.wantTraffic
         m["th"] = ths.map { linkedMapOf("k" to it.key / 1000, "lat" to r5(it.lat), "lon" to r5(it.lon), "avg" to it.avg,
             "lo" to it.bottom, "hi" to it.top, "ca" to it.coreAlt, "age" to ((d.timeMs - it.endMs) / 1000).coerceAtLeast(0),
             "we" to it.windE, "wn" to it.windN, "kd" to it.kind.toString(), "tn" to it.turns) }
@@ -190,7 +198,8 @@ class LiveSession(private val transport: LiveTransport) {
         val base = c.server.trim().trimEnd('/')
         if (base.isEmpty()) return
         val sharing = c.shareLive && (flying || landed)
-        if (!c.showNearby) { setPilots(emptyList()); if (!sharing) return }   // nothing leaves the phone
+        if (!c.wantTraffic) onTraffic?.invoke(emptyList())
+        if (!c.showNearby) { setPilots(emptyList()); onThermals?.invoke(emptyList()); if (!sharing && !c.wantTraffic) return }   // nothing leaves the phone
         val backlog = if (sharing) pendingLock.withLock { pending.toList() } else emptyList()
         val batch = backlog.take(MAX_BATCH)
         val more = backlog.size > batch.size
@@ -207,6 +216,14 @@ class LiveSession(private val transport: LiveTransport) {
         if (more) lastSendMs = 0L   // more of the backlog to send: the next request at once
         if (ths.isNotEmpty()) pendingLock.withLock { ths.forEach { t -> if (pendingThermals[t.key] === t) pendingThermals.remove(t.key) } }
         val nowS = currentTimeMillis() / 1000
+        runCatching { parseThermals(o) }.getOrNull()?.let { onThermals?.invoke(if (c.showNearby) it else emptyList()) }
+        if (c.wantTraffic) parseTraffic(o, nowS)?.let { list ->
+            // an empty answer just after aircraft were seen (the server was fetching) keeps them for 20 s
+            val nowMs = currentTimeMillis()
+            if (list.isNotEmpty()) { lastTraffic = list; lastTrafficMs = nowMs; onTraffic?.invoke(list) }
+            else if (lastTraffic.isNotEmpty() && nowMs - lastTrafficMs < 20_000L) Unit
+            else onTraffic?.invoke(list)
+        }
         val list = runCatching { parsePilots(o, nowS) }.getOrNull() ?: return
         setPilots(if (c.showNearby) list else emptyList())
     }
@@ -261,6 +278,25 @@ class LiveSession(private val transport: LiveTransport) {
         const val MAX_PENDING = 4 * 3600
         /** At most this many points per request. */
         const val MAX_BATCH = 900
+
+        /** The reply's live thermals (as the Android app reads them). */
+        fun parseThermals(reply: Map<String, Any?>): List<LiveThermals.Dot> = reply["thermals"].arr().map { o ->
+            val m = o.obj()
+            LiveThermals.Dot(m["lat"].dbl() ?: 0.0, m["lon"].dbl() ?: 0.0, m["avg"].dbl() ?: 0.0,
+                (m["alt"].dbl() ?: 0.0).toInt(), (m["top"].dbl() ?: 0.0).toInt(), (m["age"].dbl() ?: 0.0).toLong(), (m["n"].dbl() ?: 1.0).toInt(),
+                m["we"].dbl(), m["wn"].dbl(), if (m["kd"].str() == "L") 'L' else 'T')
+        }.filter { it.ageS <= LiveThermals.MAX_AGE_S }
+
+        /** The reply's "traffic" list (aircraft with ADS-B), or null if it couldn't be read. */
+        fun parseTraffic(reply: Map<String, Any?>, nowS: Long): List<Traffic>? = runCatching {
+            reply["traffic"].arr().map { o ->
+                val m = o.obj()
+                Traffic(m["id"].str().orEmpty(), m["cs"].str().orEmpty(), m["type"].str().orEmpty(),
+                    m["k"].str()?.firstOrNull() ?: 'A', m["lat"].dbl() ?: 0.0, m["lon"].dbl() ?: 0.0, (m["alt"].dbl() ?: 0.0).toInt(),
+                    m["vr"].dbl(), m["gs"].dbl()?.toInt(), (m["trk"].dbl() ?: 0.0).toInt(),
+                    (nowS - ((m["t"].dbl() ?: nowS.toDouble()).toLong())).coerceAtLeast(0))
+            }
+        }.getOrNull()
 
         fun parsePilots(reply: Map<String, Any?>, nowS: Long): List<LivePilot> = reply["pilots"].arr().map { o ->
             val m = o.obj()

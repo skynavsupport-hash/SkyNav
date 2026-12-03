@@ -40,6 +40,16 @@ final class AppSettings: ObservableObject {
     /// Spoken task announcements (turnpoint tagged, start open, goal).
     @Published var announcements: Bool { didSet { d.set(announcements, forKey: "announcements") } }
 
+    /// Instrument pages (the shared layout text, as Android saves it).
+    @Published var pages: String { didSet { d.set(pages, forKey: "pages") } }
+    /// Air traffic (ADS-B) on the map and warnings, as Android's Air traffic layer and settings.
+    @Published var showTraffic: Bool { didSet { d.set(showTraffic, forKey: "showTraffic") } }
+    @Published var trafficRed: Bool { didSet { d.set(trafficRed, forKey: "trafficRed") } }
+    @Published var trafficAmber: Bool { didSet { d.set(trafficAmber, forKey: "trafficAmber") } }
+    @Published var flightAlert: Bool { didSet { d.set(flightAlert, forKey: "flightAlert") } }
+    /// Where the region pack list is (built into the app, as on Android).
+    let packsUrl = RegionPacks.shared.DEFAULT_INDEX_URL
+
     // Bluetooth vario remembered for automatic reconnection
     @Published var btId: String { didSet { d.set(btId, forKey: "btId") } }
     @Published var btName: String { didSet { d.set(btName, forKey: "btName") } }
@@ -54,7 +64,7 @@ final class AppSettings: ObservableObject {
         mapType = MapType(rawValue: d.string(forKey: "mapType") ?? "") ?? .skynav
         northUp = d.bool(forKey: "northUp")
         maptilerKey = d.string(forKey: "maptilerKey") ?? ""
-        liveServer = d.string(forKey: "liveServer") ?? ""
+        liveServer = d.string(forKey: "liveServer") ?? "https://skynav.co.in"   // the SkyNav live server, as on Android
         shareLive = d.bool(forKey: "shareLive")
         showNearby = d.object(forKey: "showNearby") as? Bool ?? true
         publicMap = d.bool(forKey: "publicMap")
@@ -69,6 +79,11 @@ final class AppSettings: ObservableObject {
         climbThreshold = d.object(forKey: "climbThreshold") as? Double ?? 0.1
         sinkThreshold = d.object(forKey: "sinkThreshold") as? Double ?? -2.5
         announcements = d.object(forKey: "announcements") as? Bool ?? true
+        pages = d.string(forKey: "pages") ?? Pages.shared.write(p: Pages.shared.standard())
+        showTraffic = d.bool(forKey: "showTraffic")
+        trafficRed = d.object(forKey: "trafficRed") as? Bool ?? true
+        trafficAmber = d.object(forKey: "trafficAmber") as? Bool ?? true
+        flightAlert = d.object(forKey: "flightAlert") as? Bool ?? true
         btId = d.string(forKey: "btId") ?? ""
         btName = d.string(forKey: "btName") ?? ""
         if let id = d.string(forKey: "deviceId") { deviceId = id }
@@ -85,8 +100,14 @@ final class AppSettings: ObservableObject {
             lt24Enabled: lt24Enabled, lt24AppKey: Secrets.lt24AppKey, lt24AppSecret: Secrets.lt24AppSecret,
             lt24User: lt24User, lt24Pass: lt24Pass, lt24Privacy: Int32(lt24Privacy),
             appVersion: appVersion, deviceModel: deviceModel,
-            tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60)
+            tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60),
+            wantTraffic: showTraffic
         )
+    }
+
+    /** Air traffic warning settings for the shared TrafficWatch. */
+    func trafficSettings() -> TrafficWatch.Settings {
+        TrafficWatch.Settings(flightAlert: flightAlert, flightAlertKm: 5, red: trafficRed, amber: trafficAmber, redM: 500, amberM: 1000)
     }
 }
 

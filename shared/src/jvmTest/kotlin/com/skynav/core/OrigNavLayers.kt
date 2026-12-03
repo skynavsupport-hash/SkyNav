@@ -174,4 +174,65 @@ object OrigNavLayers {
     fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
     private val BUDDY_COLORS = listOf("#e6194b", "#4363d8", "#2e9e4f", "#911eb4", "#0097a7", "#f032e6", "#800000", "#000075", "#469990", "#c2185b")
     fun buddyColor(id: String): String = BUDDY_COLORS[Math.floorMod(id.hashCode(), BUDDY_COLORS.size)]
+
+    fun liveThermalsJson(list: List<LiveThermals.Dot>, at: List<Pair<Double, Double>?>? = null): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        list.forEachIndexed { i, t ->
+            if (i > 0) sb.append(',')
+            val mins = (t.ageS / 60).coerceAtLeast(0)
+            val label = "+${"%.1f".format(java.util.Locale.US, t.avg)} · ${Units.alt(t.top.toDouble())} ${Units.alt.label}\n" +
+                (if (mins < 1) "now" else if (mins < 60) "$mins min" else "${mins / 60} h ${mins % 60} min") + (if (t.pilots > 1) " · ${t.pilots} pilots" else "")
+            sb.append("""{"type":"Feature","properties":{"i":$i,"avg":${t.avg},"age":${t.ageS},"kd":"${t.kind}","label":""").append(q(label))
+                .append("""},"geometry":{"type":"Point","coordinates":""")
+            val p = at?.getOrNull(i)
+            coord(sb, p?.first ?: t.lat, p?.second ?: t.lon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    fun trafficJson(list: List<Traffic>, lat: Double, lon: Double, alt: Double): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        list.forEachIndexed { i, t ->
+            if (i > 0) sb.append(',')
+            // drawn where it is now (its last position moved on along its track), as the flight alert line
+            val age = t.age()
+            val (tLat, tLon) = TrafficAlert.movedOn(t)
+            val dz = t.alt + (t.vr ?: 0.0) * age.coerceAtMost(60) - alt
+            val arrow = when { (t.vr ?: 0.0) > 2.5 -> " ↑"; (t.vr ?: 0.0) < -2.5 -> " ↓"; else -> "" }
+            val rel = (if (dz >= 0) "+" else "−") + Units.alt(kotlin.math.abs(dz)) + arrow
+            val label = listOf(rel, t.callsign.ifBlank { t.type }).filter { it.isNotBlank() }.joinToString("\n")
+            val near = Geo.distance(lat, lon, tLat, tLon) <= 5000 && kotlin.math.abs(dz) <= 500
+            sb.append("""{"type":"Feature","properties":{"label":""").append(q(label))
+                .append(""","id":${q("t:" + t.id)},"k":"${t.kind}","r":${t.trk},"age":$age,"near":${if (near) 1 else 0}},"geometry":{"type":"Point","coordinates":""")
+            coord(sb, tLat, tLon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    fun conflictJson(c: TrafficAlert.Conflict?, lat: Double, lon: Double, tLat: Double, tLon: Double): String {
+        if (c == null) return """{"type":"FeatureCollection","features":[]}"""
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        fun line(k: String, pts: List<Pair<Double, Double>>) {
+            if (pts.size < 2) return
+            if (sb.last() == '}') sb.append(',')
+            sb.append("""{"type":"Feature","properties":{"k":"$k","lvl":${c.level}},"geometry":{"type":"LineString","coordinates":[""")
+            pts.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
+            sb.append("]}}")
+        }
+        // the zone: the red-zone circle round you (Settings → Air traffic → Pilot Red Zone: 200 or 500 m)
+        val r = c.zoneM; val cosLat = kotlin.math.cos(Math.toRadians(lat))
+        val zone = (0..48).map { i -> val a = 2 * Math.PI * i / 48
+            (lat + r * kotlin.math.cos(a) / 111_320.0) to (lon + r * kotlin.math.sin(a) / (111_320.0 * cosLat)) }
+        sb.append("""{"type":"Feature","properties":{"k":"zone","lvl":${c.level}},"geometry":{"type":"Polygon","coordinates":[[""")
+        zone.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
+        sb.append("]]}}")
+        line("path", c.path)
+        line("cross", c.cross)
+        line("line", listOf(lat to lon, tLat to tLon))
+        sb.append(""",{"type":"Feature","properties":{"k":"ring","lvl":${c.level}},"geometry":{"type":"Point","coordinates":""")
+        coord(sb, tLat, tLon); sb.append("}}")
+        return sb.append("]}").toString()
+    }
 }

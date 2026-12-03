@@ -90,3 +90,21 @@ class NavFilesTest {
         assertEquals("Takeoff", Waypoint.at("Takeoff", 1.0, 2.0, "").name)
     }
 }
+
+class TrafficMapTest {
+    @Test fun sameThermalAndTrafficGeoJsonAsAndroidHad() {
+        val th = listOf(LiveThermals.Dot(18.9, 73.8, 2.4, 1500, 2100, 300, 3, 1.0, -2.0, 'T'),
+            LiveThermals.Dot(18.95, 73.85, 0.8, 1200, 1500, 5000, 1, null, null, 'L'))
+        assertEquals(OrigNavLayers.liveThermalsJson(th), MapOverlays.liveThermalsJson(th))
+        assertEquals(OrigNavLayers.liveThermalsJson(th, listOf(18.91 to 73.81, null)), MapOverlays.liveThermalsJson(th, listOf(18.91 to 73.81, null)))
+        val now = 1_764_724_530_000L
+        val tr = listOf(Traffic("a1", "VT-ABC", "A320", 'A', 18.92, 73.82, 1800, -4.0, 250, 90, 12, now),
+            Traffic("h2", "", "EC35", 'H', 18.88, 73.79, 1300, null, null, 180, 40, now))
+        assertEquals(OrigNavLayers.trafficJson(tr, 18.9, 73.8, 1500.0), MapOverlays.trafficJson(tr, 18.9, 73.8, 1500.0))
+        val c = TrafficAlert.conflict(listOf(Traffic("x", "TEST", "C172", 'A', 18.905, 73.8, 1500, 0.0, 150, 180, 0, currentTimeMillis())),
+            18.9, 73.8, 1500.0, 0.0, 10.0, 0.0)
+        assertEquals(OrigNavLayers.conflictJson(c, 18.9, 73.8, 18.905, 73.8), MapOverlays.conflictJson(c, 18.9, 73.8, 18.905, 73.8))
+        assertEquals(OrigNavLayers.conflictJson(null, 18.9, 73.8, 0.0, 0.0), MapOverlays.conflictJson(null, 18.9, 73.8, 0.0, 0.0))
+        org.junit.Assert.assertNotNull(c)
+    }
+}

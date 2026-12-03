@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import UIKit
+import AudioToolbox
 import SkyNavCore
 
 /// SkyNav's task (Swift has its own `Task` for concurrency).
@@ -30,6 +31,11 @@ final class FlightEngine: ObservableObject {
     @Published private(set) var airspaceList: [Airspace] = []
     @Published private(set) var livePilots: [LivePilot] = []
     @Published private(set) var goToPoint: Waypoint?
+    @Published private(set) var liveThermals: [LiveThermals.Dot] = []
+    @Published private(set) var traffic: [Traffic] = []
+    /** Air traffic warning now (red / amber conflict), and the nearest aircraft of the flight alert. */
+    @Published private(set) var conflict: TrafficAlert.Conflict?
+    @Published private(set) var trafficNear: TrafficAlert.Alert?
 
     let computer: FlightComputer
     let settings = AppSettings.shared
@@ -42,6 +48,8 @@ final class FlightEngine: ObservableObject {
     private let audio = VarioPlayer()
     private let live = LiveTracking()
     private let track = MapOverlays.TrackLine()
+    let terrain = TerrainLoader()
+    private let trafficWatch = TrafficWatch()
     private var igc: IgcWriter?
     private var igcURL: URL?
     private var clock: Timer?
@@ -54,9 +62,12 @@ final class FlightEngine: ObservableObject {
     private var lastVarioGpsMs: Int64 = 0        // last position from a vario's own GPS
     private var liveConfig: LiveConfig
     private var varioOnGroundFlag = false
+    private var trafficNow: [Traffic] = []
+    private var trafficCfg = AppSettings.shared.trafficSettings()
 
     // overlay versions (main thread): the map redraws a source only when its version changes
     private var taskVersion = 0, wptVersion = 0, airVersion = 0, pilotsVersion = 0, goToVersion = 0, fixCount = 0
+    private var thermalsVersion = 0, trafficVersion = 0
     private var lastTaskState: TaskState?
 
     init() {
@@ -116,6 +127,17 @@ final class FlightEngine: ObservableObject {
         live.session.onPilots = { [weak self] list in
             DispatchQueue.main.async { self?.livePilots = list; self?.pilotsVersion += 1 }
         }
+        live.session.onThermals = { [weak self] list in
+            DispatchQueue.main.async { self?.liveThermals = list; self?.thermalsVersion += 1 }
+        }
+        live.session.onTraffic = { [weak self] list in
+            guard let self else { return }
+            self.flightQueue.async { self.trafficNow = list }
+            DispatchQueue.main.async { self.traffic = list; self.trafficVersion += 1 }
+        }
+        // terrain heights for AGL, clearance and AGL airspace (region packs, cached tiles or online)
+        flightQueue.async { self.computer.ground = self.terrain.cache }
+        PackStore.shared.loadInstalled()
 
         audio.start()
         applySettings()
@@ -136,7 +158,8 @@ final class FlightEngine: ObservableObject {
         audio.tone.sinkThreshold = s.sinkThreshold
         let cfg = s.liveConfig(appVersion: appVersion(), deviceModel: deviceModel())
         let ground = varioOnGround
-        flightQueue.async { self.liveConfig = cfg; self.varioOnGroundFlag = ground }
+        let tc = s.trafficSettings()
+        flightQueue.async { self.liveConfig = cfg; self.varioOnGroundFlag = ground; self.trafficCfg = tc }
     }
 
     // MARK: - sensors (flightQueue)
@@ -146,12 +169,30 @@ final class FlightEngine: ObservableObject {
         igc?.writeFix(fix: computer.enrich(raw: raw))
         let d = computer.data
         live.onFix(d, config: liveConfig)
+        checkTraffic(d)
         let flying = d.phase == FlightPhase.flying
         DispatchQueue.main.async {
             self.fixCount += 1
             if flying { self.track.add(lat: d.lat, lon: d.lon, climb: d.avgVario) }
         }
         publish(force: true)
+    }
+
+    /// Air traffic warnings (shared TrafficWatch, as Android's trafficCheck): alarm, beep and spoken words.
+    private func checkTraffic(_ d: FlightData) {
+        let r = trafficWatch.check(list: trafficNow, d: d, s: trafficCfg, nowMs: nowMs())
+        if r.alarm {
+            AudioServicesPlaySystemSound(1005)                     // alarm tone
+            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        } else if r.beep {
+            AudioServicesPlaySystemSound(1057)                     // short beep
+        }
+        let say = r.say
+        DispatchQueue.main.async {
+            if self.conflict != r.conflict || self.trafficNear != r.near { self.trafficVersion += 1 }
+            self.conflict = r.conflict; self.trafficNear = r.near
+            if let say { self.voice.say(say) }
+        }
     }
 
     private func feedPressure(_ hPa: Double, _ timeMs: Int64) {
@@ -377,6 +418,18 @@ final class FlightEngine: ObservableObject {
                 guard let g = self.goToPoint else { return m.EMPTY }
                 return m.gotoJson(name: g.name, lat: g.lat, lon: g.lon, fromLat: lat, fromLon: lon, hasFix: d.hasFix) }),
         ]
+        // live thermals, drawn where the core is at your height (the column leans with the wind), as on Android
+        let alt = d.altitude, wind = d.wind
+        out.append((m.SRC_LIVE_TH, thermalsVersion * 100_000 + (d.hasFix ? Int(alt / 25) : -1), {
+            d.hasFix ? m.liveThermalsJsonAtHeight(list: self.liveThermals, ground: self.terrain.cache, wind: wind, myAlt: alt)
+                     : m.liveThermalsJson(list: self.liveThermals, at: nil)
+        }))
+        // air traffic, the flight alert line and the conflict zone
+        out.append((m.SRC_TRAFFIC, trafficVersion * 1000 + fixCount % 1000, { m.trafficJson(list: self.traffic, lat: lat, lon: lon, alt: alt) }))
+        out.append((m.SRC_TRAFFIC_LINE, trafficVersion * 1000 + fixCount % 1000, { m.trafficLineJson(near: self.trafficNear, lat: lat, lon: lon, hasFix: d.hasFix) }))
+        out.append((m.SRC_CONFLICT, conflict == nil ? -1 : trafficVersion * 1000 + fixCount % 1000, {
+            m.conflictJsonNow(c: self.conflict, latest: self.traffic, lat: lat, lon: lon, hasFix: d.hasFix)
+        }))
         if d.phase == FlightPhase.flying, let tl = d.takeoffLat?.doubleValue, let to = d.takeoffLon?.doubleValue, d.distanceFromTakeoff > 300 {
             let ok = (d.takeoffArrival?.doubleValue ?? -1) > 0
             out.append((m.SRC_HOME, fixCount, { m.homeJson(toLat: tl, toLon: to, lat: lat, lon: lon, reachable: ok) }))

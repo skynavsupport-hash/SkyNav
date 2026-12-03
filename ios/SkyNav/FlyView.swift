@@ -16,21 +16,11 @@ struct FlyView: View {
             SkyMapView(engine: engine, settings: settings, follow: $follow, handle: mapHandle)
                 .ignoresSafeArea()
 
+            // the instrument pages (shared layouts, as on Android), over the whole screen
+            InstrumentPagesView(data: d)
+                .ignoresSafeArea(edges: .bottom)
+
             VStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    Tile(label: "VARIO m/s", value: String(format: "%+.1f", d.varioShown), color: varioColor(d.varioShown), big: true)
-                    VStack(spacing: 6) {
-                        Tile(label: "ALT m", value: String(format: "%.0f", d.altitude))
-                        Tile(label: "AGL m", value: d.agl.map { String(format: "%.0f", $0.doubleValue) } ?? "--")
-                    }
-                }
-                HStack(spacing: 6) {
-                    Tile(label: "SPEED km/h", value: String(format: "%.0f", d.groundSpeed * 3.6))
-                    Tile(label: "L/D", value: d.glideRatio.map { String(format: "%.1f", $0.doubleValue) } ?? "--")
-                    Tile(label: "WIND", value: d.wind.map { String(format: "%.0f/%03.0f°", $0.speed * 3.6, $0.fromDeg) } ?? "--")
-                }
-                if d.task.active { TaskTile(state: d.task) }
-                if let g = d.goTo { Tile(label: "GO TO \(g.name)", value: String(format: "%.1f km", g.distance / 1000)) }
                 HStack {
                     Chip(text: engine.gpsOk ? "GPS" : "GPS…", ok: engine.gpsOk)
                     Chip(text: engine.bluetooth.status == .connected ? "Vario \(engine.bluetooth.battery.map { "\($0)%" } ?? "")"
@@ -39,6 +29,9 @@ struct FlyView: View {
                     Text(phaseText(d.phase) + (d.flightSeconds > 0 ? "  " + flightTime(d.flightSeconds) : ""))
                         .font(.caption.bold()).padding(6).background(.black.opacity(0.5), in: Capsule())
                 }
+                if let c = engine.conflict { TrafficBanner(conflict: c) }
+                if let g = d.goTo { Text("GO TO \(g.name)  \(String(format: "%.1f km", g.distance / 1000))").font(.caption.bold())
+                    .padding(6).background(Color(red: 0.04, green: 0.6, blue: 0.35).opacity(0.85), in: Capsule()) }
             }
             .padding(.horizontal, 8)
 
@@ -73,6 +66,22 @@ struct FlyView: View {
     }
     private func varioColor(_ v: Double) -> Color { v > 0.2 ? .green : (v < -2.0 ? .cyan : .white) }
     private func flightTime(_ s: Int64) -> String { String(format: "%lld:%02lld", s / 3600, (s % 3600) / 60) }
+}
+
+/// Red / amber air traffic warning: where the aircraft is and what to do (shared TrafficWatch words).
+private struct TrafficBanner: View {
+    let conflict: TrafficAlert.Conflict
+    var body: some View {
+        let a = conflict.alert
+        VStack(spacing: 2) {
+            Text((a.t.kind == 72 ? "HELICOPTER" : "AIRCRAFT") + " \(a.clock) O'CLOCK").font(.headline.bold())
+            Text(String(format: "%.1f km · %+d m", a.distM / 1000, a.dz)).font(.subheadline.bold())
+            if let adv = conflict.advice { Text(adv.show).font(.title3.weight(.heavy)) }
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity).padding(8)
+        .background(conflict.level == 2 ? Color.red : Color.orange, in: RoundedRectangle(cornerRadius: 12))
+    }
 }
 
 private struct TaskTile: View {

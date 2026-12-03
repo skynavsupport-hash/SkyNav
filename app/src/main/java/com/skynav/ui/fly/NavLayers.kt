@@ -545,21 +545,7 @@ object NavLayers {
     }
 
     /** [at]: where to draw each dot (the core at your height), or null for where it was reported. */
-    fun liveThermalsJson(list: List<com.skynav.core.LiveThermals.Dot>, at: List<Pair<Double, Double>?>? = null): String {
-        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
-        list.forEachIndexed { i, t ->
-            if (i > 0) sb.append(',')
-            val mins = (t.ageS / 60).coerceAtLeast(0)
-            val label = "+${"%.1f".format(java.util.Locale.US, t.avg)} · ${com.skynav.ui.Fmt.alt(t.top.toDouble())} ${com.skynav.ui.Fmt.altU}\n" +
-                (if (mins < 1) "now" else if (mins < 60) "$mins min" else "${mins / 60} h ${mins % 60} min") + (if (t.pilots > 1) " · ${t.pilots} pilots" else "")
-            sb.append("""{"type":"Feature","properties":{"i":$i,"avg":${t.avg},"age":${t.ageS},"kd":"${t.kind}","label":""").append(q(label))
-                .append("""},"geometry":{"type":"Point","coordinates":""")
-            val p = at?.getOrNull(i)
-            coord(sb, p?.first ?: t.lat, p?.second ?: t.lon)
-            sb.append("}}")
-        }
-        return sb.append("]}").toString()
-    }
+    fun liveThermalsJson(list: List<com.skynav.core.LiveThermals.Dot>, at: List<Pair<Double, Double>?>? = null): String = MapOverlays.liveThermalsJson(list, at)
 
     /** Live-thermal symbol: a golden circle with a bold T and a dark outline, readable on any map. */
     /** Forecast wind arrow, pointing up (north) before it's turned: a shaft and a head, dark purple with a white edge. */
@@ -612,52 +598,11 @@ object NavLayers {
 
     /** Air traffic as GeoJSON: rotation, kind, age, and a label with the height relative to you (m) and the callsign;
      *  "near": within 5 km and 500 m of your height (red). */
-    fun trafficJson(list: List<com.skynav.core.Traffic>, lat: Double, lon: Double, alt: Double): String {
-        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
-        list.forEachIndexed { i, t ->
-            if (i > 0) sb.append(',')
-            // drawn where it is now (its last position moved on along its track), as the flight alert line
-            val age = t.age()
-            val (tLat, tLon) = com.skynav.core.TrafficAlert.movedOn(t)
-            val dz = t.alt + (t.vr ?: 0.0) * age.coerceAtMost(60) - alt
-            val arrow = when { (t.vr ?: 0.0) > 2.5 -> " ↑"; (t.vr ?: 0.0) < -2.5 -> " ↓"; else -> "" }
-            val rel = (if (dz >= 0) "+" else "−") + com.skynav.ui.Fmt.alt(kotlin.math.abs(dz)) + arrow
-            val label = listOf(rel, t.callsign.ifBlank { t.type }).filter { it.isNotBlank() }.joinToString("\n")
-            val near = Geo.distance(lat, lon, tLat, tLon) <= 5000 && kotlin.math.abs(dz) <= 500
-            sb.append("""{"type":"Feature","properties":{"label":""").append(q(label))
-                .append(""","id":${q("t:" + t.id)},"k":"${t.kind}","r":${t.trk},"age":$age,"near":${if (near) 1 else 0}},"geometry":{"type":"Point","coordinates":""")
-            coord(sb, tLat, tLon)
-            sb.append("}}")
-        }
-        return sb.append("]}").toString()
-    }
+    fun trafficJson(list: List<com.skynav.core.Traffic>, lat: Double, lon: Double, alt: Double): String = MapOverlays.trafficJson(list, lat, lon, alt)
 
     /** The aircraft conflict on the map (see the layers): zone around you, its relative path, the part inside the
      *  zone, the line from you to it ([tLat], [tLon]: where it is now) and the ring round it. */
-    fun conflictJson(c: com.skynav.core.TrafficAlert.Conflict?, lat: Double, lon: Double, tLat: Double, tLon: Double): String {
-        if (c == null) return """{"type":"FeatureCollection","features":[]}"""
-        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
-        fun line(k: String, pts: List<Pair<Double, Double>>) {
-            if (pts.size < 2) return
-            if (sb.last() == '}') sb.append(',')
-            sb.append("""{"type":"Feature","properties":{"k":"$k","lvl":${c.level}},"geometry":{"type":"LineString","coordinates":[""")
-            pts.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
-            sb.append("]}}")
-        }
-        // the zone: the red-zone circle round you (Settings → Air traffic → Pilot Red Zone: 200 or 500 m)
-        val r = c.zoneM; val cosLat = kotlin.math.cos(Math.toRadians(lat))
-        val zone = (0..48).map { i -> val a = 2 * Math.PI * i / 48
-            (lat + r * kotlin.math.cos(a) / 111_320.0) to (lon + r * kotlin.math.sin(a) / (111_320.0 * cosLat)) }
-        sb.append("""{"type":"Feature","properties":{"k":"zone","lvl":${c.level}},"geometry":{"type":"Polygon","coordinates":[[""")
-        zone.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
-        sb.append("]]}}")
-        line("path", c.path)
-        line("cross", c.cross)
-        line("line", listOf(lat to lon, tLat to tLon))
-        sb.append(""",{"type":"Feature","properties":{"k":"ring","lvl":${c.level}},"geometry":{"type":"Point","coordinates":""")
-        coord(sb, tLat, tLon); sb.append("}}")
-        return sb.append("]}").toString()
-    }
+    fun conflictJson(c: com.skynav.core.TrafficAlert.Conflict?, lat: Double, lon: Double, tLat: Double, tLon: Double): String = MapOverlays.conflictJson(c, lat, lon, tLat, tLon)
 
     /** Golden circle with a T (thermal), or with an L (lift that isn't a thermal; drawn a little smaller). */
     fun thermalIcon(kind: Char = 'T'): android.graphics.Bitmap {

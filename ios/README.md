@@ -51,9 +51,13 @@ Builds from a free personal team expire after 7 days. Run again from Xcode to re
 | **Task QR codes** | ✅ | Scan with the camera, show your task as a QR code (shared `XctskQr`) |
 | **Voice** | ✅ | On-device speech recognition + shared `VoiceParser` / `NameMatch`: "go to …", "find …", "go to turnpoint 3", "skip turnpoint", "north up"…; spoken task announcements |
 | Tasks, waypoints, airspace | ✅ | "Open in SkyNav" or ☰ → Open a file; kept between sessions |
-| Instrument pages, settings for every Android option | ⏳ | First screen has the main instruments; pages and the remaining settings next |
-| Live thermals, air traffic, other pilots (OGN), convergence | ⏳ | The server sends them; the iPhone map doesn't draw them yet |
-| Region packs (PMTiles) | ⏳ | MapLibre iOS reads `pmtiles://`; the pack downloader is still Android-only |
+| **Instrument pages** | ✅ | The shared instruments (all 54, same values and colours) and layouts (same saved format as Android); ◀ ▶ pages, hold a tile on the ground to edit |
+| **Live thermals** | ✅ | From the live server, drawn where the core is at your height (shared `LiveThermals`, terrain) |
+| **Air traffic (ADS-B)** | ✅ | Aircraft on the map, nearest-aircraft line, red/amber conflict with alarm, beep and spoken warning (shared `TrafficWatch`) |
+| **Region packs** | ✅ | Pack list, resumable downloads, map + relief from the pack (pmtiles://), terrain for AGL (shared `RegionPacks`, `TerrainCache`) |
+| **Terrain / AGL** | ✅ | From region packs, cached tiles or the free elevation tiles online |
+| Other pilots (OGN), convergence, forecast tiles | ⏳ | Not on the iPhone yet (the forecast instruments show "--") |
+| Remaining Android settings (units, vario response, polar…) | ⏳ | Defaults are used for now |
 | Classic-Bluetooth varios | ❌ | iPhones only talk Bluetooth LE to accessories |
 | Quiet in flight (block calls) | ❌ | iOS doesn't let apps reject calls or switch Do Not Disturb; pilots use a Focus mode |
 | Zello push-to-talk from SkyNav | ❌ | iOS apps can't control another app's talk button |

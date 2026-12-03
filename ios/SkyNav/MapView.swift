@@ -41,12 +41,30 @@ struct SkyMapView: UIViewRepresentable {
         init(_ p: SkyMapView) { parent = p }
 
         /// Writes the chosen base map + overlays as a style file (MapLibre and the offline downloader read it).
+        /// The installed region pack under the map's position (SkyNav maps then come from it, fully offline).
+        private func pack() -> InstalledPack? {
+            let d = parent.engine.data
+            guard d.hasFix, parent.settings.mapType == .skynav || parent.settings.mapType == .skynavDark else { return nil }
+            return PackStore.shared.packAt(d.lat, d.lon)
+        }
+
+        private func key(_ s: AppSettings) -> String {
+            s.mapType.rawValue + "|" + s.maptilerKey.trimmingCharacters(in: .whitespaces) + "|" + (pack()?.mapPath ?? "")
+        }
+
         func styleURL(for s: AppSettings) -> URL {
             let key = s.maptilerKey.trimmingCharacters(in: .whitespaces)
             let base: String
+            let p = pack()
+            func skynav() -> String {
+                guard let p else { return SkyNavMapStyle.shared.build(maptilerKey: key.isEmpty ? nil : key, demMaxZoom: 14, mapPack: nil, demPack: nil, contourPack: nil) }
+                return SkyNavMapStyle.shared.build(maptilerKey: key.isEmpty ? nil : key, demMaxZoom: 12,
+                    mapPack: "pmtiles://file://" + p.mapPath, demPack: p.demPath.map { "pmtiles://file://" + $0 },
+                    contourPack: p.contoursPath.map { "pmtiles://file://" + $0 })
+            }
             switch s.mapType {
-            case .skynav: base = SkyNavMapStyle.shared.build(maptilerKey: key.isEmpty ? nil : key, demMaxZoom: 14, mapPack: nil, demPack: nil, contourPack: nil)
-            case .skynavDark: base = SkyNavMapStyle.shared.darken(light: SkyNavMapStyle.shared.build(maptilerKey: key.isEmpty ? nil : key, demMaxZoom: 14, mapPack: nil, demPack: nil, contourPack: nil))
+            case .skynav: base = skynav()
+            case .skynavDark: base = SkyNavMapStyle.shared.darken(light: skynav())
             case .topo: base = MapOverlays.shared.rasterStyle(name: "OpenTopoMap",
                 tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png", "https://b.tile.opentopomap.org/{z}/{x}/{y}.png", "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
                 attribution: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", maxZoom: 17, tileSize: 256)
@@ -59,16 +77,16 @@ struct SkyMapView: UIViewRepresentable {
             let json = MapOverlays.shared.withOverlays(baseStyle: base)
             let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("styles", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let url = dir.appendingPathComponent("skynav-\(s.mapType.rawValue).json")
+            let url = dir.appendingPathComponent("skynav-\(s.mapType.rawValue)\(p.map { "-pack-" + $0.id } ?? "").json")
             if (try? String(contentsOf: url, encoding: .utf8)) != json { try? json.write(to: url, atomically: true, encoding: .utf8) }
-            styleKey = s.mapType.rawValue + "|" + key
+            styleKey = self.key(s)
             parent.handle.styleURL = url
             return url
         }
 
         func refresh(_ map: MLNMapView) {
             let s = parent.settings
-            if styleKey != s.mapType.rawValue + "|" + s.maptilerKey.trimmingCharacters(in: .whitespaces) {
+            if styleKey != key(s) {
                 styleLoaded = false; shown = [:]
                 map.styleURL = styleURL(for: s)
                 return
@@ -100,7 +118,12 @@ struct SkyMapView: UIViewRepresentable {
         // MARK: MLNMapViewDelegate
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
-            style.setImage(gliderImage(), forName: MapOverlays.shared.IMG_GLIDER)
+            let m = MapOverlays.shared
+            style.setImage(gliderImage(), forName: m.IMG_GLIDER)
+            style.setImage(thermalImage("T"), forName: m.IMG_THERMAL)
+            style.setImage(thermalImage("L"), forName: m.IMG_LIFT)
+            style.setImage(trafficImage(heli: false), forName: m.IMG_PLANE)
+            style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
             styleLoaded = true
             shown = [:]
             refresh(mapView)
@@ -134,6 +157,46 @@ func gliderImage() -> UIImage {
         path.lineWidth = 12
         UIColor.white.setStroke(); path.stroke()
         UIColor(red: 0x1F / 255.0, green: 0x4F / 255.0, blue: 0xD1 / 255.0, alpha: 1).setFill(); path.fill()
+    }
+}
+
+/// Live-thermal symbol: a golden circle with a bold T (thermal) or L (lift), as on Android (96 px design).
+func thermalImage(_ letter: String) -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: 48, height: 48)).image { ctx in
+        let c = ctx.cgContext
+        c.scaleBy(x: 0.5, y: 0.5)
+        let r = CGRect(x: 8, y: 8, width: 80, height: 80)
+        UIColor(red: 1, green: 0xB3 / 255.0, blue: 0, alpha: 1).setFill(); c.fillEllipse(in: r)
+        c.setLineWidth(7); UIColor(red: 0x4a / 255.0, green: 0x2f / 255.0, blue: 0, alpha: 1).setStroke(); c.strokeEllipse(in: r)
+        let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 58, weight: .heavy),
+                                                    .foregroundColor: UIColor(red: 0x3a / 255.0, green: 0x24 / 255.0, blue: 0, alpha: 1)]
+        let t = NSAttributedString(string: letter, attributes: attrs)
+        let sz = t.size()
+        t.draw(at: CGPoint(x: 48 - sz.width / 2, y: 48 - sz.height / 2))
+    }
+}
+
+/// Aircraft symbol pointing up (north) before it's turned: a plane or a helicopter, dark blue with a white edge.
+func trafficImage(heli: Bool) -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96)).image { ctx in
+        let c = ctx.cgContext
+        let path = UIBezierPath()
+        if heli {
+            path.append(UIBezierPath(ovalIn: CGRect(x: 34, y: 30, width: 28, height: 36)))
+            path.append(UIBezierPath(rect: CGRect(x: 45, y: 62, width: 6, height: 28)))
+            path.append(UIBezierPath(rect: CGRect(x: 38, y: 84, width: 20, height: 6)))
+        } else {
+            let pts: [(CGFloat, CGFloat)] = [(48, 6), (53, 16), (53, 38), (90, 56), (90, 63), (53, 54), (53, 76), (66, 86), (66, 91), (48, 86),
+                                             (30, 91), (30, 86), (43, 76), (43, 54), (6, 63), (6, 56), (43, 38), (43, 16)]
+            path.move(to: CGPoint(x: pts[0].0, y: pts[0].1))
+            for p in pts.dropFirst() { path.addLine(to: CGPoint(x: p.0, y: p.1)) }
+            path.close()
+        }
+        path.lineJoinStyle = .round; path.lineWidth = 7
+        UIColor.white.setStroke(); path.stroke()
+        let blue = UIColor(red: 0x1A / 255.0, green: 0x23 / 255.0, blue: 0x7E / 255.0, alpha: 1)
+        blue.setFill(); path.fill()
+        if heli { c.setLineWidth(4); blue.setStroke(); c.strokeEllipse(in: CGRect(x: 14, y: 12, width: 68, height: 68)) }
     }
 }
 

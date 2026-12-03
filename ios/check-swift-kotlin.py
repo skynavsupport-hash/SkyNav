@@ -3,7 +3,7 @@
    Run: python3 ios/check-swift-kotlin.py"""
 import re, glob, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KT = glob.glob(os.path.join(ROOT, 'shared/src/*Main/kotlin/com/skynav/core/*.kt'))
+KT = glob.glob(os.path.join(ROOT, 'shared/src/*Main/kotlin/com/skynav/core/**/*.kt'), recursive=True)
 SW = glob.glob(os.path.join(ROOT, 'ios/SkyNav/*.swift'))
 src = {f: open(f).read() for f in KT}
 allkt = '\n'.join(src.values())
@@ -85,6 +85,7 @@ def call_args(text, start):
     return text[start:j-1]
 
 problems = 0; checked = 0
+SWIFT_TYPES = set(re.findall(r'\b(?:class|struct|enum)\s+(\w+)', '\n'.join(open(f).read() for f in SW)))
 SWIFT_ONLY = {'shared'}
 for f in SW:
     t = open(f).read()
@@ -92,6 +93,7 @@ for f in SW:
     # Object.shared.member(...) and Class.Companion.shared.member(...)
     for m in re.finditer(r'\b([A-Z]\w+)\.(Companion\.)?shared\.(\w+)(\()?', t):
         obj, comp, member, paren = m.group(1), m.group(2), m.group(3), m.group(4)
+        if obj in SWIFT_TYPES: continue
         if obj in ('AppSettings', 'MLNOfflineStorage', 'AVAudioSession', 'UIApplication', 'URLSession', 'NotificationCenter', 'FileManager'): continue
         body = block_of(obj, 'class' if comp else 'object')
         if body is None: print(f'{name}: no Kotlin {"class" if comp else "object"} {obj}'); problems += 1; continue

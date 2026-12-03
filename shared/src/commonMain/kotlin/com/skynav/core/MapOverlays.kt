@@ -24,9 +24,19 @@ object MapOverlays {
     const val SRC_HOME = "to-takeoff"
     const val SRC_TRACK = "track"
     const val SRC_GLIDER = "glider"
+    const val SRC_LIVE_TH = "live-thermals"
+    const val SRC_TRAFFIC = "traffic"
+    const val SRC_TRAFFIC_LINE = "traffic-line"
+    const val SRC_CONFLICT = "traffic-conflict"
 
     /** Image the app must add to the style under this name (the blue glider arrow). */
     const val IMG_GLIDER = "glider"
+    /** Golden circle with a T (thermal) / an L (lift that isn't a thermal). */
+    const val IMG_THERMAL = "lth-icon"
+    const val IMG_LIFT = "lth-icon-l"
+    /** Aircraft symbols, pointing up (north) before they're turned. */
+    const val IMG_PLANE = "traffic-plane"
+    const val IMG_HELI = "traffic-heli"
 
     const val BLUE = "#1f4fd1"
     const val PURPLE = "#b4119b"
@@ -46,7 +56,8 @@ object MapOverlays {
     /** Sources (empty to begin with); task geometry is drawn exactly (tolerance 0) so lines meet the cylinder edges. */
     fun sourcesJson(): String {
         val exact = setOf(SRC_CYL, SRC_ROUTE, SRC_NEXT, SRC_START, SRC_HOME)
-        return listOf(SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_PILOTS, SRC_HOME, SRC_GOTO, SRC_WPT, SRC_TRACK, SRC_GLIDER)
+        return listOf(SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_LIVE_TH, SRC_PILOTS, SRC_TRAFFIC_LINE, SRC_CONFLICT,
+            SRC_TRAFFIC, SRC_HOME, SRC_GOTO, SRC_WPT, SRC_TRACK, SRC_GLIDER)
             .joinToString(",", "{", "}") { id ->
                 """"$id":{"type":"geojson","data":$EMPTY${if (id in exact) ""","tolerance":0""" else ""}}"""
             }
@@ -79,10 +90,30 @@ object MapOverlays {
  "paint":{"text-color":"#ffffff"}},
 {"id":"route-line","type":"line","source":"$SRC_ROUTE","layout":{"line-join":"round"},"paint":{"line-color":"$BLUE","line-width":2.2,"line-opacity":0.85,"line-dasharray":[3,2]}},
 {"id":"next-line","type":"line","source":"$SRC_NEXT","layout":{"line-cap":"round"},"paint":{"line-color":"$PURPLE","line-width":4}},
+{"id":"lth-dot","type":"symbol","source":"$SRC_LIVE_TH",
+ "layout":{"icon-image":["case",["==",["get","kd"],"L"],"$IMG_LIFT","$IMG_THERMAL"],
+           "icon-size":["case",["==",["get","kd"],"L"],0.45,["interpolate",["linear"],["get","avg"],0.5,0.5,3,0.8]],
+           "symbol-sort-key":["case",["==",["get","kd"],"L"],0,1],"icon-allow-overlap":true,"icon-ignore-placement":true},
+ "paint":{"icon-opacity":["interpolate",["linear"],["get","age"],0,1.0,1800,0.85,7200,0.3]}},
 {"id":"buddy-dot","type":"circle","source":"$SRC_PILOTS","paint":{"circle-radius":9,"circle-color":["get","c"],"circle-stroke-color":"#ffffff","circle-stroke-width":3,"circle-opacity":$old60}},
 {"id":"buddy-label","type":"symbol","source":"$SRC_PILOTS",
  "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":13,"text-offset":[0,1.2],"text-anchor":"top","text-optional":true},
  "paint":{"text-color":["get","c"],"text-halo-color":"#ffffff","text-halo-width":2}},
+{"id":"traffic-line","type":"line","source":"$SRC_TRAFFIC_LINE","paint":{"line-color":"#000000","line-width":2,"line-opacity":0.85,"line-dasharray":[3,2.5]}},
+{"id":"conflict-zone","type":"fill","source":"$SRC_CONFLICT","filter":${kind("zone")},"paint":{"fill-color":["case",["==",["get","lvl"],2],"#d50000","#ff8f00"],"fill-opacity":0.15}},
+{"id":"conflict-zone-line","type":"line","source":"$SRC_CONFLICT","filter":${kind("zone")},"paint":{"line-color":["case",["==",["get","lvl"],2],"#d50000","#ff8f00"],"line-width":2}},
+{"id":"conflict-path","type":"line","source":"$SRC_CONFLICT","filter":${kind("path")},"paint":{"line-color":["case",["==",["get","lvl"],2],"#d50000","#ff8f00"],"line-width":2.5,"line-dasharray":[2.5,2]}},
+{"id":"conflict-cross","type":"line","source":"$SRC_CONFLICT","filter":${kind("cross")},"layout":{"line-cap":"round"},"paint":{"line-color":"#8e0000","line-width":8}},
+{"id":"conflict-line","type":"line","source":"$SRC_CONFLICT","filter":${kind("line")},"layout":{"line-cap":"round"},"paint":{"line-color":["case",["==",["get","lvl"],2],"#d50000","#ff8f00"],"line-width":6}},
+{"id":"conflict-ring","type":"circle","source":"$SRC_CONFLICT","filter":${kind("ring")},"paint":{"circle-radius":36,"circle-opacity":0,"circle-stroke-color":["case",["==",["get","lvl"],2],"#d50000","#ff8f00"],"circle-stroke-width":5}},
+{"id":"traffic-icon","type":"symbol","source":"$SRC_TRAFFIC",
+ "layout":{"icon-image":["case",["==",["get","k"],"H"],"$IMG_HELI","$IMG_PLANE"],"icon-rotate":["get","r"],"icon-rotation-alignment":"map",
+           "icon-size":0.55,"icon-allow-overlap":true,"icon-ignore-placement":true},
+ "paint":{"icon-opacity":["case",[">",["get","age"],30],0.45,1.0]}},
+{"id":"traffic-label","type":"symbol","source":"$SRC_TRAFFIC",
+ "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":12,"text-offset":[0,2.5],"text-anchor":"top","text-optional":true},
+ "paint":{"text-color":["case",["==",["get","near"],1],"#d50000","#1a237e"],"text-halo-color":"#ffffff","text-halo-width":2,
+          "text-opacity":["case",[">",["get","age"],30],0.5,1.0]}},
 {"id":"home-line","type":"line","source":"$SRC_HOME","filter":${kind("ln")},
  "paint":{"line-color":["case",["==",["get","ok"],1],"#19a64a","#e53935"],"line-width":3,"line-opacity":0.9,"line-dasharray":[3,2]}},
 {"id":"home-dot","type":"circle","source":"$SRC_HOME","filter":${kind("pt")},
@@ -320,6 +351,95 @@ object MapOverlays {
             coord(sb, w.lat, w.lon)
             sb.append("}}")
         }
+        return sb.append("]}").toString()
+    }
+
+    /** Live thermals; [at]: where to draw each dot (the core at your height), or null for where it was reported. */
+    fun liveThermalsJson(list: List<LiveThermals.Dot>, at: List<Pair<Double, Double>?>? = null): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        list.forEachIndexed { i, t ->
+            if (i > 0) sb.append(',')
+            val mins = (t.ageS / 60).coerceAtLeast(0)
+            val label = "+${fmt("%.1f", t.avg)} · ${Units.alt(t.top.toDouble())} ${Units.alt.label}\n" +
+                (if (mins < 1) "now" else if (mins < 60) "$mins min" else "${mins / 60} h ${mins % 60} min") + (if (t.pilots > 1) " · ${t.pilots} pilots" else "")
+            sb.append("""{"type":"Feature","properties":{"i":$i,"avg":${t.avg},"age":${t.ageS},"kd":"${t.kind}","label":""").append(q(label))
+                .append("""},"geometry":{"type":"Point","coordinates":""")
+            val p = at?.getOrNull(i)
+            coord(sb, p?.first ?: t.lat, p?.second ?: t.lon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    /** Live thermals drawn where the core is at [myAlt] (the column leans with the wind), as the Android map does;
+     *  where that can't be worked out (no terrain yet), where it was reported. */
+    fun liveThermalsJsonAtHeight(list: List<LiveThermals.Dot>, ground: GroundElevation?, wind: Wind?, myAlt: Double): String =
+        liveThermalsJson(list, list.map { t ->
+            LiveThermals.coreAt(t, ground?.at(t.lat, t.lon), wind, myAlt)?.takeIf { it.shift > 0 }?.let { it.lat to it.lon }
+        })
+
+    /** The conflict drawn with the aircraft where it is now (its newest position from [latest], moved on along its track). */
+    fun conflictJsonNow(c: TrafficAlert.Conflict?, latest: List<Traffic>, lat: Double, lon: Double, hasFix: Boolean): String {
+        if (c == null || !hasFix) return EMPTY
+        val t = latest.firstOrNull { it.id == c.alert.t.id } ?: c.alert.t
+        val (la, lo) = TrafficAlert.movedOn(t)
+        return conflictJson(c, lat, lon, la, lo)
+    }
+
+    /** Air traffic: rotation, kind, age, and a label with the height relative to you and the callsign;
+     *  "near": within 5 km and 500 m of your height (red). */
+    fun trafficJson(list: List<Traffic>, lat: Double, lon: Double, alt: Double): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        list.forEachIndexed { i, t ->
+            if (i > 0) sb.append(',')
+            // drawn where it is now (its last position moved on along its track), as the flight alert line
+            val age = t.age()
+            val (tLat, tLon) = TrafficAlert.movedOn(t)
+            val dz = t.alt + (t.vr ?: 0.0) * age.coerceAtMost(60) - alt
+            val arrow = when { (t.vr ?: 0.0) > 2.5 -> " ↑"; (t.vr ?: 0.0) < -2.5 -> " ↓"; else -> "" }
+            val rel = (if (dz >= 0) "+" else "−") + Units.alt(kotlin.math.abs(dz)) + arrow
+            val label = listOf(rel, t.callsign.ifBlank { t.type }).filter { it.isNotBlank() }.joinToString("\n")
+            val near = Geo.distance(lat, lon, tLat, tLon) <= 5000 && kotlin.math.abs(dz) <= 500
+            sb.append("""{"type":"Feature","properties":{"label":""").append(q(label))
+                .append(""","id":${q("t:" + t.id)},"k":"${t.kind}","r":${t.trk},"age":$age,"near":${if (near) 1 else 0}},"geometry":{"type":"Point","coordinates":""")
+            coord(sb, tLat, tLon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    /** Dashed line from you to the nearest aircraft of a flight alert (empty without one). */
+    fun trafficLineJson(near: TrafficAlert.Alert?, lat: Double, lon: Double, hasFix: Boolean): String {
+        if (near == null || !hasFix) return EMPTY
+        val (la, lo) = TrafficAlert.movedOn(near.t)
+        val sb = StringBuilder("""{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[""")
+        coord(sb, lat, lon).append(','); coord(sb, la, lo)
+        return sb.append("]}}").toString()
+    }
+
+    /** The aircraft conflict: zone around you, its relative path, the part inside the zone, the line from you to it
+     *  ([tLat], [tLon]: where it is now) and the ring round it. */
+    fun conflictJson(c: TrafficAlert.Conflict?, lat: Double, lon: Double, tLat: Double, tLon: Double): String {
+        if (c == null) return EMPTY
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        fun line(k: String, pts: List<Pair<Double, Double>>) {
+            if (pts.size < 2) return
+            if (sb.last() == '}') sb.append(',')
+            sb.append("""{"type":"Feature","properties":{"k":"$k","lvl":${c.level}},"geometry":{"type":"LineString","coordinates":[""")
+            pts.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
+            sb.append("]}}")
+        }
+        val r = c.zoneM; val cosLat = cos(KMath.toRadians(lat))
+        val zone = (0..48).map { i -> val a = 2 * KMath.PI * i / 48
+            (lat + r * cos(a) / 111_320.0) to (lon + r * sin(a) / (111_320.0 * cosLat)) }
+        sb.append("""{"type":"Feature","properties":{"k":"zone","lvl":${c.level}},"geometry":{"type":"Polygon","coordinates":[[""")
+        zone.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
+        sb.append("]]}}")
+        line("path", c.path)
+        line("cross", c.cross)
+        line("line", listOf(lat to lon, tLat to tLon))
+        sb.append(""",{"type":"Feature","properties":{"k":"ring","lvl":${c.level}},"geometry":{"type":"Point","coordinates":""")
+        coord(sb, tLat, tLon); sb.append("}}")
         return sb.append("]}").toString()
     }
 
