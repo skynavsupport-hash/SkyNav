@@ -169,16 +169,16 @@ private struct FlightCard: View {
             } else { ProgressView().frame(maxWidth: .infinity, minHeight: 60) }
             HStack(spacing: 0) {
                 Spacer()
-                if let c = comp { act { Image(systemName: "trophy.fill").foregroundStyle(c == "✓" ? Sky.climb : Sky.accent) } do: onComp }
-                act {
+                if let c = comp { act(onComp) { Image(systemName: "trophy.fill").foregroundStyle(c == "✓" ? Sky.climb : Sky.accent) } }
+                act(onBuddies) {
                     if buddiesBusy { ProgressView().tint(Sky.accent) } else { Image(systemName: "person.3.fill").foregroundStyle(Sky.accent) }
-                } do: onBuddies
-                act {
+                }
+                act(onXc) {
                     Text("XC").font(.system(size: 12, weight: .black)).foregroundStyle(Sky.accent)
                         .padding(.horizontal, 4).padding(.vertical, 1).overlay(RoundedRectangle(cornerRadius: 5).stroke(Sky.accent, lineWidth: 2))
-                } do: onXc
+                }
                 ShareLink(item: item.url) { Image(systemName: "square.and.arrow.up").foregroundStyle(Sky.accent).frame(width: 46, height: 46) }
-                act { Image(systemName: "trash").foregroundStyle(Sky.dim) } do: onDelete
+                act(onDelete) { Image(systemName: "trash").foregroundStyle(Sky.dim) }
             }
         }
         .padding(14)
@@ -192,7 +192,7 @@ private struct FlightCard: View {
             Text(v).font(.system(size: 15, design: .monospaced)).foregroundStyle(Sky.text)
         }
     }
-    private func act<C: View>(@ViewBuilder _ c: () -> C, do a: @escaping () -> Void) -> some View {
+    private func act<C: View>(_ a: @escaping () -> Void, @ViewBuilder _ c: () -> C) -> some View {
         Button(action: a) { c().frame(width: 46, height: 46) }.buttonStyle(.borderless)
     }
 }
@@ -362,9 +362,9 @@ private struct HeightGraph: View {
             let lo = Double(r.minAlt() - 20), hi = Double(r.maxAlt() + 20)
             let t0 = r.time(i: 0), span = max(r.time(i: Int32(n - 1)) - t0, 1)
             let w = geo.size.width, h = geo.size.height
-            func x(_ k: Int) -> CGFloat { w * CGFloat(r.time(i: Int32(k)) - t0) / CGFloat(span) }
-            func y(_ a: Double) -> CGFloat { h - h * CGFloat((a - lo) / (hi - lo)) }
             Canvas { ctx, _ in
+                func x(_ k: Int) -> CGFloat { w * CGFloat(r.time(i: Int32(k)) - t0) / CGFloat(span) }
+                func y(_ a: Double) -> CGFloat { h - h * CGFloat((a - lo) / (hi - lo)) }
                 let step = max(1, n / max(Int(w), 1))
                 var k = step
                 while k < n {
