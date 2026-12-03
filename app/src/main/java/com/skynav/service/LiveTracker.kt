@@ -198,7 +198,8 @@ class LiveTracker(private val settings: Settings, private val appVersion: String
                 "we" to it.windE, "wn" to it.windN,
                 "kd" to it.kind.toString(), "tn" to it.turns) },   // T thermal / L lift, full turns (apps from 0.9.51)   // your wind while climbing it: others can then place it right when the wind changes
         ))
-        val reply = http("$base/api/pos", body) ?: return
+        val reply = http("$base/api/pos", body)
+        if (reply == null) { if (wantTraffic) directTraffic(d.lat, d.lon); return }   // server unreachable: aircraft from the networks
         watched = sharing && runCatching { Json.parse(reply).obj()["fast"] == true }.getOrDefault(false)
         // Sent: forget those points (new ones may have been added meanwhile)
         if (batch.isNotEmpty()) synchronized(pending) {
@@ -232,8 +233,12 @@ class LiveTracker(private val settings: Settings, private val appVersion: String
             // an empty answer just after aircraft were seen (the server was fetching) keeps them for 20 s
             val nowMs = System.currentTimeMillis()
             if (list.isNotEmpty()) { lastTraffic = list; lastTrafficMs = nowMs; FlightRepository.setTraffic(list) }
-            else if (lastTraffic.isNotEmpty() && nowMs - lastTrafficMs < 20_000L) Unit
-            else FlightRepository.setTraffic(list)
+            else {
+                // none from the server (the networks sometimes refuse it): this phone asks them itself
+                directTraffic(d.lat, d.lon)
+                if (lastTraffic.isNotEmpty() && nowMs - lastTrafficMs < 20_000L) Unit
+                else if (nowMs - directMs > 30_000L) FlightRepository.setTraffic(list)
+            }
         }
         if (wantOthers) runCatching {
             Json.parse(reply).obj()["others"].arr().map { o ->
@@ -253,6 +258,38 @@ class LiveTracker(private val settings: Settings, private val appVersion: String
                 FlightRepository.setOthers(lastOthers.map { it.copy(ageS = it.ageS + gone) }.filter { it.ageS <= 180 })
             } else FlightRepository.setOthers(list)
         }
+    }
+
+
+    /** When this phone last got aircraft straight from the ADS-B networks, and last asked them. */
+    @Volatile private var directMs = 0L
+    @Volatile private var directAskMs = 0L
+
+    /**
+     * Aircraft straight from adsb.fi and adsb.lol (shared DirectTraffic), at most every 15 s, when the server has none:
+     * the networks sometimes refuse the server but accept a phone. Found ones go on the map like the server's.
+     */
+    private fun directTraffic(lat: Double, lon: Double) {
+        val now = System.currentTimeMillis()
+        if (now - directAskMs < com.skynav.core.DirectTraffic.EVERY_MS) return
+        directAskMs = now
+        Thread {
+            val lists = com.skynav.core.DirectTraffic.urls(lat, lon).mapNotNull { u ->
+                runCatching {
+                    val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 8000; c.readTimeout = 8000
+                    c.setRequestProperty("User-Agent", "SkyNav-app (paragliding; skynav.support@gmail.com)")
+                    if (c.responseCode != 200) null
+                    else com.skynav.core.DirectTraffic.parse(c.inputStream.bufferedReader().use { it.readText() }, System.currentTimeMillis() / 1000)
+                }.getOrNull()
+            }
+            val list = com.skynav.core.DirectTraffic.merge(lists, lat, lon)
+            if (list.isNotEmpty()) {
+                directMs = System.currentTimeMillis()
+                lastTraffic = list; lastTrafficMs = directMs
+                FlightRepository.setTraffic(list)
+            }
+        }.start()
     }
 
     companion object {

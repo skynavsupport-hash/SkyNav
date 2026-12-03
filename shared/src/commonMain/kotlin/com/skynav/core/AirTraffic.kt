@@ -160,3 +160,67 @@ object TrafficAlert {
         return best
     }
 }
+
+/**
+ * Air traffic straight from the community ADS-B networks (adsb.fi, adsb.lol), for when the SkyNav server has none:
+ * these networks sometimes refuse the server (it shares its internet address with many other sites) but accept a
+ * phone. Read the same way as the server does (server/src/traffic.js): aircraft in the air with a position under
+ * [MAX_AGE_S] old within [RADIUS_KM]; an aircraft both networks see keeps its freshest position. Data: adsb.fi
+ * (https://adsb.fi, personal non-commercial use, at most 1 request a second) and adsb.lol (ODbL).
+ */
+object DirectTraffic {
+    const val RADIUS_KM = 50.0
+    const val MAX_AGE_S = 60
+    /** A phone asks at most this often (ms). */
+    const val EVERY_MS = 15_000L
+
+    fun urls(lat: Double, lon: Double): List<String> {
+        val nm = kotlin.math.ceil(RADIUS_KM / 1.852).toInt()
+        val la = fmt("%.4f", lat); val lo = fmt("%.4f", lon)
+        return listOf("https://opendata.adsb.fi/api/v2/lat/$la/lon/$lo/dist/$nm", "https://api.adsb.lol/v2/lat/$la/lon/$lo/dist/$nm")
+    }
+
+    private val HELI = Regex("^(AS50|AS55|AS3B|AS32|AS65|EC20|EC25|EC30|EC35|EC45|EC55|EC75|EC2P|EC4P|H120|H125|H130|H135|H145|H155|H160|H175|H215|H225|BK17|SA31|SA32|SA33|SA34|SA36|ALO2|ALO3|B06|B06T|B105|B205|B206|B212|B222|B230|B407|B412|B427|B429|B430|B47G|B505|UH1|UH1Y|A109|A119|A129|A139|A149|A169|A189|AW09|LYNX|EH10|MRLN|S61|S64|S70|S76|S92|H60|R22|R44|R66|MD52|MD60|MD90|H500|EN28|EN48|S300|S330|MI8|MI17|MI24|MI26|MI35|KA32|ALH|DHRV|LCH|LUH)")
+
+    /** One network's answer → aircraft (null if it isn't an aircraft list). [nowS]: the phone's time. */
+    fun parse(text: String, nowS: Long): List<Traffic>? = runCatching {
+        val o = Json.parse(text).obj()
+        val list = (o["ac"] as? List<*>) ?: (o["aircraft"] as? List<*>) ?: return null
+        list.mapNotNull { one(it.obj()) }
+    }.getOrNull()
+
+    private fun one(a: Map<String, Any?>): Traffic? {
+        val lat = a["lat"].dbl() ?: return null
+        val lon = a["lon"].dbl() ?: return null
+        if (a["alt_baro"] == "ground" || a["alt_geom"] == "ground") return null
+        val age = (a["seen_pos"].dbl() ?: a["seen"].dbl() ?: 0.0)
+        if (age < 0 || age > MAX_AGE_S) return null
+        val ft = a["alt_geom"].dbl() ?: a["alt_baro"].dbl() ?: return null
+        val rate = a["geom_rate"].dbl() ?: a["baro_rate"].dbl()
+        val type = a["t"].str().orEmpty().uppercase()
+        val cat = a["category"].str().orEmpty()
+        val heli = cat == "A7" || HELI.containsMatchIn(type) || Regex("helicopter|rotorcraft", RegexOption.IGNORE_CASE).containsMatchIn(a["desc"].str().orEmpty())
+        val cs = (a["flight"].str()?.trim()?.takeIf { it.isNotEmpty() } ?: a["r"].str().orEmpty()).take(10)
+        return Traffic(
+            a["hex"].str().orEmpty().lowercase(), cs, type.take(6),
+            if (heli) 'H' else if (cat == "B1" || cat == "B4") 'G' else 'A',
+            lat, lon, kotlin.math.round(ft * 0.3048).toInt(),
+            rate?.let { kotlin.math.round(it * 0.00508 * 10) / 10 },
+            a["gs"].dbl()?.let { kotlin.math.round(it * 1.852).toInt() },
+            kotlin.math.round(a["track"].dbl() ?: a["true_heading"].dbl() ?: a["calc_track"].dbl() ?: 0.0).toInt(),
+            kotlin.math.round(age).toLong(),
+        )
+    }
+
+    /** The networks' lists combined (freshest position of each aircraft), within [RADIUS_KM] of (lat, lon), nearest first. */
+    fun merge(lists: List<List<Traffic>>, lat: Double, lon: Double): List<Traffic> {
+        val by = LinkedHashMap<String, Traffic>()
+        for (l in lists) for (t in l) {
+            val k = t.id.ifEmpty { t.callsign + "@" + t.lat + "," + t.lon }
+            val had = by[k]
+            if (had == null || t.ageS < had.ageS) by[k] = if (had != null && t.type.isEmpty()) t.copy(type = had.type) else t
+        }
+        return by.values.map { it to Geo.distance(lat, lon, it.lat, it.lon) }.filter { it.second <= RADIUS_KM * 1000 }
+            .sortedBy { it.second }.map { it.first }
+    }
+}
