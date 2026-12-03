@@ -79,7 +79,7 @@ struct CompassRing: View {
             let c = center
             func at(_ deg: Double, _ rad: CGFloat) -> CGPoint {
                 let a = (deg - mapBearing) * .pi / 180
-                return CGPoint(x: c.x + sin(a) * rad, y: c.y - cos(a) * rad)
+                return CGPoint(x: c.x + CGFloat(Darwin.sin(a)) * rad, y: c.y - CGFloat(Darwin.cos(a)) * rad)
             }
             if moving {
                 var line = Path(); line.move(to: c); line.addLine(to: at(track, r * 2.4))
