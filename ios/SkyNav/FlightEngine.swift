@@ -127,6 +127,11 @@ final class FlightEngine: ObservableObject {
             }
         }
         location.onStatus = { [weak self] ok in DispatchQueue.main.async { self?.gpsOk = ok } }
+        location.onHeading = { [weak self] deg in
+            guard let self else { return }
+            if let c = self.compass, abs(((deg - c + 540).truncatingRemainder(dividingBy: 360)) - 180) < 2 { return }
+            self.compass = deg
+        }
         location.start()
 
         baroAvailable = baro.start { [weak self] hPa, timeMs in
@@ -202,6 +207,30 @@ final class FlightEngine: ObservableObject {
         }
         return ConvergenceMap.shared.offlineJson(south: s.map { KotlinDouble(value: $0) }, west: w.map { KotlinDouble(value: $0) },
                                                  north: n.map { KotlinDouble(value: $0) }, east: e.map { KotlinDouble(value: $0) }, names: names)
+    }
+
+    // MARK: - Heading (Android's): the phone's compass when slow, the GPS track when flying
+
+    /// The phone's compass (degrees true), nil if it has none. Main thread.
+    @Published private(set) var compass: Double?
+    private var movedTrack: Double?
+    /// The compass is in charge (slower than 3 m/s): the map and the heading line turn as you turn the phone.
+    var compassHeading: Bool { compass != nil && data.groundSpeed < 3 && !isDemo }
+    /// Where you're heading: compass when slow; standing still the last direction you moved in; else the GPS track.
+    var heading: Double {
+        if data.groundSpeed >= 1.5 { movedTrack = data.track }
+        if compassHeading, let c = compass { return c }
+        return data.groundSpeed < 1.5 ? (movedTrack ?? 0) : data.track
+    }
+
+    private func startOpen(_ st: TaskState) -> KotlinBoolean? {
+        guard let t = task, t.sssIndex >= 0, !st.started else { return nil }
+        return t.startWindowOpen(nowSecUtc: TaskClock.shared.secOfDay())
+    }
+    private func startOpenKey(_ st: TaskState) -> Int {
+        guard task != nil else { return -1 }
+        let o = startOpen(st)
+        return taskVersion * 10 + (o == nil ? 0 : (o!.boolValue ? 2 : 1))
     }
 
     // MARK: - RealTime Flight Simulator (as Android's FlightService demo)
@@ -806,6 +835,8 @@ final class FlightEngine: ObservableObject {
             (m.SRC_NEXT, st.active ? fixCount : -1,
                 { m.nextLegJson(state: st, lat: d.hasFix ? KotlinDouble(value: lat) : nil, lon: d.hasFix ? KotlinDouble(value: lon) : nil) }),
             (m.SRC_FAI, d.fai.active ? fixCount / 5 : -1, { m.faiJson(f: d.fai) }),
+            // start cylinder until you've started: red "CLOSED" before the start gate and after the deadline, green "OPEN" in between
+            (m.SRC_START, startOpenKey(st), { m.startJson(task: self.task, open: self.startOpen(st)) }),
             (m.SRC_PILOTS, pilotsVersion * 100_000 + (settings.buddyOnlyChosen ? 1 : 0) + (settings.buddyShowAlt ? 2 : 0) + (settings.buddyShowVario ? 4 : 0) + settings.buddyChosen.count * 64, {
                 // only the ticked ones when that is chosen (the one you're going to always shows); code, height, climb as chosen
                 let s = self.settings

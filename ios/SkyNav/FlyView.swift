@@ -30,7 +30,7 @@ struct FlyView: View {
             // the wind: measured from your circles while recent and from about your height, else the forecast ("fcst")
             let shownWind = ForecastStore.shared.windToShow(d)
             if settings.layer(.compass), let g = mapHandle.glider {
-                CompassRing(center: g, mapBearing: mapHandle.bearing, track: d.track, moving: d.groundSpeed > 1.5,
+                CompassRing(center: g, mapBearing: mapHandle.bearing, track: engine.heading, moving: engine.compassHeading || d.groundSpeed > 1.5,
                             wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false)
                     .ignoresSafeArea()
             }
@@ -39,6 +39,11 @@ struct FlyView: View {
                     .movable("wind")
                     .padding(.top, UIScreen.main.bounds.height * 0.32).padding(.leading, UIScreen.main.bounds.width * 0.2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+
+            // your glider on top of the bubbles, core, ring and heading line
+            if let g = mapHandle.glider, d.hasFix {
+                GliderMark(at: g, rotation: engine.heading - mapHandle.bearing).ignoresSafeArea()
             }
 
             // the instrument pages (shared layouts, as on Android), over the whole screen
@@ -90,7 +95,7 @@ struct FlyView: View {
                 .frame(maxHeight: .infinity).offset(y: -60)
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(Sky.sun ? .light : .dark)
         .environmentObject(mapHandle)
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }

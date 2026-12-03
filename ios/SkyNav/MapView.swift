@@ -138,15 +138,27 @@ struct SkyMapView: UIViewRepresentable {
             // the glider and the camera: every update
             if d.hasFix && d.timeMs != lastCenteredMs {
                 // once per new fix (not on every screen update: that would fight the camera animation)
-                set(style, MapOverlays.shared.SRC_GLIDER, MapOverlays.shared.gliderJson(lat: d.lat, lon: d.lon, bearing: d.track))
                 if parent.follow {
+                    // glide from where the camera is to the new fix over the time between fixes, at an even speed,
+                    // so the map (and the glider at its middle) moves smoothly instead of hopping once a second
+                    let gap = lastCenteredMs > 0 ? Double(d.timeMs - lastCenteredMs) / 1000 : 0
                     lastCenteredMs = d.timeMs
-                    let dir = s.northUp ? 0 : d.track
-                    map.setCenter(CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon), zoomLevel: followZoom(map, s, d), direction: dir, animated: true)
+                    let z = followZoom(map, s, d)
+                    let cam = map.camera
+                    cam.centerCoordinate = CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon)
+                    cam.heading = s.northUp ? 0 : e.heading
+                    cam.altitude = map.camera.altitude * pow(2, map.zoomLevel - z)
+                    let dt = gap > 0 && gap < 3 ? min(max(gap * 1.05, 0.3), 1.6) : 0
+                    map.setCamera(cam, withDuration: dt, animationTimingFunction: CAMediaTimingFunction(name: .linear))
                 }
+            } else if parent.follow && !s.northUp && e.compassHeading {
+                // standing or slow: the map turns as you turn the phone (Android's compass heading)
+                let h = e.heading
+                if abs(((h - map.direction + 540).truncatingRemainder(dividingBy: 360)) - 180) > 3 { map.setDirection(h, animated: true) }
             }
             if !parent.follow { lastCenteredMs = -1 }
             publishCamera(map)
+            style.layer(withIdentifier: "glider")?.isVisible = false
             // layers switched on/off in the layers sheet
             if layersShown != s.layersOn {
                 layersShown = s.layersOn
@@ -360,7 +372,8 @@ struct SkyMapView: UIViewRepresentable {
             let d = parent.engine.data
             let h = parent.handle
             let b = map.direction
-            let g: CGPoint? = d.hasFix ? map.convert(CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon), toPointTo: map) : nil
+            let at = parent.follow && lastCenteredMs > 0 ? map.centerCoordinate : CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon)
+            let g: CGPoint? = d.hasFix ? map.convert(at, toPointTo: map) : nil
             if abs(h.bearing - b) > 0.5 { h.bearing = b }
             if let g, let old = h.glider, abs(old.x - g.x) < 0.5 && abs(old.y - g.y) < 0.5 { return }
             h.glider = g
@@ -399,13 +412,15 @@ struct PickedPoint: Identifiable {
 /// The glider symbol, 30 pt: a blue arrow with a white edge (as Android's, like SeeYou Navigator's).
 /// The forecast wind arrow (Layers → Convergence), pointing up before it's turned: dark purple with a white edge.
 func windArrowImage() -> UIImage {
-    let w: CGFloat = 36, h: CGFloat = 64
-    return UIGraphicsImageRenderer(size: CGSize(width: w, height: h)).image { _ in
+    let w: CGFloat = 36, h: CGFloat = 64, k: CGFloat = 2.75     // Android's pixels → points (a typical phone's density)
+    let f = UIGraphicsImageRendererFormat(); f.scale = 3
+    return UIGraphicsImageRenderer(size: CGSize(width: w / k, height: h / k), format: f).image { ctx in
+        ctx.cgContext.scaleBy(x: 1 / k, y: 1 / k)
         let p = UIBezierPath()
         p.move(to: CGPoint(x: w / 2, y: 3)); p.addLine(to: CGPoint(x: w - 4, y: 26)); p.addLine(to: CGPoint(x: w / 2 + 5, y: 22))
         p.addLine(to: CGPoint(x: w / 2 + 5, y: h - 4)); p.addLine(to: CGPoint(x: w / 2 - 5, y: h - 4)); p.addLine(to: CGPoint(x: w / 2 - 5, y: 22))
         p.addLine(to: CGPoint(x: 4, y: 26)); p.close()
-        p.lineJoinStyle = .round; p.lineWidth = 4
+        p.lineJoinStyle = .round; p.lineWidth = 5
         UIColor.white.setStroke(); p.stroke()
         UIColor(red: 0x4a / 255, green: 0x14 / 255, blue: 0x8c / 255, alpha: 1).setFill(); p.fill()
     }

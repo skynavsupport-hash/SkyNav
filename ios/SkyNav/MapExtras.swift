@@ -22,6 +22,17 @@ private func liftColor(_ v: Double) -> Color {
     return c((a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f, a.2 + (b.2 - a.2) * f))
 }
 
+/// Your glider, drawn by the flying screen above the thermal bubbles, the core, the compass ring and its heading line
+/// (Android draws it there too), pointing where you're heading.
+struct GliderMark: View {
+    let at: CGPoint
+    let rotation: Double
+    private static let image = gliderImage()
+    var body: some View {
+        Image(uiImage: Self.image).rotationEffect(.degrees(rotation)).position(at).allowsHitTesting(false)
+    }
+}
+
 struct AroundGlider: View {
     let map: MLNMapView?
     let d: FlightData
@@ -34,12 +45,17 @@ struct AroundGlider: View {
         Canvas { ctx, size in
             guard let map, d.hasFix else { return }
             func pt(_ lat: Double, _ lon: Double) -> CGPoint { map.convert(CLLocationCoordinate2D(latitude: lat, longitude: lon), toPointTo: map) }
-            let g = pt(d.lat, d.lon)
+            // the glider: where the flying screen draws it (the camera's middle while following), as on Android
+            let g = tick ?? pt(d.lat, d.lon)
             let n = pt(d.lat + 100.0 / 111_320.0, d.lon)
-            let ppm = hypot(n.x - g.x, n.y - g.y) / 100   // points per metre
+            let g0 = pt(d.lat, d.lon)
+            let ppm = hypot(n.x - g0.x, n.y - g0.y) / 100   // points per metre
             let th = d.thermal
             let cosLat = cos(d.lat * .pi / 180)
-            func at(_ e: Double, _ nn: Double) -> CGPoint { pt(d.lat + nn / 111_320.0, d.lon + e / (111_320.0 * cosLat)) }
+            // the bubbles drift with the wind since the fix (Android): smooth between fixes
+            let dt = min(max(Double(nowMs() - d.timeMs) / 1000, 0), 3)
+            let we = (d.wind?.east ?? 0) * dt, wn = (d.wind?.north ?? 0) * dt
+            func at(_ e: Double, _ nn: Double) -> CGPoint { pt(d.lat + (nn + wn) / 111_320.0, d.lon + (e + we) / (111_320.0 * cosLat)) }
             if rings && ppm > 0 {
                 let halfH = size.height / 2 / ppm
                 let halfDiag = hypot(size.width / 2, size.height / 2) / ppm
@@ -64,8 +80,8 @@ struct AroundGlider: View {
                     let rd: Double = v <= -2 ? 3 : (v <= 0 ? 3 + (v + 2) / 2 : (v <= 1 ? 4 + 2 * v : (v <= 2.5 ? 6 + (v - 1) / 1.5 * 4 : (v <= 4 ? 10 + (v - 2.5) / 1.5 * 4 : 14))))
                     let p = at(s.east, s.north), r = CGFloat(rd)
                     let circle = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
-                    ctx.fill(circle, with: .color(liftColor(v).opacity(0.92)))
-                    ctx.stroke(circle, with: .color(Sky.c(0x3A2A00)), lineWidth: 1.2)
+                    ctx.fill(circle, with: .color(liftColor(v).opacity(0.5)))
+                    ctx.stroke(circle, with: .color(Sky.c(0x3A2A00).opacity(0.5)), lineWidth: 1.2)
                 }
             }
             // estimated core: filled disc, dashed line from the glider, distance

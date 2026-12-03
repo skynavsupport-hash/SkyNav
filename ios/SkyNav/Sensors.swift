@@ -8,12 +8,14 @@ import SkyNavCore
 final class LocationSource: NSObject, CLLocationManagerDelegate {
     var onFix: ((Fix) -> Void)?
     var onStatus: ((Bool) -> Void)?
+    /// The phone's compass, degrees true (magnetic where true isn't known yet), on the main thread.
+    var onHeading: ((Double) -> Void)?
     private let lm = CLLocationManager()
     private var prev: CLLocation?
     private var stopped = false
 
     /// Exit SkyNav / Turn off GPS & vario: no more fixes, and the background location ends.
-    func stop() { stopped = true; lm.stopUpdatingLocation(); lm.allowsBackgroundLocationUpdates = false; onStatus?(false) }
+    func stop() { stopped = true; lm.stopUpdatingLocation(); lm.stopUpdatingHeading(); lm.allowsBackgroundLocationUpdates = false; onStatus?(false) }
 
     func start() {
         stopped = false
@@ -26,6 +28,12 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
         lm.showsBackgroundLocationIndicator = true
         lm.requestWhenInUseAuthorization()           // "while using" is enough: updates started in front carry on behind
         lm.startUpdatingLocation()
+        if CLLocationManager.headingAvailable() { lm.headingFilter = 1; lm.startUpdatingHeading() }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading h: CLHeading) {
+        guard h.headingAccuracy >= 0 else { return }
+        onHeading?(h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading)
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
