@@ -179,6 +179,10 @@ final class FlightEngine: ObservableObject {
         live.session.onThermals = { [weak self] list in
             DispatchQueue.main.async { self?.liveThermals = list; self?.thermalsVersion += 1 }
         }
+        // no aircraft from the server (the networks sometimes refuse it): ask adsb.fi and adsb.lol from this iPhone
+        live.session.onNoTraffic = { [weak self] lat, lon in
+            DispatchQueue.main.async { self?.directTraffic(lat: Double(truncating: lat), lon: Double(truncating: lon)) }
+        }
         live.session.onTraffic = { [weak self] list in
             guard let self else { return }
             self.flightQueue.async { self.trafficNow = list }
@@ -214,6 +218,37 @@ final class FlightEngine: ObservableObject {
         }
         return ConvergenceMap.shared.offlineJson(south: s.map { KotlinDouble(value: $0) }, west: w.map { KotlinDouble(value: $0) },
                                                  north: n.map { KotlinDouble(value: $0) }, east: e.map { KotlinDouble(value: $0) }, names: names)
+    }
+
+    // MARK: - Air traffic straight from the networks (shared DirectTraffic), when the server has none
+
+    private var directAskMs: Int64 = 0
+    /** At most every 15 s; found aircraft go on the map like the server's. Main thread. */
+    func directTraffic(lat: Double, lon: Double) {
+        let now = nowMs()
+        guard now - directAskMs >= DirectTraffic.shared.EVERY_MS else { return }
+        directAskMs = now
+        let urls = DirectTraffic.shared.urls(lat: lat, lon: lon).compactMap { URL(string: $0) }
+        var lists: [[Traffic]] = []
+        let group = DispatchGroup(), lock = NSLock()
+        for u in urls {
+            group.enter()
+            var req = URLRequest(url: u, timeoutInterval: 8)
+            req.setValue("SkyNav-app (paragliding; skynav.support@gmail.com)", forHTTPHeaderField: "User-Agent")
+            URLSession.shared.dataTask(with: req) { data, resp, _ in
+                defer { group.leave() }
+                guard (resp as? HTTPURLResponse)?.statusCode == 200, let data, let text = String(data: data, encoding: .utf8),
+                      let l = DirectTraffic.shared.parse(text: text, nowS: nowMs() / 1000) else { return }
+                lock.lock(); lists.append(l); lock.unlock()
+            }.resume()
+        }
+        group.notify(queue: .main) { [weak self] in
+            guard let self else { return }
+            let list = DirectTraffic.shared.merge(lists: lists, lat: lat, lon: lon)
+            guard !list.isEmpty else { return }
+            self.live.session.directFound(list: list)
+            self.live.session.onTraffic?(list)
+        }
     }
 
     // MARK: - Heading (Android's): the phone's compass when slow, the GPS track when flying

@@ -76,6 +76,14 @@ class LiveSession(private val transport: LiveTransport) {
     var onThermals: ((List<LiveThermals.Dot>) -> Unit)? = null
     /** Aircraft with ADS-B nearby (only with [LiveConfig.wantTraffic]), after each reply. */
     var onTraffic: ((List<Traffic>) -> Unit)? = null
+    /**
+     * No aircraft from the server (or no answer) while the Air traffic layer is on, at (lat, lon): the app may ask the
+     * ADS-B networks itself (DirectTraffic), as they sometimes refuse the server but accept a phone.
+     */
+    var onNoTraffic: ((Double, Double) -> Unit)? = null
+    /** When the app last found aircraft itself ([directFound]): an empty server answer then doesn't wipe them. */
+    private var directMs = 0L
+    fun directFound(list: List<Traffic>) { directMs = currentTimeMillis(); lastTraffic = list; lastTrafficMs = directMs }
     /** Other pilots (OGN), ids "o:…", after each reply (only with [LiveConfig.wantOthers]). */
     var onOthers: ((List<LivePilot>) -> Unit)? = null
     private var lastOthers: List<LivePilot> = emptyList()
@@ -217,7 +225,8 @@ class LiveSession(private val transport: LiveTransport) {
         val ths = if (sharing) pendingLock.withLock { pendingThermals.values.toList() } else emptyList()
         val r5 = { x: Double -> KMath.round(x * 1e5) / 1e5 }
         val pts: List<Any> = batch.map { listOf((KMath.round((d.timeMs - it.t) / 100.0) / 10.0).coerceAtLeast(0.0), r5(it.lat), r5(it.lon), it.alt, KMath.round(it.vario * 10) / 10.0) }
-        val reply = transport.request("$base/api/pos", body(d, sharing, pts, more, ths, landed)) ?: return
+        val reply = transport.request("$base/api/pos", body(d, sharing, pts, more, ths, landed))
+        if (reply == null) { if (c.wantTraffic) onNoTraffic?.invoke(d.lat, d.lon); return }
         val o = runCatching { Json.parse(reply).obj() }.getOrNull() ?: return
         watched = sharing && o["fast"] == true
         if (batch.isNotEmpty()) pendingLock.withLock {
@@ -232,8 +241,11 @@ class LiveSession(private val transport: LiveTransport) {
             // an empty answer just after aircraft were seen (the server was fetching) keeps them for 20 s
             val nowMs = currentTimeMillis()
             if (list.isNotEmpty()) { lastTraffic = list; lastTrafficMs = nowMs; onTraffic?.invoke(list) }
-            else if (lastTraffic.isNotEmpty() && nowMs - lastTrafficMs < 20_000L) Unit
-            else onTraffic?.invoke(list)
+            else {
+                onNoTraffic?.invoke(d.lat, d.lon)
+                if (lastTraffic.isNotEmpty() && nowMs - lastTrafficMs < 20_000L) Unit
+                else if (nowMs - directMs > 30_000L) onTraffic?.invoke(list)
+            }
         }
         if (c.wantOthers) runCatching { parseOthers(o, nowS) }.getOrNull()?.let { list ->
             // an empty answer right after pilots were seen doesn't wipe them: they stay, getting older, up to a minute
