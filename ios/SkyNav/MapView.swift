@@ -49,6 +49,9 @@ struct SkyMapView: UIViewRepresentable {
         private var layersShown = ""
         private var kk7Shown = ""
         private var leeShown = ""
+        private var reliefGen = 0
+        private var lastRamp = ""
+        private var reliefShown = ""
         /// This MapLibre refused the lee shading's values: left out rather than crash.
         private var leeBroken = false
         private var trigShown = "?"
@@ -184,6 +187,9 @@ struct SkyMapView: UIViewRepresentable {
                 for id in ["lth-trig", "lth-trig-line"] { style.layer(withIdentifier: id)?.isVisible = tm == "simple" || tm == "both" }
                 for id in ["lth-trig2", "lth-trig2-line"] { style.layer(withIdentifier: id)?.isVisible = tm == "height" || tm == "both" }
             }
+            // height colours: again when the setting is changed
+            let rk = "\(s.adaptiveColours)/\(s.mapType.rawValue)"
+            if reliefShown != rk { reliefShown = rk; updateRelief(map, attempt: 0) }
             // Lee side: slopes facing away from the wind tinted red (the wind as the arrow's, or at the height set)
             let lee = leeKey(s, d)
             if leeShown != lee { leeShown = lee; updateLee(style, s, d) }
@@ -360,13 +366,56 @@ struct SkyMapView: UIViewRepresentable {
             style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
             style.setImage(windArrowImage(), forName: m.IMG_CONV_ARROW)
             styleLoaded = true
-            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""; leeShown = ""; trigShown = "?"
+            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""; leeShown = ""; trigShown = "?"; lastRamp = ""; reliefShown = ""
             refresh(mapView)
         }
 
         /// The compass needle and ring follow the map as it turns and moves.
         func mapViewRegionIsChanging(_ mapView: MLNMapView) { publishCamera(mapView) }
-        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { publishCamera(mapView) }
+        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+            publishCamera(mapView)
+            // relative height colours: re-sampled once the map has settled (a new call cancels the wait)
+            reliefGen += 1
+            let g = reliefGen
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self, weak mapView] in
+                if let self, let mapView, self.reliefGen == g { self.updateRelief(mapView, attempt: 0) }
+            }
+        }
+
+        /// Settings → Map → Height colours "Relative to screen" (Android's): sample the terrain on screen (15 × 15
+        /// points from the elevation tiles in memory) and stretch the colour scale over its 5th–95th percentile
+        /// heights; re-coloured only when the range changes. Fixed colours otherwise.
+        func updateRelief(_ map: MLNMapView, attempt: Int) {
+            guard styleLoaded, let style = map.style, let layer = style.layer(withIdentifier: "relief-colour") else { return }
+            let s = parent.settings
+            let dark = s.mapType == .skynavDark
+            var ramp = SkyNavMapStyle.shared.fixedRamp(dark: dark)
+            if s.adaptiveColours && map.zoomLevel >= 9.5 && (s.mapType == .skynav || s.mapType == .skynavDark) {
+                let b = map.visibleCoordinateBounds
+                let terrain = parent.engine.terrain.cache
+                var hs = [Double]()
+                for i in 0..<15 { for j in 0..<15 {
+                    let la = b.sw.latitude + (b.ne.latitude - b.sw.latitude) * (Double(i) + 0.5) / 15
+                    let lo = b.sw.longitude + (b.ne.longitude - b.sw.longitude) * (Double(j) + 0.5) / 15
+                    if let h = terrain.at(lat: la, lon: lo)?.doubleValue { hs.append(h) }
+                } }
+                if hs.count < 200 && attempt < 3 {
+                    // elevation tiles still loading: look again
+                    let g = reliefGen
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self, weak map] in
+                        if let self, let map, self.reliefGen == g { self.updateRelief(map, attempt: attempt + 1) }
+                    }
+                }
+                if hs.count >= 60 {
+                    hs.sort()
+                    let lo = (hs[Int(Double(hs.count) * 0.05)] / 25).rounded(.down) * 25
+                    let hi = (hs[min(Int(Double(hs.count) * 0.95), hs.count - 1)] / 25).rounded(.up) * 25
+                    ramp = SkyNavMapStyle.shared.adaptiveRamp(lo: lo, hi: max(hi, lo + 100), dark: dark)
+                } else if !lastRamp.isEmpty { ramp = lastRamp }
+            }
+            guard ramp != lastRamp, let data = ramp.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: data) else { return }
+            if SNTry.run({ layer.setValue(NSExpression(mglJSONObject: obj), forKey: "colorReliefColor") }) == nil { lastRamp = ramp }
+        }
 
         private func publishCamera(_ map: MLNMapView) {
             let d = parent.engine.data

@@ -16,6 +16,8 @@ final class Voice: NSObject, ObservableObject {
     private let synth = AVSpeechSynthesizer()
     private let audio = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var partials: [String] = []
+    private var gen = 0
     private var task: SFSpeechRecognitionTask?
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     weak var engine: FlightEngine?
@@ -70,16 +72,29 @@ final class Voice: NSObject, ObservableObject {
         task = recognizer.recognitionTask(with: req) { [weak self] result, error in
             guard let self else { return }
             if let r = result {
-                DispatchQueue.main.async { self.heard = r.bestTranscription.formattedString }
+                let text = r.bestTranscription.formattedString
+                DispatchQueue.main.async {
+                    self.heard = text
+                    if !text.isEmpty && !self.partials.contains(text) { self.partials.append(text) }
+                    // done when you've stopped talking for 1.2 s (as Android's recogniser), not at a fixed time
+                    self.gen += 1
+                    let g = self.gen
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if self.gen == g { self.request?.endAudio() } }
+                }
                 if r.isFinal {
                     let alts = r.transcriptions.map { $0.formattedString }
-                    DispatchQueue.main.async { self.stop(); self.handle(alts) }
+                    DispatchQueue.main.async {
+                        // the final words first, then what was heard on the way (iPhone gives few alternatives)
+                        let all = alts + self.partials.reversed().filter { !alts.contains($0) }
+                        self.stop(); self.handle(all)
+                    }
                 }
             }
             if error != nil { DispatchQueue.main.async { if self.listening { self.stop() } } }
         }
-        // a command is short: stop listening after 5 s (the final result then arrives)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.request?.endAudio() }
+        // a command is short: stop listening after 8 s at most (the final result then arrives)
+        partials = []; gen += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.request?.endAudio() }
     }
 
     func stop() {
@@ -137,7 +152,13 @@ final class Voice: NSObject, ObservableObject {
         }
         let pilots = e.livePilots
         let taskPoints = e.task?.points.map { $0.waypoint } ?? []
-        guard let c = cmds.first(where: { !($0 is VoiceCommand.Unknown) }) ?? cmds.first else { return }
+        guard var c = cmds.first(where: { !($0 is VoiceCommand.Unknown) }) ?? cmds.first else { return }
+        // only a name ("Rohit"): where is that pilot or waypoint
+        if c is VoiceCommand.Unknown, let words = alts.first, !words.isEmpty, words.split(separator: " ").count <= 3,
+           !NameMatch.shared.rank(query: words, names: e.livePilots.map { $0.name.isEmpty ? $0.mapName : $0.name } + e.waypointList.map { $0.name },
+                                  codes: e.livePilots.map { $0.mapName } + e.waypointList.map { $0.code }).isEmpty {
+            c = VoiceCommand.Find(name: words)
+        }
         switch c {
         case let f as VoiceCommand.Find:
             offer(f.name, pilots.map { p in Target(label: p.name.isEmpty ? p.mapName : p.name, detail: km(p.lat, p.lon), code: p.mapName) {
@@ -193,9 +214,9 @@ final class Voice: NSObject, ObservableObject {
         case is VoiceCommand.PrevPage:
             e.pageRequest = (nil, -1); message = "Previous page"
         case is VoiceCommand.Pick:
-            reply("Nothing to choose. Say find, or go to.")
+            reply("Nothing to choose. Say find, where is, go to, or page.")
         default:
-            reply("Sorry. Say find, or go to.")
+            reply("Sorry, I heard \"\(alts.first ?? "")\". Say find, where is, go to, or page.")
         }
     }
 }

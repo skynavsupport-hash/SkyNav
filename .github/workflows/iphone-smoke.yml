@@ -4,6 +4,10 @@ name: "iPhone app: launch check"
 
 on:
   workflow_dispatch:
+    inputs:
+      map:
+        description: "Map to open on (skynav, skynavDark, topo, satellite)"
+        default: skynav
 
 jobs:
   launch:
@@ -41,11 +45,15 @@ jobs:
           xcrun simctl privacy "$DEV" grant location-always com.skynav4all.skynav || true
           xcrun simctl privacy "$DEV" grant microphone com.skynav4all.skynav || true
           xcrun simctl location "$DEV" set 18.52,73.85 || true
+          xcrun simctl spawn "$DEV" defaults write com.skynav4all.skynav mapType -string "${{ inputs.map || 'skynav' }}" || true
           rm -rf ~/Library/Logs/DiagnosticReports/SkyNav* 2>/dev/null || true
           START=$(date "+%Y-%m-%d %H:%M:%S")
           xcrun simctl launch "$DEV" com.skynav4all.skynav || true
           sleep 40
           xcrun simctl io "$DEV" screenshot shot.png || true
+          echo "---- map messages ----"
+          xcrun simctl spawn "$DEV" log show --start "$START" --style compact \
+            --predicate 'process == "SkyNav" AND (eventMessage CONTAINS[c] "tile" OR eventMessage CONTAINS[c] "mbgl" OR eventMessage CONTAINS[c] "MapLibre" OR eventMessage CONTAINS[c] "style")' 2>/dev/null | tail -30 || true
           echo "---- app's last log lines ----"
           xcrun simctl spawn "$DEV" log show --start "$START" --style compact \
             --predicate 'process == "SkyNav"' 2>/dev/null | grep -viE "networkd|CFNetwork|boringssl|nw_|quic" | tail -80 || true

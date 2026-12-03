@@ -93,7 +93,7 @@ object VoiceParser {
             return goTo(m.groupValues[1].trim())
         }
         // find …
-        Regex("^(?:find|where is|where s|wheres|where are|locate|search for|search|look for|show me|show)\\s+(.+)$").find(t)?.let { m ->
+        Regex("^(?:find|where is|where s|wheres|where are|where|were is|wear is|ware is|we re is|whereis|locate|search for|search|look for|show me|show)\\s+(?:is\\s+)?(.+)$").find(t)?.let { m ->
             val who = m.groupValues[1].trim()
             if (who.isNotEmpty()) return VoiceCommand.Find(who)
         }
