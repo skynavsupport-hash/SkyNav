@@ -1360,7 +1360,7 @@ body.split #ins{padding-bottom:18px}
 .small{color:#1f4fd1;cursor:pointer;margin-left:auto}
 #pilots{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
 .pl{cursor:pointer;white-space:nowrap}.pl b{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:4px;vertical-align:-1px}
-.glab{font:700 13px system-ui,sans-serif;color:#142235;background:rgba(255,255,255,.93);border-left:4px solid #1f4fd1;border-radius:6px;padding:1px 6px 1px 5px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap;pointer-events:none}
+.glab{font:700 13px system-ui,sans-serif;color:#142235;background:rgba(255,255,255,.5);border-left:4px solid #1f4fd1;border-radius:6px;padding:1px 6px 1px 5px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap;pointer-events:none}
 .pl i{color:#5a6b7f;font-style:normal;font-variant-numeric:tabular-nums}.pl.main{font-weight:600;cursor:default}
 /* Air buddies: pilots who took off from the same place that day (a flight opened from the archive) */
 #bud{display:none;flex-direction:column;position:absolute;z-index:3;left:10px;top:44px;max-width:min(560px,calc(100% - 70px));max-height:calc(100% - 290px);min-height:0;background:rgba(255,255,255,var(--op,1));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:12px;box-shadow:0 1px 8px #0003;padding:8px 12px;font-size:13px}

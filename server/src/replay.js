@@ -592,7 +592,7 @@ function deckLayers(pvm){
   }
   return [
     tubeLayer(D,'oth3d',oth,w*0.75,0.9),
-    new D.TextLayer({id:'othlab3d',data:heads,getPosition:function(d){return d.p;},getText:function(d){return d.text;},getSize:13,getPixelOffset:[0,-26],getColor:[20,34,53],background:true,getBackgroundColor:[255,255,255,238],backgroundPadding:[5,2,5,2],getBorderColor:function(d){return d.color;},getBorderWidth:2,fontWeight:'bold',characterSet:'auto'}),
+    new D.TextLayer({id:'othlab3d',data:heads,getPosition:function(d){return d.p;},getText:function(d){return d.text;},getSize:13,getPixelOffset:[0,-26],getColor:[20,34,53],background:true,getBackgroundColor:[255,255,255,128],backgroundPadding:[5,2,5,2],getBorderColor:function(d){return d.color;},getBorderWidth:2,fontWeight:'bold',characterSet:'auto'}),
     pvm?null:tubeLayer(D,'trkghost3d',segs,w*0.6,0.28,true),   // faint copy drawn through the terrain: track behind a ridge stays visible
     tubeLayer(D,'trk3d',segs,w),
     pvm?null:tubeLayer(D,'trkhead3d',head3d(),w),
@@ -602,7 +602,7 @@ function deckLayers(pvm){
     new D.TextLayer({id:'thT3d',data:showTh?labs:[],getPosition:function(d){return d.pos;},getText:function(d){return d.kd||'T';},
       getSize:14,getColor:[58,36,0],fontSettings:{sdf:true},fontWeight:'bold',parameters:{depthTest:false}}),
     new D.TextLayer({id:'th3d',data:showTh?labs:[],getPosition:function(d){return d.pos;},getText:function(d){return d.text;},getPixelOffset:[0,-22],
-      getSize:13,getColor:[110,47,0],background:true,getBackgroundColor:[255,255,255,230],backgroundPadding:[4,1,4,1],fontWeight:'bold',parameters:{depthTest:false}}),
+      getSize:13,getColor:[110,47,0],background:true,getBackgroundColor:[255,255,255,128],backgroundPadding:[4,1,4,1],fontWeight:'bold',parameters:{depthTest:false}}),
   ].concat(trig3d(D),[
     new D.SimpleMeshLayer({id:'glider3d',data:gliderData(),mesh:gliderMesh(),sizeScale:gliderScale(pvm),
       getPosition:function(d){return d.p;},getColor:function(d){return d.color;},

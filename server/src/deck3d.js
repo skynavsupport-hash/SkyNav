@@ -117,7 +117,7 @@ function layers3d(tracks,glider,pvm,sfx){
     new D.ScatterplotLayer({id:'h3'+sfx,data:tracks.filter(function(t){return t.head&&(pvm||t.hd==null);}),getPosition:function(d){return d.head;},getRadius:7,radiusUnits:'pixels',billboard:!!pvm,
       getFillColor:function(d){return d.color;},stroked:true,getLineColor:[255,255,255],getLineWidth:2.5,lineWidthUnits:'pixels'}),
     new D.TextLayer({id:'n3'+sfx,data:tracks.filter(function(t){return t.label&&t.head;}),getPosition:function(d){return d.head;},getText:function(d){return d.label;},
-      getSize:13,getPixelOffset:[0,pvm?-16:-30],getColor:[20,34,53],background:true,getBackgroundColor:[255,255,255,238],backgroundPadding:[5,2,5,2],getBorderColor:function(d){return d.color||[31,79,209];},getBorderWidth:2,fontWeight:'bold',characterSet:'auto'}),
+      getSize:13,getPixelOffset:[0,pvm?-16:-30],getColor:[20,34,53],background:true,getBackgroundColor:[255,255,255,128],backgroundPadding:[5,2,5,2],getBorderColor:function(d){return d.color||[31,79,209];},getBorderWidth:2,fontWeight:'bold',characterSet:'auto'}),
   ];
 }
 // tracks in the air: on the main map while it is in 3D, and in the pilot-view pane while that is open
