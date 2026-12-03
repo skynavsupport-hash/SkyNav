@@ -115,7 +115,7 @@ private val TOPO_STYLE_JSON = """
 {"version":8,
  "glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
  "sources":{"otm":{"type":"raster","tileSize":256,"maxzoom":17,
-   "tiles":["https://a.tile.opentopomap.org/{z}/{x}/{y}.png","https://b.tile.opentopomap.org/{z}/{x}/{y}.png","https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
+   "tiles":["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
    "attribution":"© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)"}},
  "layers":[{"id":"otm","type":"raster","source":"otm"}]}
 """.trimIndent()

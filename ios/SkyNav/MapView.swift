@@ -110,7 +110,7 @@ struct SkyMapView: UIViewRepresentable {
             case .skynav: base = skynav()
             case .skynavDark: base = SkyNavMapStyle.shared.darken(light: skynav())
             case .topo: base = MapOverlays.shared.rasterStyle(name: "OpenTopoMap",
-                tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png", "https://b.tile.opentopomap.org/{z}/{x}/{y}.png", "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
+                tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
                 attribution: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", maxZoom: 17, tileSize: 256)
             case .satellite:
                 base = key.isEmpty

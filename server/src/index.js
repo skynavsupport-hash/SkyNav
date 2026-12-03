@@ -906,7 +906,7 @@ const STYLES={
   streets:{label:'Streets',style:OFM+'/styles/liberty'},
   light:{label:'Light',style:OFM+'/styles/positron'},
   terrain:{label:'Terrain',style:OFM+'/styles/liberty',relief:true},
-  topo:{label:'Topo',style:rasterStyle(['https://a.tile.opentopomap.org/{z}/{x}/{y}.png','https://b.tile.opentopomap.org/{z}/{x}/{y}.png','https://c.tile.opentopomap.org/{z}/{x}/{y}.png'],
+  topo:{label:'Topo',style:rasterStyle(['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
     'Map © OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors',17)},
   satellite:{label:'Satellite',style:MTK
     ? rasterStyle(['https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key='+MTK],'© MapTiler © OpenStreetMap contributors',20)

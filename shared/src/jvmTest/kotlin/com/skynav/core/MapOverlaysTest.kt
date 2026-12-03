@@ -59,7 +59,7 @@ class MapOverlaysTest {
         for (json in listOf(SkyNavMapStyle.build(null, 14), SkyNavMapStyle.build("KEY", 14),
                 SkyNavMapStyle.darken(SkyNavMapStyle.build(null, 14)),
                 SkyNavMapStyle.build(null, 12, "pmtiles://file:///a.pmtiles", "pmtiles://file:///d.pmtiles", "pmtiles://file:///c.pmtiles"),
-                MapOverlays.rasterStyle("Topo", listOf("https://a.tile.opentopomap.org/{z}/{x}/{y}.png"), "© OpenTopoMap"))) {
+                MapOverlays.rasterStyle("Topo", listOf("https://tile.opentopomap.org/{z}/{x}/{y}.png"), "© OpenTopoMap"))) {
             val merged = Json.parse(MapOverlays.withOverlays(json)).obj()
             val layers = merged["layers"].arr().map { it.obj()["id"].str() }
             assertTrue(layers.containsAll(listOf("track", "glider", "cyl-line", "air-fill", "wpt-label")))
