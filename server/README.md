@@ -22,6 +22,18 @@ and one pilot sends one request every 10 seconds.
 5. In the app: Settings → Live tracking & nearby pilots → paste that address.
    Every pilot who should see the others uses the same address (share it with your club).
 
+## Updating the server (keep it in step with the apps)
+
+The code in this GitHub repository (`skynavsupport-hash/SkyNav`, folder `server`) is the one to deploy: older copies
+(the first zip) are out of date. Either way keeps the server's secrets (MAPTILER_KEY, GH_IPA_TOKEN, ADMIN_KEY…), which
+live in Cloudflare.
+
+- **From GitHub, one click:** Actions → "Deploy server" → Run workflow. Needs two repository secrets once
+  (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` (Cloudflare → My Profile → API Tokens → Create
+  Token → "Edit Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID` (Cloudflare → Workers & Pages → Account ID).
+- **From your computer:** get the latest code (`git pull`, or GitHub → Code → Download ZIP), open a terminal in its
+  `server` folder and run `npx wrangler deploy` (after `npx wrangler login` the first time).
+
 ## Sharp satellite map on the live pages (optional)
 
 Without a key the live pages' Satellite button uses Sentinel-2 imagery (free, about 10 m per pixel).

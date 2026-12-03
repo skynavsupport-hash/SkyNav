@@ -127,7 +127,7 @@ const STYLE = `<style>
 .ip .pri{background:#1f4fd1;border-color:#1f4fd1;color:#fff;font-weight:600}
 .ip .big{font-size:17px;padding:12px 22px}
 .ip input{font:inherit;font-size:17px;padding:8px 10px;border:1px solid #cfd6de;border-radius:8px;letter-spacing:2px;text-transform:uppercase;width:170px}
-.ip ol{padding-left:20px}.ip li{margin:6px 0}.ip .mute{color:#5a6b7f;font-size:14px}.ip .err{color:#b00020}.ip .ok{color:#2e7d32;font-weight:600}
+.ip ol,.ip ul{padding-left:20px}.ip li{margin:6px 0}.ip .mute{color:#5a6b7f;font-size:14px}.ip .err{color:#b00020}.ip .ok{color:#2e7d32;font-weight:600}
 .ip table{width:100%;border-collapse:collapse;font-size:14px}.ip td,.ip th{padding:6px 8px;border-bottom:1px solid #e3e8ee;text-align:left}
 .ip code{font:600 15px ui-monospace,Consolas,monospace}
 </style>`;
@@ -140,15 +140,54 @@ export function iphonePage() {
 <div class="card" id="who"><p class="mute">Checking…</p></div>
 <div class="card" id="dl" style="display:none"></div>
 <div class="card">
-<h2>Installing it (Windows or Mac, free)</h2>
+<h2>Before you start</h2>
+<ul>
+<li>An iPhone with <b>iOS 16 or newer</b>, and its USB cable (a cable that carries data, not only charging).</li>
+<li>A Windows PC (Windows 10 or 11) or a Mac.</li>
+<li>An <b>Apple ID</b> (free is fine). Sideloadly signs SkyNav with it so your iPhone accepts it. You type its password and the 6-digit code only into Sideloadly on your computer, never on this site or in a message. Some pilots use a second Apple ID just for this.</li>
+<li>Use the <b>same Apple ID every time</b>: then updates install over the old app and keep your settings and flights.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Installing on a Windows PC</h2>
 <ol>
-<li>Download <b>SkyNav.ipa</b> above on your computer.</li>
-<li>Install <a href="https://sideloadly.io" target="_blank" rel="noopener">Sideloadly</a>. On Windows also install iTunes and iCloud from Apple's website (not the Microsoft Store versions): Sideloadly's page links them.</li>
-<li>Connect your iPhone with a cable, unlock it and tap <b>Trust</b>.</li>
-<li>Drag SkyNav.ipa into Sideloadly, type your Apple ID email and press <b>Start</b>. Type your Apple ID password and code only in Sideloadly, never anywhere else.</li>
-<li>On the iPhone: Settings → Privacy &amp; Security → <b>Developer Mode</b> on (it restarts), then Settings → General → VPN &amp; Device Management → your Apple ID → <b>Trust</b>.</li>
+<li>If iTunes or iCloud from the <b>Microsoft Store</b> is installed, uninstall both first (Settings → Apps). Sideloadly works only with Apple's own downloads.</li>
+<li>Install <b>iTunes</b> from Apple: <a href="https://www.apple.com/itunes/download/win64" target="_blank" rel="noopener">iTunes for Windows 64-bit</a> (<a href="https://www.apple.com/itunes/download/win32" target="_blank" rel="noopener">32-bit</a> for old PCs).</li>
+<li>Install <b>iCloud</b> from Apple: <a href="https://updates.cdn-apple.com/2020/windows/001-39935-20200911-1A70AA56-F448-11EA-8CC0-99D41950005E/iCloudSetup.exe" target="_blank" rel="noopener">iCloud for Windows (Apple's download)</a>. You don't need to sign in to it. Then <b>restart the PC</b>.</li>
+<li>Install <b>Sideloadly</b>: <a href="https://sideloadly.io/SideloadlySetup64.exe" target="_blank" rel="noopener">Sideloadly for Windows 64-bit</a> (<a href="https://sideloadly.io/SideloadlySetup32.exe" target="_blank" rel="noopener">32-bit</a>), from <a href="https://sideloadly.io" target="_blank" rel="noopener">sideloadly.io</a>.</li>
+<li>Download <b>SkyNav.ipa</b> with the button above.</li>
+<li>Connect the iPhone with the cable, unlock it, tap <b>Trust</b> and type the iPhone's passcode. Open iTunes once: the iPhone's icon should appear at the top left (if not, try another cable or USB port).</li>
+<li>Open Sideloadly. Choose your iPhone under <i>iDevice</i>, drag <b>SkyNav.ipa</b> onto the IPA icon, type your Apple ID email and press <b>Start</b>. When it asks, type your Apple ID password and the code Apple sends to your devices. Wait for <i>Done</i>.</li>
+<li>Finish on the iPhone (below).</li>
 </ol>
-<p class="mute">With a free Apple ID the app works for 7 days: connect the iPhone and press Start in Sideloadly again (your settings and flights stay). To update, download the latest SkyNav.ipa here and install it the same way.</p>
+</div>
+<div class="card">
+<h2>Installing on a Mac</h2>
+<ol>
+<li>Install <b>Sideloadly</b>: <a href="https://sideloadly.io/SideloadlySetup.dmg" target="_blank" rel="noopener">Sideloadly for macOS</a>. Open the .dmg and drag Sideloadly into Applications. The first time, right-click it → <b>Open</b>. No iTunes or iCloud needed on a Mac.</li>
+<li>Download <b>SkyNav.ipa</b> with the button above.</li>
+<li>Connect the iPhone with the cable, unlock it, tap <b>Trust</b> and type the iPhone's passcode (the iPhone also shows up in Finder's sidebar).</li>
+<li>Open Sideloadly, choose your iPhone, drag <b>SkyNav.ipa</b> onto the IPA icon, type your Apple ID email and press <b>Start</b>. Type your Apple ID password and code when it asks. Wait for <i>Done</i>.</li>
+<li>Finish on the iPhone (below).</li>
+</ol>
+</div>
+<div class="card">
+<h2>Finishing on the iPhone (first time only)</h2>
+<ol>
+<li>Settings → Privacy &amp; Security → <b>Developer Mode</b> → on. The iPhone restarts; after it, tap <b>Turn On</b> and type the passcode. (If Developer Mode isn't in the list yet, install SkyNav with Sideloadly first, then look again.)</li>
+<li>Settings → General → <b>VPN &amp; Device Management</b> → your Apple ID under <i>Developer App</i> → <b>Trust</b>.</li>
+<li>Open SkyNav and allow <b>Location</b> (While Using is enough: it keeps tracking with the screen off), <b>Motion</b> (the vario) and, when you first use them, the <b>Microphone</b> and <b>Speech</b> (voice commands) and <b>Bluetooth</b> (a vario).</li>
+</ol>
+</div>
+<div class="card">
+<h2>Every 7 days, and updates</h2>
+<ul>
+<li>With a free Apple ID, Apple lets a self-installed app run for <b>7 days</b>; then SkyNav won't open until it's installed again. Connect the iPhone and press <b>Start</b> in Sideloadly again (settings and flights stay). Do it before a flying trip.</li>
+<li>Sideloadly can do this by itself: in its <i>Advanced options</i> turn on automatic refresh, keep the PC or Mac on and the iPhone on the same Wi-Fi (on a Mac: Finder → your iPhone → <i>Show this iPhone when on Wi-Fi</i>).</li>
+<li>A free Apple ID can have <b>3 such apps</b> installed at once.</li>
+<li><b>Updates:</b> download the latest SkyNav.ipa here and install it the same way, with the same Apple ID.</li>
+<li>Something wrong? Write to <a href="mailto:skynav.support@gmail.com">skynav.support@gmail.com</a> with what Sideloadly or the iPhone said.</li>
+</ul>
 </div>
 </div>
 <script>

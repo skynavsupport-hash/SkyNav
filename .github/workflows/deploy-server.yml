@@ -1,0 +1,29 @@
+# Deploys the SkyNav live server (server/, Cloudflare Worker) from this repository: the same code the apps are built
+# from, so the server, the Android app and the iPhone app stay in step. Run by hand: Actions → "Deploy server" → Run
+# workflow. Linux, about 1 minute.
+#
+# Needs once: a Cloudflare API token as the repository secret CLOUDFLARE_API_TOKEN (Cloudflare dashboard → My Profile →
+# API Tokens → Create Token → template "Edit Cloudflare Workers"), and CLOUDFLARE_ACCOUNT_ID (dashboard → Workers &
+# Pages → Account ID on the right). The server's own secrets (MAPTILER_KEY, GH_IPA_TOKEN, ADMIN_KEY…) stay in
+# Cloudflare and are kept by every deploy.
+name: Deploy server
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the server's tests
+        working-directory: server
+        run: node --test test/*.cjs
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: server
+          command: deploy
