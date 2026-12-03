@@ -83,7 +83,7 @@ footer a{color:var(--blue);cursor:pointer}
  <footer>Flights come from SkyNav: each flight's IGC file, sent by the app after a landing it judged a real flight, kept for 2 years.
  <b>Public</b> flights appear in the Air buddies list of pilots who took off within 1 km that day; <b>Only me</b> flights only here.
  Choose which in the app: Settings → Flight archive.<br>
- Signed in on this browser · <a id="out">Sign out</a> · <a id="outall">Sign out everywhere</a></footer>
+ Signed in on this browser · <a href="/iphone" style="cursor:pointer">SkyNav for iPhone (test version)</a> · <a id="out">Sign out</a> · <a id="outall">Sign out everywhere</a></footer>
 </div>
 </main>
 <div id="ed"><div class="box"><h3>Flight details</h3><p class="sub" id="eWhen"></p>

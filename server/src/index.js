@@ -13,6 +13,7 @@ import { AirTraffic } from "./traffic.js";
 import { score, asStats } from "./xcscore.js";
 import { Archive } from "./archive.js";
 import { flightsPage, linkPage } from "./flightspage.js";
+import { IphoneTesters, iphonePage, iphoneAdminPage } from "./iphone.js";
 export { Comps };
 // SkyNav live server: pilots post their position every ~10 s, get back all SkyNav pilots
 // nearby, and anyone with a pilot's link can follow the flight on a web map.
@@ -116,6 +117,9 @@ export default {
     if (url.pathname === "/replay" || url.pathname === "/replay/") return new Response(site(replayPage(env), "replay", { full: true }), { headers: { ...HTML, "cache-control": "no-cache" } });   // always the latest after a deploy
     // My flights (signed in on this browser with the app's QR code), and what a phone's camera opens from that QR code
     if (url.pathname === "/flights" || url.pathname === "/flights/") return new Response(site(flightsPage(env), "flights", { mail: mailOf(env) }), { headers: { ...HTML, "cache-control": "no-cache" } });
+    // SkyNav for iPhone, test version (signed-in pilots or an invite code), and its invite codes
+    if (url.pathname === "/iphone" || url.pathname === "/iphone/") return new Response(site(iphonePage(), "flights", { mail: mailOf(env) }), { headers: { ...HTML, "cache-control": "no-cache" } });
+    if (url.pathname === "/iphone/admin") return new Response(site(iphoneAdminPage(), "flights", { mail: mailOf(env) }), { headers: { ...HTML, "cache-control": "no-cache", "x-robots-tag": "noindex" } });
     if (url.pathname === "/all-flights" || url.pathname === "/all-flights/" || url.pathname === "/flights/all")
       return new Response(site(allFlightsPage(), "all", { mail: mailOf(env) }), { headers: HTML });
     if (/^\/link\/\d{6}$/.test(url.pathname)) return new Response(site(linkPage(url.pathname.slice(6)), "flights", { wrap: 560, mail: mailOf(env) }), { headers: HTML });
@@ -390,6 +394,8 @@ export class Hub {
     this.traffic = new AirTraffic();
     // Flight archive (My flights, Air buddies): kept for 2 years, see archive.js
     this.arc = new Archive(state, env, splitAtGaps);
+    // SkyNav for iPhone, test version: download for signed-in pilots and invite codes (iphone.js)
+    this.ipa = new IphoneTesters(this.arc, env);
     // Live thermals reported by sharing pilots (they matter for 2 hours)
     this.thermals = new Map();
     // Viewers' WebSockets use the hibernation API: the server may sleep between updates without
@@ -509,6 +515,8 @@ export class Hub {
     }
     const ar = await this.arc.handle(req, url, now);
     if (ar) return ar;
+    const ip = await this.ipa.handle(req, url, now);
+    if (ip) return ip;
 
     // a viewer's WebSocket: ?track=<id> for a live link, else the public map
     if (url.pathname === "/api/ws") {

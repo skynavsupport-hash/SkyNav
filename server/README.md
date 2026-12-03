@@ -32,6 +32,19 @@ npx wrangler secret put MAPTILER_KEY
 In your MapTiler account restrict the key to your server's address (Allowed HTTP origins), because
 the key is visible in the page. If MapTiler refuses (monthly limit used up), the page switches back to Sentinel-2.
 
+## iPhone test version (optional)
+
+The page `/iphone` lets testers download SkyNav for iPhone (SkyNav.ipa from the private GitHub repository's release
+"iphone-latest") – only pilots signed in on My flights, or anyone with an invite code. Two secrets:
+```
+npx wrangler secret put GH_IPA_TOKEN    # GitHub token that can only read the SkyNav repository (see below)
+npx wrangler secret put ADMIN_KEY       # any long password you choose: opens /iphone/admin
+```
+GH_IPA_TOKEN: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate:
+repository access "Only select repositories" → SkyNav; permissions → Contents: **Read-only**; nothing else.
+Then `/iphone/admin` (type the ADMIN_KEY) makes invite codes, each with a tester's name and how many downloads it allows,
+and shows the latest downloads. Send a tester the code's link (Copy link). Withdraw a code at any time.
+
 ## Privacy
 
 - A pilot is only shown while their app has "Share my position while flying" switched on **and** they are flying.
