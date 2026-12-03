@@ -133,7 +133,7 @@ final class AppSettings: ObservableObject {
     /** Air traffic warning settings for the shared TrafficWatch. */
     func trafficSettings() -> TrafficWatch.Settings {
         TrafficWatch.Settings(flightAlert: flightAlert, flightAlertKm: Int32(flightAlertKm), red: trafficRed, amber: trafficAmber,
-                              redM: Int32(trafficRedM), amberM: Int32(trafficAmberM))
+                              redM: Double(trafficRedM), amberM: Double(trafficAmberM))
     }
 
     // MARK: the rest of Android's settings, under Android's own names and defaults (Settings.kt)

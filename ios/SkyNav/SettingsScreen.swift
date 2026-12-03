@@ -62,7 +62,7 @@ struct SettingsNavRow<Dest: View>: View {
     @ViewBuilder let destination: () -> Dest
 
     var body: some View {
-        NavigationLink(destination: destination) {
+        NavigationLink(destination: destination()) {
             NavRowLabel(icon: icon, title: title, summary: summary)
         }
         .buttonStyle(.plain)
@@ -113,14 +113,14 @@ struct SChoice<K: Hashable>: View {
             Text(label).foregroundStyle(Sky.text)
             FlowLayout(spacing: 6) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, o in
-                    Chip(text: o.1, on: o.0 == selected) { onPick(o.0) }
+                    SChip(text: o.1, on: o.0 == selected) { onPick(o.0) }
                 }
             }
         }
     }
 }
 
-struct Chip: View {
+struct SChip: View {
     let text: String
     let on: Bool
     let action: () -> Void
@@ -548,7 +548,7 @@ private struct AirspaceSection: View {
             Text("Classes to warn of").font(.system(size: 13)).foregroundStyle(Sky.dim)
             FlowLayout(spacing: 6) {
                 ForEach(["A", "B", "C", "D", "E", "F", "G", "CTR", "TMA", "R", "P", "Q", "TMZ", "RMZ", "W", "GP"], id: \.self) { c in
-                    Chip(text: c, on: s.airspaceClasses.contains(c)) {
+                    SChip(text: c, on: s.airspaceClasses.contains(c)) {
                         var a = s.airspaceClasses
                         if let i = a.firstIndex(of: c) { a.remove(at: i) } else { a.append(c) }
                         s.airspaceClasses = a
