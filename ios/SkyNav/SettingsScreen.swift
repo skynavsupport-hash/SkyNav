@@ -283,6 +283,7 @@ struct SettingsView: View {
 
     var body: some View {
         let _ = tick
+        let _ = Diag.on ? (Diag.settingsBodies += 1) : ()
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {

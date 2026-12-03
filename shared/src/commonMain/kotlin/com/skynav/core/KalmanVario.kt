@@ -30,6 +30,9 @@ class KalmanVario(
         lastTimeMs = timeMs
     }
 
+    /** Start again from the next measurement (the height jumped: the simulator started or stopped). */
+    fun restart() { lastTimeMs = -1L }
+
     /** Feed one altitude measurement; returns filtered vertical speed in m/s. */
     fun update(measuredAlt: Double, timeMs: Long): Double {
         if (lastTimeMs < 0) {

@@ -66,6 +66,8 @@ class FusionVario(
     }
 
     val isInitialised: Boolean get() = initialised
+    /** Start again from the next altitude (the height jumped: the simulator started or stopped). */
+    fun restart() { initialised = false; lastAccelMs = -1L }
 }
 
 /**

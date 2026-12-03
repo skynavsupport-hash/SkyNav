@@ -165,6 +165,10 @@ struct SkyMapView: UIViewRepresentable {
         }
 
         func refresh(_ map: MLNMapView) {
+            Diag.timed({ refreshBody(map) }) { ms in Diag.refreshes += 1; Diag.refreshMs += ms; Diag.refreshMaxMs = max(Diag.refreshMaxMs, ms) }
+        }
+
+        private func refreshBody(_ map: MLNMapView) {
             let s = parent.settings
             if styleKey != key(s) {
                 styleLoaded = false; shown = [:]
@@ -183,6 +187,7 @@ struct SkyMapView: UIViewRepresentable {
                     let gap = lastCenteredMs > 0 ? Double(d.timeMs - lastCenteredMs) / 1000 : 0
                     lastCenteredMs = d.timeMs
                     let z = followZoom(map, s, d)
+                    if Diag.on { Diag.fixes += 1; Diag.zoomWanted = z; Diag.zoomShown = map.zoomLevel; Diag.thermalling = d.thermal.thermalling; Diag.zoomScale = s.thermalZoomScale }
                     let cam = map.camera
                     cam.centerCoordinate = CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon)
                     cam.heading = s.northUp ? 0 : e.heading
@@ -387,9 +392,11 @@ struct SkyMapView: UIViewRepresentable {
         }
 
         private func set(_ style: MLNStyle, _ id: String, _ json: String) {
-            guard let src = style.source(withIdentifier: id) as? MLNShapeSource,
-                  let shape = try? MLNShape(data: Data(json.utf8), encoding: String.Encoding.utf8.rawValue) else { return }
-            src.shape = shape
+            Diag.timed({
+                guard let src = style.source(withIdentifier: id) as? MLNShapeSource,
+                      let shape = try? MLNShape(data: Data(json.utf8), encoding: String.Encoding.utf8.rawValue) else { return }
+                src.shape = shape
+            }) { ms in Diag.sourceSets += 1; Diag.sourceMs += ms; if ms > Diag.sourceMaxMs { Diag.sourceMaxMs = ms; Diag.sourceMaxId = id } }
         }
 
         // MARK: MLNMapViewDelegate
@@ -410,7 +417,7 @@ struct SkyMapView: UIViewRepresentable {
         /// The compass needle and ring follow the map as it turns and moves.
         func mapViewRegionIsChanging(_ mapView: MLNMapView) { publishCamera(mapView) }
         /// every frame the map draws (also during the gliding camera), so the overlays move with it
-        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) { publishCamera(mapView) }
+        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) { Diag.frame(); publishCamera(mapView) }
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             publishCamera(mapView)
             // relative height colours: re-sampled once the map has settled (a new call cancels the wait)

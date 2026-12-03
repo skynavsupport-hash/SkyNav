@@ -264,6 +264,7 @@ final class FlightEngine: ObservableObject {
             let df = DemoFlight(task: t, hereLat: d.hasFix ? KotlinDouble(value: d.lat) : nil, hereLon: d.hasFix ? KotlinDouble(value: d.lon) : nil,
                                 hereAlt: d.hasFix ? KotlinDouble(value: d.altitude) : nil, ground: self.computer.ground, pilots: Int32(pilots))
             self.demo = df
+            self.computer.restartVario()   // its pressure is for its own height: no huge climb from the jump
             self.demoSpeed = 1; self.demoSimMs = 0; self.demoTicks = 0
             self.demoBaseMs = df.baseMs(task: t, nowMs: nowMs())
             TaskClock.shared.offsetMs = self.demoBaseMs - nowMs()
@@ -353,6 +354,7 @@ final class FlightEngine: ObservableObject {
             self.trafficNow = []
             self.computer.resetForNextFlight()
             self.computer.backFromDemo(before: self.beforeDemo); self.beforeDemo = nil
+            self.computer.restartVario()
             self.computer.taskNavigator = t.map { TaskNavigator(task: $0) }
             self.publish(force: true)
             DispatchQueue.main.async {

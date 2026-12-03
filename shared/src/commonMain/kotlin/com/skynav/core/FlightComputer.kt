@@ -619,6 +619,18 @@ class FlightComputer {
         )
     }
 
+    /**
+     * The sensors' height jumps (the simulator starts or stops: its pressure is for its own height, not yours): the
+     * varios start again from the next reading, so the jump isn't read as a climb of hundreds of m/s, and the averages
+     * (track colours, average climb) forget it.
+     */
+    fun restartVario() {
+        baroVario.restart(); fusion.restart()
+        avgVario.clear(); climb30.clear()
+        shownV = 0.0; shownT = 0L
+        data = data.copy(vario = 0.0, varioShown = 0.0, avgVario = 0.0)
+    }
+
     fun resetForNextFlight() {
         detector.forceLanded()
         calibrator.reset()

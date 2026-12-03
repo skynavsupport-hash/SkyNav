@@ -18,6 +18,7 @@ struct FlyView: View {
     enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout, help; var id: String { rawValue } }
 
     var body: some View {
+        let _ = Diag.on ? (Diag.flyBodies += 1) : ()
         let d = engine.data
         ZStack(alignment: .top) {
             SkyMapView(engine: engine, settings: settings, follow: $follow, handle: mapHandle)
@@ -79,6 +80,7 @@ struct FlyView: View {
         }
         .preferredColorScheme(Sky.sun ? .light : .dark)
         .environmentObject(mapHandle)
+        .onAppear { Diag.start(engine) { sheet = .settings } }
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .alert("Exit SkyNav?", isPresented: $confirmExit) {
