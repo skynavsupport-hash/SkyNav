@@ -109,6 +109,8 @@ final class FlightEngine: ObservableObject {
 
     func start() {
         FlightEngine.current = self
+        RemoteButtons.shared.engine = self
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { RemoteButtons.shared.apply() }
         guard !started else { return }
         started = true
         voice.engine = self
@@ -203,9 +205,9 @@ final class FlightEngine: ObservableObject {
     func offlineJson() -> String {
         var s = [Double](), w = [Double](), n = [Double](), e = [Double](), names = [String]()
         for p in MLNOfflineStorage.shared.packs ?? [] {
-            guard let r = p.region as? MLNTilePyramidOfflineRegion else { continue }
+            guard let r = p.region as? MLNTilePyramidOfflineRegion, let name = OfflineStore.label(p) else { continue }
             s.append(r.bounds.sw.latitude); w.append(r.bounds.sw.longitude); n.append(r.bounds.ne.latitude); e.append(r.bounds.ne.longitude)
-            names.append(String(data: p.context, encoding: .utf8) ?? "Offline area")
+            names.append(name)
         }
         for p in PackStore.shared.installed {
             s.append(p.box.south); w.append(p.box.west); n.append(p.box.north); e.append(p.box.east); names.append(p.name)

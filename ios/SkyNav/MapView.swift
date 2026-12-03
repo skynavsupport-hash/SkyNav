@@ -505,6 +505,8 @@ final class MapHandle: ObservableObject {
     weak var map: MLNMapView?
     var styleURL: URL?
     let cam = CameraState()
+    /// Offline maps → Show: the flying screen stops following and shows this box.
+    @Published var showBox: GeoBox?
     var bearing: Double { cam.bearing }
     var glider: CGPoint? { cam.glider }
     /// A point held on the map, for the Go to dialog.

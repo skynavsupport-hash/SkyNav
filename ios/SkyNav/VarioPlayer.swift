@@ -14,7 +14,7 @@ final class VarioPlayer {
     func start() {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setCategory(.playback, mode: .default, options: AudioMode.options)
             try session.setPreferredIOBufferDuration(0.005)     // low latency: the beep follows the lift quickly
             try session.setActive(true)
         } catch {

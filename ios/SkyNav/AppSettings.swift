@@ -278,6 +278,15 @@ final class AppSettings: ObservableObject {
     /// Sunlight mode (☀ on the flying screen).
     var sunTheme: Bool { get { rd("sunTheme", false) } set { put("sunTheme", newValue) } }
 
+    /// Headphone buttons (Shokz OpenRun…) as the remote (Android's headsetKeys).
+    var headsetKeys: Bool { get { rd("headsetKeys", false) } set { put("headsetKeys", newValue); DispatchQueue.main.async { RemoteButtons.shared.apply() } } }
+    /// A camera shutter remote ("volume up") as the mic button (iPhone only: Android learns any Bluetooth button).
+    var volumeKeyRemote: Bool { get { rd("volumeKeyRemote", false) } set { put("volumeKeyRemote", newValue); DispatchQueue.main.async { RemoteButtons.shared.apply() } } }
+    /// Screen rotation: false = locked to portrait (default), true = follows the phone (Android's autoRotate).
+    var autoRotate: Bool { get { rd("autoRotate", false) } set { put("autoRotate", newValue); OrientationLock.apply() } }
+    /// The tile pages arranged in landscape ("" = the portrait ones fitted to the wide screen).
+    var pagesLand: String { get { rd("pagesLand", "") } set { put("pagesLand", newValue) } }
+
     // Thermalling
     var thermalMode: String { get { rd("thermalMode", "BUBBLES") } set { put("thermalMode", newValue) } }
     var thermalZoomScale: Double { get { rd("thermalZoomScale", 2.0) } set { put("thermalZoomScale", newValue) } }

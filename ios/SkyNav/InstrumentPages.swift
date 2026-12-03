@@ -201,7 +201,18 @@ struct InstrumentPagesView: View {
     @State private var groupStart: [GridBlock] = []
 
     private let tick = UISelectionFeedbackGenerator()
-    private var layout: [[TileSpec]] { Pages.shared.parse(s: settings.pages) }
+    /// The phone turned (Settings → Display & units → Screen rotation: Automatic): the landscape pages, its own once
+    /// arranged there, else the portrait ones fitted to the wide screen (as Android).
+    @State private var land = false
+    @State private var editLand = false
+    private var layout: [[TileSpec]] {
+        let portrait = Pages.shared.parse(s: settings.pages)
+        guard land else { return portrait }
+        if !settings.pagesLand.isEmpty { return Pages.shared.parse(s: settings.pagesLand) }
+        let b = UIScreen.main.bounds
+        let long = Double(max(b.width, b.height)), short = Double(min(b.width, b.height))
+        return Pages.shared.adapt(p: portrait, srcW: short, srcH: long - 68, dstW: long, dstH: short - 68)
+    }
     private var pagesNow: [[TileSpec]] { editing ? work : layout }
     private var group: Set<Int> { extra.union(selected.map { [$0] } ?? []) }
 
@@ -229,6 +240,11 @@ struct InstrumentPagesView: View {
                 }
             }
             .coordinateSpace(name: "tiles")
+            .onAppear { land = geo.size.width > geo.size.height }
+            .onChange(of: geo.size) { sz in
+                let l = sz.width > sz.height
+                if l != land { land = l; page = 0; if editing { editing = false; clearSel() } }
+            }
         }
         .onChange(of: engine.editLayoutRequested) { req in
             if req { startEditing(nil); engine.editLayoutRequested = false }
@@ -348,7 +364,7 @@ struct InstrumentPagesView: View {
     }
 
     private func startEditing(_ i: Int?) {
-        work = layout; history = []; clearSel(); editing = true; selected = i
+        work = layout; history = []; clearSel(); editing = true; selected = i; editLand = land
         page = min(page, max(work.count - 1, 0))
     }
 
@@ -407,7 +423,8 @@ struct InstrumentPagesView: View {
             }
         case .done:
             let keep = work.filter { !$0.isEmpty }
-            settings.pages = Pages.shared.write(p: keep.isEmpty ? Pages.shared.standard() : keep)
+            if editLand { settings.pagesLand = keep.isEmpty ? "" : Pages.shared.write(p: keep) }
+            else { settings.pages = Pages.shared.write(p: keep.isEmpty ? Pages.shared.standard() : keep) }
             editing = false; clearSel()
         }
     }

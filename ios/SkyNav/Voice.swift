@@ -102,7 +102,7 @@ final class Voice: NSObject, ObservableObject {
         request?.endAudio(); request = nil
         task?.cancel(); task = nil
         listening = false
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: AudioMode.options)
     }
 
     /// Names the recogniser should expect: waypoints, turnpoints and pilots.

@@ -15,6 +15,9 @@ struct FlyView: View {
     @State private var noReadout = false
     @State private var confirmExit = false
     @State private var menuOpen = false
+    /// Android's dialog cards opened from ☰
+    @State private var card: Card?
+    enum Card { case selectTask, gotoList }
 
     enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout, help, buddies; var id: String { rawValue } }
 
@@ -82,6 +85,13 @@ struct FlyView: View {
         .preferredColorScheme(Sky.sun ? .light : .dark)
         .environmentObject(mapHandle)
         .onAppear { Diag.start(engine) { sheet = .settings } }
+        .onChange(of: mapHandle.showBox) { b in
+            guard let b, let m = mapHandle.map else { return }
+            follow = false; sheet = nil; mapHandle.showBox = nil
+            m.setVisibleCoordinateBounds(MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: b.south, longitude: b.west),
+                                                             ne: CLLocationCoordinate2D(latitude: b.north, longitude: b.east)),
+                                         edgePadding: UIEdgeInsets(top: 80, left: 30, bottom: 80, right: 30), animated: true, completionHandler: nil)
+        }
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .alert("Exit SkyNav?", isPresented: $confirmExit) {
@@ -98,6 +108,11 @@ struct FlyView: View {
                 TappedCard(what: t, onClose: { mapHandle.tapped = nil }, onBuddies: { mapHandle.tapped = nil; sheet = .buddies })
             } else if let p = mapHandle.picked {
                 PointCard(p: p, onClose: { mapHandle.picked = nil })
+            } else if card == .selectTask {
+                SelectTaskCard(onClose: { card = nil }, onEdit: { sheet = .task })
+            } else if card == .gotoList {
+                // a waypoint picked: its card with distance, arrival and Go to (as Android)
+                GoToListCard(onClose: { card = nil }) { w in card = nil; mapHandle.picked = PickedPoint(lat: w.lat, lon: w.lon, waypoint: w) }
             }
         }
         // ☰ open: Android's dropdown, a solid card under the button (the system menu's see-through blur flickered
@@ -155,8 +170,8 @@ struct FlyView: View {
     private func menuDo(_ a: MainMenuList.Action) {
         switch a {
         case .stopDemo: engine.stopDemo()
-        case .task: sheet = .task
-        case .gotoList: sheet = .gotoList
+        case .task: card = .selectTask
+        case .gotoList: card = .gotoList
         case .endFlight: engine.endFlightNow()
         case .startFlight: engine.startFlightManually()
         case .liveOff: engine.status = "Switch on \"Share my position while flying\" in Settings → Pilots nearby & live tracking"

@@ -4,69 +4,6 @@ import SkyNavCore
 
 /// Bluetooth vario: scan, connect (remembered and reconnected at start), what it sends.
 /// Region packs: whole flying areas as one download each (map, relief and terrain for AGL), for flying without signal.
-struct PacksView: View {
-    @ObservedObject private var store = PackStore.shared
-    @EnvironmentObject var mapHandle: MapHandle
-    @StateObject private var offline = OfflineDownloader()
-
-    var body: some View {
-        List {
-            Section(footer: Text("The map you see now (zoom in to the area first), saved for flying without signal.")) {
-                Button("Download this area for offline use") {
-                    if let m = mapHandle.map, let url = mapHandle.styleURL { offline.download(m, styleURL: url, name: "Area \(Date().formatted(date: .abbreviated, time: .omitted))") }
-                }
-                if let p = offline.progress { ProgressView(value: p) }
-                if !offline.message.isEmpty { Text(offline.message).font(.footnote) }
-            }
-            if !store.installed.isEmpty {
-                Section("On this iPhone") {
-                    ForEach(store.installed, id: \.id) { p in
-                        HStack {
-                            VStack(alignment: .leading) { Text(p.name); Text("Built \(p.built)").font(.caption).foregroundStyle(.secondary) }
-                            Spacer()
-                            Button("Delete", role: .destructive) { store.delete(p.id) }.buttonStyle(.borderless)
-                        }
-                    }
-                }
-            }
-            Section("Available") {
-                if let e = store.remoteError { Text(e).foregroundStyle(.orange) }
-                if store.remote.isEmpty && store.remoteError == nil { ProgressView() }
-                ForEach(store.remote, id: \.id) { p in
-                    let have = store.installed.first { $0.id == p.id }
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(p.name)
-                                Text("\(p.group.isEmpty ? "" : p.group + " · ")\(ByteCountFormatter.string(fromByteCount: p.totalBytes, countStyle: .file))")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if let pr = store.progress[p.id], pr.error == nil {
-                                Text("\(pr.total > 0 ? Int(100 * pr.done / pr.total) : 0) %").monospacedDigit()
-                            } else if have != nil && have?.built == p.built {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            } else {
-                                Button(have != nil ? "Update" : "Download") { store.install(p) }.buttonStyle(.borderless)
-                            }
-                        }
-                        if let pr = store.progress[p.id] {
-                            ProgressView(value: Double(pr.done), total: Double(max(pr.total, 1)))
-                            if let e = pr.error { Text(e).font(.caption).foregroundStyle(.orange) }
-                        }
-                    }
-                }
-            }
-            Section {
-                Text("Download over Wi-Fi at home. The map, its relief and the terrain heights (AGL) then work without any signal while you're inside the pack's area.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .navigationTitle("Region packs")
-        .onAppear { store.loadIndex() }
-    }
-}
-
 struct DevicesView: View {
     @ObservedObject var bt: BluetoothVario
 

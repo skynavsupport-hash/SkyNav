@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import CoreImage
 import SkyNavCore
 
 /*
@@ -239,6 +241,169 @@ struct PointCard: View {
                 }
             }
             .font(.system(size: 15))
+        }
+    }
+}
+
+// MARK: - ☰ → Select task to fly (Android's SelectTaskDialog)
+
+
+/// Which task to fly, or none: scan the organiser's QR code, read it from a picture, free flight, the current task,
+/// the saved tasks (the one flying ticked). Edit tasks opens the task editor.
+struct SelectTaskCard: View {
+    @EnvironmentObject var engine: FlightEngine
+    let onClose: () -> Void
+    let onEdit: () -> Void
+    @State private var scanning = false
+    @State private var photo: PhotosPickerItem?
+
+    private struct Saved: Identifiable { let id: String; let points: Int; let km: Double; let modified: Date }
+
+    var body: some View {
+        let active = TaskLibrary.activeName
+        let current = engine.task
+        let saved: [Saved] = TaskLibrary.list().compactMap { it in
+            guard let t = TaskLibrary.load(it.name) else { return nil }
+            let mod = (try? it.url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
+            return Saved(id: it.name, points: t.points.count, km: t.optimizedDistance() / 1000, modified: mod)
+        }
+        let df: DateFormatter = { let f = DateFormatter(); f.dateFormat = "d MMM"; return f }()
+        SkyDialog(onDismiss: onClose, buttons: [("Edit tasks", { onClose(); onEdit() }), ("Close", onClose)]) {
+            Text("Select task to fly")
+        } content: {
+            ScrollView {
+                VStack(spacing: 6) {
+                    row(false, { scanning = true }) {
+                        Image(systemName: "qrcode.viewfinder").font(.system(size: 24)).foregroundStyle(Sky.accent).frame(width: 34)
+                        twoLines("Scan task QR code", "From the organiser's Task Builder or XCTrack")
+                    }
+                    PhotosPicker(selection: $photo, matching: .images) {
+                        rowLabel(false) {
+                            Image(systemName: "photo.fill").font(.system(size: 22)).foregroundStyle(Sky.accent).frame(width: 34)
+                            twoLines("Upload QR image", "A screenshot or photo of the task QR code")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    let none = current == nil || current!.points.isEmpty
+                    row(none, {
+                        engine.setTask(nil); UserDefaults.standard.removeObject(forKey: "activeTask")
+                        engine.status = "Free flight – no task"; onClose()
+                    }) {
+                        twoLines("No task (free flight)", "FAI assistant and the normal map only")
+                        if none { tick }
+                    }
+                    if let t = current, t.points.count >= 2, active == nil || !saved.contains(where: { $0.id == active }) {
+                        row(true, onClose) {
+                            twoLines("Current task (not saved)", "\(t.points.count) points")
+                            tick
+                        }
+                    }
+                    ForEach(saved) { st in
+                        let on = st.id == active && current != nil
+                        row(on, {
+                            if let t = TaskLibrary.load(st.id) {
+                                engine.setTask(t); UserDefaults.standard.set(st.id, forKey: "activeTask")
+                                engine.status = "Flying \"\(st.id)\""
+                            }
+                            onClose()
+                        }) {
+                            twoLines(st.id, "\(st.points) points · \(String(format: "%.1f", st.km)) km · \(df.string(from: st.modified))")
+                            if on { tick }
+                        }
+                    }
+                    if saved.isEmpty {
+                        Text("No saved tasks yet. Scan one above, or import or build one under Settings → Task, waypoints & airspace.")
+                            .font(.system(size: 13)).foregroundStyle(Sky.dim).padding(.top, 8)
+                    }
+                }
+            }
+            .frame(maxHeight: 440)
+        }
+        .sheet(isPresented: $scanning) {
+            QRScannerView { c in scanning = false; engine.importQr(c); onClose() }.ignoresSafeArea()
+        }
+        .onChange(of: photo) { item in
+            guard let item else { return }
+            _Concurrency.Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                let text = data.flatMap { qrText(in: $0) }
+                await MainActor.run {
+                    photo = nil
+                    if let text { engine.importQr(text); onClose() } else { engine.status = "No QR code found in that picture" }
+                }
+            }
+        }
+    }
+
+    private var tick: some View { Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(Sky.climb) }
+    private func twoLines(_ a: String, _ b: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(a).font(.system(size: 16, weight: .semibold)).foregroundStyle(Sky.text)
+            Text(b).font(.system(size: 13)).foregroundStyle(Sky.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func rowLabel<C: View>(_ active: Bool, @ViewBuilder _ c: () -> C) -> some View {
+        HStack(spacing: 10, content: c)
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .background((active ? Sky.climb.opacity(0.14) : Sky.panelSolid), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+    }
+    private func row<C: View>(_ active: Bool, _ f: @escaping () -> Void, @ViewBuilder _ c: () -> C) -> some View {
+        Button(action: f) { rowLabel(active, c) }.buttonStyle(.plain)
+    }
+}
+
+/// The text of the first QR code in a picture.
+func qrText(in data: Data) -> String? {
+    guard let img = CIImage(data: data),
+          let det = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) else { return nil }
+    return det.features(in: img).compactMap { ($0 as? CIQRCodeFeature)?.messageString }.first
+}
+
+// MARK: - ☰ → Go to waypoint… (Android's WaypointPicker with distance and bearing)
+
+struct GoToListCard: View {
+    @EnvironmentObject var engine: FlightEngine
+    let onClose: () -> Void
+    let onPick: (Waypoint) -> Void
+    @State private var q = ""
+    var body: some View {
+        let d = engine.data
+        let s = q.trimmingCharacters(in: .whitespaces).lowercased()
+        let all = d.hasFix ? engine.waypointList.sorted {
+            Geo.shared.distance(lat1: d.lat, lon1: d.lon, lat2: $0.lat, lon2: $0.lon) < Geo.shared.distance(lat1: d.lat, lon1: d.lon, lat2: $1.lat, lon2: $1.lon)
+        } : engine.waypointList
+        let list = s.isEmpty ? all : all.filter { $0.name.lowercased().contains(s) || $0.code.lowercased().contains(s) || $0.description_.lowercased().contains(s) }
+        SkyDialog(onDismiss: onClose, buttons: [("Cancel", onClose)]) {
+            Text("Go to")
+        } content: {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Search", text: $q)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Sky.dim.opacity(0.7)))
+                if engine.waypointList.isEmpty {
+                    Text("No waypoints loaded: Settings → Task, waypoints & airspace").font(.system(size: 13)).foregroundStyle(Sky.dim)
+                }
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(list.prefix(300)), id: \.self) { w in
+                            Button { onPick(w) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(w.name).font(.system(size: 16)).foregroundStyle(Sky.text)
+                                    Text(d.hasFix ? "\(Fmt.shared.distStr(m: Geo.shared.distance(lat1: d.lat, lon1: d.lon, lat2: w.lat, lon2: w.lon))) · \(Int(Geo.shared.bearing(lat1: d.lat, lon1: d.lon, lat2: w.lat, lon2: w.lon)))° · \(Int(w.elevation)) m"
+                                         : "\(w.code) · \(Int(w.elevation)) m \(w.description_)")
+                                        .font(.system(size: 12)).foregroundStyle(Sky.dim).lineLimit(1)
+                                }
+                                .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(maxHeight: 380)
+            }
         }
     }
 }

@@ -431,6 +431,9 @@ enum class LayoutProfile(val label: String, val startPage: Int) {
 object Pages {
     fun standard(): List<List<TileSpec>> = standardPages()
     fun parse(s: String): List<List<TileSpec>> = parsePages(s)
+    /** Pages arranged for one screen shape, for another (portrait ↔ landscape), keeping the tiles' look (Android's). */
+    fun adapt(p: List<List<TileSpec>>, srcW: Double, srcH: Double, dstW: Double, dstH: Double): List<List<TileSpec>> =
+        adaptPages(p, srcW.toFloat(), srcH.toFloat(), dstW.toFloat(), dstH.toFloat())
     fun write(p: List<List<TileSpec>>): String = writePages(p)
     /** Every instrument, in picker order (grouped). */
     fun instruments(): List<Inst> = InstGroup.entries.flatMap { g -> Inst.entries.filter { it.group == g } }

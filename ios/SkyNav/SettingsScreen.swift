@@ -625,7 +625,7 @@ private struct DisplaySection: View {
     var body: some View {
         let si = SettingsInfo.shared
         SettingsFold(title: "Display & units",
-                     summary: (s.keepScreenOn ? "Screen stays on" : "Screen may turn off") + " · portrait · " +
+                     summary: (s.keepScreenOn ? "Screen stays on" : "Screen may turn off") + (s.autoRotate ? " · rotates · " : " · portrait · ") +
                         [label(si.altNames(), si.altLabels(), s.altUnit), label(si.speedNames(), si.speedLabels(), s.speedUnit),
                          label(si.varioNames(), si.varioLabels(), s.varioUnit), label(si.distNames(), si.distLabels(), s.distUnit)].joined(separator: " · "),
                      open: $open, id: "display") {
@@ -633,7 +633,8 @@ private struct DisplaySection: View {
             SButton(pagesReset ? "✓ Instrument pages reset" : "Reset instrument pages to the standard Task and XC layouts") {
                 s.pages = Pages.shared.write(p: Pages.shared.standard()); pagesReset = true
             }
-            SNote("Screen rotation and the landscape split screen: the iPhone app stays in portrait for now.")
+            SChoice("Screen rotation", [("PORTRAIT", "Portrait"), ("AUTO", "Automatic")], s.autoRotate ? "AUTO" : "PORTRAIT") { s.autoRotate = $0 == "AUTO" }
+            SNote("Automatic: the flying screen turns with the phone; in landscape your tiles are fitted to the wide screen (edit them there to arrange landscape on its own). The landscape split screen is Android only.")
             SChoice("Text size (tile names, map labels and distance rings)", [(0, "Small"), (1, "Medium"), (2, "Large"), (3, "Extra large")], s.textSize) { s.textSize = $0 }
             SSubHead("Banners")
             SNote("Hold a banner or alert about ½ s and drag it to where it hides the least (an aircraft on the map, your glider); it stays there. The side view moves the same way.")
@@ -819,7 +820,6 @@ private struct MapSection: View {
             opacity("Landing zone", $s.landingOpacity)
             opacity("Lee side", $s.leeOpacity)
             opacity("Thermal triggers", $s.triggersOpacity)
-            SoonNote(text: "convergence and thermal triggers come in a next update; the rest here already works.")
         }
     }
 }
@@ -897,7 +897,10 @@ private struct SoundSection: View {
             SLabeled("Volume \(Int(s.audioVolume * 100))%") { Slider(value: $s.audioVolume, in: 0.1...1) }
             SSubHead("Voice commands")
             SNote("Tap the mic on the flying screen and say \"find Mangesh\", \"go to TP1\", \"show page 2\"…")
-            SNote("Bluetooth button, headphone buttons as remote and holding the mic to talk on Zello: an iPhone doesn't give apps these buttons the way Android does; Zello's own button works alongside SkyNav.")
+            SToggle("Bluetooth button (camera shutter remote)", $s.volumeKeyRemote)
+            SNote("Pair the remote in the iPhone's Bluetooth settings. Most shutter remotes send \"volume up\": tap = voice command, double-tap = 🔊 readout, and SkyNav puts the volume back. While this is on, the phone's own volume-up button does the same (volume down stays volume).")
+            SToggle("Headphone buttons as remote", $s.headsetKeys)
+            SNote("For Bluetooth headphones such as Shokz OpenRun, while SkyNav is open (also with the screen off): press play/pause = voice command, double- or triple-press = 🔊 readout. iOS gives these buttons only to an app whose sound doesn't mix with others, so with this on, music in other apps pauses while SkyNav runs (Zello and navigation voices still come through). Talking on Zello: use Zello's own button.")
             Button {
                 if mic == .undetermined { AVAudioSession.sharedInstance().requestRecordPermission { ok in DispatchQueue.main.async { mic = ok ? .granted : .denied } } }
                 else { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }

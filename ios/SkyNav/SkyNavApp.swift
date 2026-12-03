@@ -3,6 +3,7 @@ import SkyNavCore
 
 @main
 struct SkyNavApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var engine = FlightEngine()
 
     var body: some Scene {
