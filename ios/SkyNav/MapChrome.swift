@@ -229,6 +229,13 @@ struct LayersSheet: View {
                 group("NAVIGATION", [.airspace, .offline, .task, .waypoints])
                 group("PILOTS & AIRCRAFT", [.traffic, .others, .buddies])
                 group("THERMALS", [.kk7Thermals, .kk7Skyways, .liveThermals, .triggers])
+                if settings.layer(.triggers) {
+                    FlowLayout(spacing: 6) {
+                        ForEach([("simple", "Simple"), ("height", "By height"), ("both", "Both")], id: \.0) { k, l in
+                            SChip(text: l, on: settings.triggerMode == k) { settings.triggerMode = k }
+                        }
+                    }
+                }
                 group("WEATHER & TERRAIN", [.convergence, .lee])
                 group("XC & LANDING", [.fai, .landing])
                 if settings.layer(.kk7Thermals) || settings.layer(.kk7Skyways) {
@@ -247,10 +254,7 @@ struct LayersSheet: View {
                     Text("All year + All day show the most flights. Auto = today's season and the hours since sunrise where you are (whole day in the evening). Data: thermal.kk7.ch (Michael von Känel), from thousands of flights. Needs internet.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                if MapLayer.allCases.contains(where: { $0.soon }) {
-                    Text("Greyed: offline area outlines, thermal triggers and convergence are coming to iPhone in a next update.")
-                        .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
-                }
+
             }
             .padding(16)
         }

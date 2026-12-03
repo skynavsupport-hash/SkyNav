@@ -12,6 +12,7 @@ struct FlyView: View {
     @State private var follow = true
     @State private var sheet: Sheet?
     @State private var noReadout = false
+    @State private var confirmExit = false
 
     enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout, help; var id: String { rawValue } }
 
@@ -93,6 +94,14 @@ struct FlyView: View {
         .environmentObject(mapHandle)
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
+        .alert("Exit SkyNav?", isPresented: $confirmExit) {
+            Button("Exit", role: .destructive) { engine.turnOff() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(engine.data.phase == FlightPhase.flying ? "You are still flying. The flight will be saved, then GPS, vario and live tracking stop."
+                 : "GPS, vario and live tracking stop. Open SkyNav again (or tap Start) whenever you need it.")
+        }
+        .overlay { if engine.isOff { OffScreen { engine.turnOn() } } }
         .sheet(item: $mapHandle.picked) { p in GoToDialog(p: p).environmentObject(engine) }
         .background(EmptyView().sheet(item: $mapHandle.tapped) { t in TappedSheet(what: t).environmentObject(engine).environmentObject(mapHandle) })
         .sheet(item: $sheet) { which in
@@ -135,9 +144,13 @@ struct FlyView: View {
 
     /// ☰: actions (as Android's MainMenu); preferences are in Settings.
     @ViewBuilder private func mainMenu(_ d: FlightData) -> some View {
+        if engine.isDemo {
+            Button { engine.stopDemo() } label: { Label("Stop the flight simulator", systemImage: "stop.fill") }
+        }
         Button { sheet = .task } label: { Label("Select task to fly", systemImage: "list.bullet.rectangle") }
         Button { sheet = .gotoList } label: { Label("Go to waypoint…", systemImage: "location.north.line") }
-        if d.phase == FlightPhase.flying {
+        if engine.isDemo {
+        } else if d.phase == FlightPhase.flying {
             Button { engine.endFlightNow() } label: { Label("End flight now", systemImage: "airplane.arrival") }
         } else {
             Button { engine.startFlightManually() } label: { Label("Start flight manually", systemImage: "airplane.departure") }
@@ -158,6 +171,7 @@ struct FlyView: View {
         Button { engine.editLayoutRequested = true } label: { Label("Edit instrument layout", systemImage: "square.grid.3x3") }
         Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
         Button { sheet = .help } label: { Label("Help", systemImage: "questionmark.circle") }
+        Button(role: .destructive) { confirmExit = true } label: { Label("Exit SkyNav", systemImage: "power") }
     }
 
     private func locationText(_ d: FlightData) -> String {
@@ -166,6 +180,23 @@ struct FlyView: View {
         let time = f.string(from: Date(timeIntervalSince1970: Double(d.timeMs) / 1000))
         let state = d.phase == FlightPhase.flying ? "Flying" : (d.phase == FlightPhase.landed ? "Landed" : "On the ground")
         return "My location (\(time)): \(ll)\n\(state) · \(Fmt.shared.altStr(m: d.altitude))\nhttps://maps.google.com/?q=\(ll)"
+    }
+}
+
+/// After Exit SkyNav: everything is stopped; an iPhone app can't close itself, so this says so.
+struct OffScreen: View {
+    let onStart: () -> Void
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "power").font(.system(size: 44)).foregroundStyle(Sky.dim)
+            Text("SkyNav is off").font(.title2.bold()).foregroundStyle(Sky.text)
+            Text("GPS, vario, sound and live tracking are stopped. Swipe SkyNav away, or start it again here.")
+                .multilineTextAlignment(.center).foregroundStyle(Sky.dim).padding(.horizontal, 30)
+            Button(action: onStart) { Text("Start SkyNav").bold().padding(.horizontal, 24).padding(.vertical, 10) }
+                .buttonStyle(.borderedProminent).tint(Sky.accent).foregroundStyle(.black)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Sky.bg.ignoresSafeArea())
     }
 }
 

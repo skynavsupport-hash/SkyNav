@@ -30,6 +30,12 @@ object MapOverlays {
     const val SRC_CONFLICT = "traffic-conflict"
     /** Landing zone when low (LandingReach): see [reachJson]. */
     const val SRC_REACH = "reach"
+    const val SRC_CONV = "convergence-pilots"
+    const val SRC_CONV_FC = "convergence-forecast"
+    const val SRC_TRIG = "live-triggers"
+    const val SRC_TRIG2 = "live-triggers2"
+    const val SRC_OFFLINE = "offline-areas"
+    const val IMG_CONV_ARROW = "conv-arrow-icon"
     /** Other pilots (OGN): paragliders and hang gliders on other apps and trackers. */
     const val SRC_OTHERS = "others"
 
@@ -60,7 +66,7 @@ object MapOverlays {
     /** Sources (empty to begin with); task geometry is drawn exactly (tolerance 0) so lines meet the cylinder edges. */
     fun sourcesJson(): String {
         val exact = setOf(SRC_CYL, SRC_ROUTE, SRC_NEXT, SRC_START, SRC_HOME)
-        return listOf(SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_REACH, SRC_LIVE_TH, SRC_OTHERS, SRC_PILOTS, SRC_TRAFFIC_LINE, SRC_CONFLICT,
+        return listOf(SRC_OFFLINE, SRC_CONV_FC, SRC_CONV, SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_REACH, SRC_TRIG, SRC_TRIG2, SRC_LIVE_TH, SRC_OTHERS, SRC_PILOTS, SRC_TRAFFIC_LINE, SRC_CONFLICT,
             SRC_TRAFFIC, SRC_HOME, SRC_GOTO, SRC_WPT, SRC_TRACK, SRC_GLIDER)
             .joinToString(",", "{", "}") { id ->
                 """"$id":{"type":"geojson","data":$EMPTY${if (id in exact) ""","tolerance":0""" else ""}}"""
@@ -72,6 +78,20 @@ object MapOverlays {
         val liftColor = """["interpolate",["linear"],["get","v"],-3,"${LIFT_COLORS[0]}",-1.5,"${LIFT_COLORS[1]}",0,"${LIFT_COLORS[2]}",1,"${LIFT_COLORS[3]}",2,"${LIFT_COLORS[4]}",3.5,"${LIFT_COLORS[5]}"]"""
         val old60 = """["case",[">",["get","age"],60],0.45,1.0]"""
         return """[
+{"id":"offline-line","type":"line","source":"$SRC_OFFLINE","paint":{"line-color":"#2a7d4f","line-width":2,"line-opacity":0.8,"line-dasharray":[4,3]}},
+{"id":"offline-label","type":"symbol","source":"$SRC_OFFLINE","layout":{"text-field":["get","name"],"text-font":$FONT,"text-size":12,"symbol-placement":"line"},
+ "paint":{"text-color":"#1d5c39","text-halo-color":"#ffffff","text-halo-width":1.5}},
+{"id":"conv-fc","type":"fill","source":"$SRC_CONV_FC","filter":["==",["get","k"],"calm-cell"],"paint":{"fill-color":"#6a1b9a","fill-antialias":false,
+ "fill-opacity":["*",["interpolate",["linear"],["get","c"],0,0.08,1,0.55],["coalesce",["get","f"],1]]}},
+{"id":"conv-fline","type":"line","source":"$SRC_CONV_FC","filter":["==",["get","k"],"fline"],"layout":{"line-cap":"round"},
+ "paint":{"line-color":"#6a1b9a","line-opacity":0.85,"line-width":["interpolate",["linear"],["get","c"],0.0002,2.5,0.001,7]}},
+{"id":"conv-calm","type":"circle","source":"$SRC_CONV_FC","filter":["==",["get","k"],"calm"],"paint":{"circle-radius":5,"circle-opacity":0,"circle-stroke-color":"#4a148c","circle-stroke-width":1.5,"circle-stroke-opacity":0.75}},
+{"id":"conv-arrow","type":"symbol","source":"$SRC_CONV_FC","filter":["==",["get","k"],"arrow"],
+ "layout":{"icon-image":"$IMG_CONV_ARROW","icon-rotate":["get","r"],"icon-rotation-alignment":"map","icon-size":["interpolate",["linear"],["get","s"],1.4,0.55,8,1.0],"icon-allow-overlap":true,"icon-ignore-placement":true},
+ "paint":{"icon-opacity":0.8}},
+{"id":"conv-pair","type":"line","source":"$SRC_CONV","filter":["==",["get","k"],"pair"],"paint":{"line-color":"#ff6d00","line-width":1.2,"line-opacity":0.5,"line-dasharray":[2,3]}},
+{"id":"conv-line","type":"line","source":"$SRC_CONV","filter":["==",["get","k"],"line"],"layout":{"line-cap":"round"},
+ "paint":{"line-color":"#ff6d00","line-opacity":0.9,"line-width":["interpolate",["linear"],["get","c"],0.0002,3,0.001,8]}},
 {"id":"fai-fill","type":"fill","source":"$SRC_FAI","filter":${kind("sector")},"paint":{"fill-color":"#ff8a1f","fill-opacity":0.14}},
 {"id":"fai-line","type":"line","source":"$SRC_FAI","filter":${kind("sector")},"paint":{"line-color":"#e06800","line-width":2,"line-dasharray":[3,2]}},
 {"id":"fai-ring","type":"line","source":"$SRC_FAI","filter":${kind("ring")},"paint":{"line-color":"#e06800","line-width":1,"line-opacity":0.6}},
@@ -94,6 +114,12 @@ object MapOverlays {
  "paint":{"text-color":"#ffffff"}},
 {"id":"route-line","type":"line","source":"$SRC_ROUTE","layout":{"line-join":"round"},"paint":{"line-color":"$BLUE","line-width":2.2,"line-opacity":0.85,"line-dasharray":[3,2]}},
 {"id":"next-line","type":"line","source":"$SRC_NEXT","layout":{"line-cap":"round"},"paint":{"line-color":"$PURPLE","line-width":4}},
+{"id":"lth-trig-line","type":"line","source":"$SRC_TRIG","filter":["==",["geometry-type"],"LineString"],"paint":{"line-color":"#8a5a00","line-width":1.5,"line-dasharray":[2,2],"line-opacity":0.8}},
+{"id":"lth-trig","type":"circle","source":"$SRC_TRIG","filter":["==",["geometry-type"],"Point"],
+ "paint":{"circle-radius":6,"circle-color":"#8a5a00","circle-stroke-color":"#ffffff","circle-stroke-width":2,"circle-opacity":["interpolate",["linear"],["get","age"],0,1.0,1800,0.85,7200,0.35]}},
+{"id":"lth-trig2-line","type":"line","source":"$SRC_TRIG2","filter":["==",["geometry-type"],"LineString"],"paint":{"line-color":"#00897b","line-width":1.5,"line-dasharray":[1,2],"line-opacity":0.8}},
+{"id":"lth-trig2","type":"circle","source":"$SRC_TRIG2","filter":["==",["geometry-type"],"Point"],
+ "paint":{"circle-radius":6,"circle-color":"#00897b","circle-stroke-color":"#ffffff","circle-stroke-width":2,"circle-opacity":["interpolate",["linear"],["get","age"],0,1.0,1800,0.85,7200,0.35]}},
 {"id":"lth-dot","type":"symbol","source":"$SRC_LIVE_TH",
  "layout":{"icon-image":["case",["==",["get","kd"],"L"],"$IMG_LIFT","$IMG_THERMAL"],
            "icon-size":["case",["==",["get","kd"],"L"],0.45,["interpolate",["linear"],["get","avg"],0.5,0.5,3,0.8]],

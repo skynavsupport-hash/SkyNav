@@ -308,6 +308,9 @@ class LiveSession(private val transport: LiveTransport) {
         }.filter { it.ageS <= LiveThermals.MAX_AGE_S }
 
         /** The reply's "traffic" list (aircraft with ADS-B), or null if it couldn't be read. */
+        /** The server's /api/traffic answer as text (the simulator asks it for aircraft near the simulated glider). */
+        fun parseTrafficText(text: String, nowS: Long): List<Traffic>? = runCatching { parseTraffic(Json.parse(text).obj(), nowS) }.getOrNull()
+
         fun parseTraffic(reply: Map<String, Any?>, nowS: Long): List<Traffic>? = runCatching {
             reply["traffic"].arr().map { o ->
                 val m = o.obj()

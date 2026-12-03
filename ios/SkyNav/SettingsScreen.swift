@@ -369,8 +369,12 @@ struct SettingsView: View {
         GpsSection(open: $open)
         MapSection(open: $open)
         LiveSection(open: $open)
-        SettingsFold(title: "Simulator", summary: "RealTime Flight Simulator · \(s.demoPilots) other pilots", open: $open, id: "sim") {
-            SoonNote(text: "the flight simulator comes in a next update.")
+        SettingsFold(title: "Simulator", summary: engine.isDemo ? "Running" : "RealTime Flight Simulator · \(s.demoPilots) other pilots", open: $open, id: "sim") {
+            SButton(engine.isDemo ? "Stop the flight simulator" : "RealTime Flight Simulator", filled: true) {
+                if engine.isDemo { engine.stopDemo() } else { engine.startDemo() }
+            }
+            .disabled(!engine.isDemo && engine.data.phase == FlightPhase.flying)
+            SNote("Flies a simulated flight with thermals in real time: without a task a small FAI triangle, with a task selected it flies the task (start, turnpoints, ESS, goal); both end with a landing. Nothing is recorded or sent.")
             SToggle("Hide the simulator buttons (for screenshots)", $s.demoHideButtons)
             SChoice("Other pilots in the simulator", [0, 5, 10].map { ($0, "\($0)") }, s.demoPilots) { s.demoPilots = $0 }
         }
@@ -761,9 +765,10 @@ private struct GpsSection: View {
     @State private var elev = ""
     @State private var done = false
     var body: some View {
-        SettingsFold(title: "GPS & altitude", summary: engine.gpsOk ? "GPS & vario on" : "Waiting for GPS", open: $open, id: "gps") {
+        SettingsFold(title: "GPS & altitude", summary: engine.isOff ? "GPS & vario off" : (engine.gpsOk ? "GPS & vario on" : "Waiting for GPS"), open: $open, id: "gps") {
             SButton(done ? "✓ Altitude set" : "Calibrate altitude") { elev = ""; calib = true }
-            SNote("To stop GPS and vario on an iPhone, swipe SkyNav away in the app switcher (a flight in progress is saved first only on landing, so do it after landing).")
+            SButton("Turn off GPS & vario") { engine.turnOff() }
+                .disabled(engine.data.phase == FlightPhase.flying)
         }
         .alert("Calibrate altitude", isPresented: $calib) {
             TextField("Elevation here (\(SettingsInfo.shared.altLabel()))", text: $elev).keyboardType(.numbersAndPunctuation)

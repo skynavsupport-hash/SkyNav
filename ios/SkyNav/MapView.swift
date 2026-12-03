@@ -49,6 +49,8 @@ struct SkyMapView: UIViewRepresentable {
         private var layersShown = ""
         private var kk7Shown = ""
         private var leeShown = ""
+        private var trigShown = "?"
+        private var convAskedMs: Int64 = 0
         private var opacityShown = ""
         private var savedZoom: Double?
         private var preTrafficZoom: Double?
@@ -154,11 +156,25 @@ struct SkyMapView: UIViewRepresentable {
             // kk7 thermals and skyways (raster tiles from thermal.kk7.ch), hidden while the landing zone shows
             let k7 = kk7Key(s, d, landing: e.landingShown)
             if kk7Shown != k7 { kk7Shown = k7; updateKk7(style, s, d, landing: e.landingShown) }
+            // Convergence: the forecast grid around you in flight, else around the middle of the screen
+            if s.layer(.convergence) && nowMs() - convAskedMs > 5_000 {
+                convAskedMs = nowMs()
+                let c = (d.phase == FlightPhase.flying && d.hasFix) ? CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon) : map.centerCoordinate
+                let half = Double(hypot(map.bounds.width, map.bounds.height) / 2) * map.metersPerPoint(atLatitude: c.latitude)
+                ConvergenceStore.shared.maybeFetch(lat: c.latitude, lon: c.longitude, stepM: ConvergenceMap.shared.stepFor(halfViewM: half))
+            }
+            // Thermal triggers: simple and / or by height
+            let tm = s.layer(.liveThermals) ? s.triggerMode : ""
+            if trigShown != tm {
+                trigShown = tm
+                for id in ["lth-trig", "lth-trig-line"] { style.layer(withIdentifier: id)?.isVisible = tm == "simple" || tm == "both" }
+                for id in ["lth-trig2", "lth-trig2-line"] { style.layer(withIdentifier: id)?.isVisible = tm == "height" || tm == "both" }
+            }
             // Lee side: slopes facing away from the wind tinted red (the wind as the arrow's, or at the height set)
             let lee = leeKey(s, d)
             if leeShown != lee { leeShown = lee; updateLee(style, s, d) }
             // Settings → Map → Layer opacity
-            let ok = "\(s.landingOpacity)/\(s.kk7Opacity)"
+            let ok = "\(s.landingOpacity)/\(s.kk7Opacity)/\(s.convergenceOpacity)/\(s.triggersOpacity)"
             if opacityShown != ok { opacityShown = ok; applyOpacity(style, s) }
             // the rest only when it changed
             for (src, version, json) in e.overlays() where shown[src] != version {
@@ -280,6 +296,20 @@ struct SkyMapView: UIViewRepresentable {
             (style.layer(withIdentifier: "reach-min") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.9 * k)
             (style.layer(withIdentifier: "reach-spotline") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.85 * k)
             (style.layer(withIdentifier: "reach-spot") as? MLNCircleStyleLayer)?.circleOpacity = NSExpression(forConstantValue: k)
+            let c = min(max(s.convergenceOpacity, 0.1), 1), t = min(max(s.triggersOpacity, 0.1), 1)
+            (style.layer(withIdentifier: "conv-fc") as? MLNFillStyleLayer)?.fillOpacity =
+                NSExpression(mglJSONObject: ["*", ["interpolate", ["linear"], ["get", "c"], 0, 0.08 * c, 1, 0.55 * c], ["coalesce", ["get", "f"], 1]])
+            (style.layer(withIdentifier: "conv-arrow") as? MLNSymbolStyleLayer)?.iconOpacity = NSExpression(forConstantValue: 0.8 * c)
+            (style.layer(withIdentifier: "conv-fline") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.85 * c)
+            (style.layer(withIdentifier: "conv-calm") as? MLNCircleStyleLayer)?.circleStrokeOpacity = NSExpression(forConstantValue: 0.75 * c)
+            (style.layer(withIdentifier: "conv-pair") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.5 * c)
+            (style.layer(withIdentifier: "conv-line") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.9 * c)
+            for id in ["lth-trig", "lth-trig2"] {
+                (style.layer(withIdentifier: id) as? MLNCircleStyleLayer)?.circleOpacity =
+                    NSExpression(mglJSONObject: ["interpolate", ["linear"], ["get", "age"], 0, 1.0 * t, 1800, 0.85 * t, 7200, 0.35 * t])
+                (style.layer(withIdentifier: id) as? MLNCircleStyleLayer)?.circleStrokeOpacity = NSExpression(forConstantValue: t)
+            }
+            for id in ["lth-trig-line", "lth-trig2-line"] { (style.layer(withIdentifier: id) as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.8 * t) }
             for l in [Kk7.Layer.thermals, Kk7.Layer.skyways] {
                 (style.layer(withIdentifier: "kk7-\(l.id)") as? MLNRasterStyleLayer)?.rasterOpacity = NSExpression(forConstantValue: kk7Alpha(l, s.kk7Opacity))
             }
@@ -300,8 +330,9 @@ struct SkyMapView: UIViewRepresentable {
             style.setImage(thermalImage("L"), forName: m.IMG_LIFT)
             style.setImage(trafficImage(heli: false), forName: m.IMG_PLANE)
             style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
+            style.setImage(windArrowImage(), forName: m.IMG_CONV_ARROW)
             styleLoaded = true
-            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""; leeShown = ""
+            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""; leeShown = ""; trigShown = "?"
             refresh(mapView)
         }
 
@@ -350,6 +381,20 @@ struct PickedPoint: Identifiable {
 }
 
 /// The glider symbol, 30 pt: a blue arrow with a white edge (as Android's, like SeeYou Navigator's).
+/// The forecast wind arrow (Layers → Convergence), pointing up before it's turned: dark purple with a white edge.
+func windArrowImage() -> UIImage {
+    let w: CGFloat = 36, h: CGFloat = 64
+    return UIGraphicsImageRenderer(size: CGSize(width: w, height: h)).image { _ in
+        let p = UIBezierPath()
+        p.move(to: CGPoint(x: w / 2, y: 3)); p.addLine(to: CGPoint(x: w - 4, y: 26)); p.addLine(to: CGPoint(x: w / 2 + 5, y: 22))
+        p.addLine(to: CGPoint(x: w / 2 + 5, y: h - 4)); p.addLine(to: CGPoint(x: w / 2 - 5, y: h - 4)); p.addLine(to: CGPoint(x: w / 2 - 5, y: 22))
+        p.addLine(to: CGPoint(x: 4, y: 26)); p.close()
+        p.lineJoinStyle = .round; p.lineWidth = 4
+        UIColor.white.setStroke(); p.stroke()
+        UIColor(red: 0x4a / 255, green: 0x14 / 255, blue: 0x8c / 255, alpha: 1).setFill(); p.fill()
+    }
+}
+
 func gliderImage() -> UIImage {
     let size = CGSize(width: 30, height: 30)
     return UIGraphicsImageRenderer(size: size).image { ctx in

@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import UIKit
 import AudioToolbox
+import MapLibre
 import SkyNavCore
 
 /// SkyNav's task (Swift has its own `Task` for concurrency).
@@ -188,6 +189,177 @@ final class FlightEngine: ObservableObject {
         }
     }
 
+    /// Outlines of the areas saved for offline use and the installed region packs.
+    func offlineJson() -> String {
+        var s = [Double](), w = [Double](), n = [Double](), e = [Double](), names = [String]()
+        for p in MLNOfflineStorage.shared.packs ?? [] {
+            guard let r = p.region as? MLNTilePyramidOfflineRegion else { continue }
+            s.append(r.bounds.sw.latitude); w.append(r.bounds.sw.longitude); n.append(r.bounds.ne.latitude); e.append(r.bounds.ne.longitude)
+            names.append(String(data: p.context, encoding: .utf8) ?? "Offline area")
+        }
+        for p in PackStore.shared.installed {
+            s.append(p.box.south); w.append(p.box.west); n.append(p.box.north); e.append(p.box.east); names.append(p.name)
+        }
+        return ConvergenceMap.shared.offlineJson(south: s.map { KotlinDouble(value: $0) }, west: w.map { KotlinDouble(value: $0) },
+                                                 north: n.map { KotlinDouble(value: $0) }, east: e.map { KotlinDouble(value: $0) }, names: names)
+    }
+
+    // MARK: - RealTime Flight Simulator (as Android's FlightService demo)
+
+    /// The simulator is running (main thread), and its fast forward (1×, 4×, 16×).
+    @Published private(set) var isDemo = false
+    @Published private(set) var demoSpeedShown = 1
+    // flight-queue state
+    private var demo: DemoFlight?
+    private var demoSpeed = 1, demoTicks = 0
+    private var demoBaseMs: Int64 = 0, demoSimMs: Int64 = 0
+    private var beforeDemo: FlightData?
+    private var demoTimer: DispatchSourceTimer?
+    private var demoTrafficMs: Int64 = 0
+
+    func startDemo() {
+        guard !isDemo, data.phase != FlightPhase.flying else { return }   // never replace a real flight
+        location.stop(); baro.stop(); motion.stop()
+        let t = task, pilots = settings.demoPilots
+        isDemo = true; demoSpeedShown = 1
+        livePilots = []; liveThermals = []; pilotsVersion += 1; thermalsVersion += 1
+        track.clear()
+        flightQueue.async {
+            let d = self.computer.data
+            self.beforeDemo = d
+            let df = DemoFlight(task: t, hereLat: d.hasFix ? KotlinDouble(value: d.lat) : nil, hereLon: d.hasFix ? KotlinDouble(value: d.lon) : nil,
+                                hereAlt: d.hasFix ? KotlinDouble(value: d.altitude) : nil, ground: self.computer.ground, pilots: Int32(pilots))
+            self.demo = df
+            self.demoSpeed = 1; self.demoSimMs = 0; self.demoTicks = 0
+            self.demoBaseMs = df.baseMs(task: t, nowMs: nowMs())
+            TaskClock.shared.offsetMs = self.demoBaseMs - nowMs()
+            self.computer.taskNavigator = t.map { TaskNavigator(task: $0) }   // the task from the beginning
+            let first = df.sim.step(dt: 0.1)
+            self.handleFix(df.fix(st: first, timeMs: self.demoBaseMs))
+            self.computer.forceTakeoff(nowMs: self.demoBaseMs)
+            let timer = DispatchSource.makeTimerSource(queue: self.flightQueue)
+            timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100))
+            timer.setEventHandler { [weak self] in self?.demoTick() }
+            self.demoTimer = timer
+            timer.resume()
+        }
+    }
+
+    /// In steps of 0.1 simulated seconds, a fix each simulated second; fast forward only between thermals.
+    private func demoTick() {
+        guard let df = demo else { return }
+        let n = df.sim.isCircling ? 1 : max(demoSpeed, 1)
+        for _ in 0..<n {
+            guard demo != nil else { return }
+            let st = df.sim.step(dt: 0.1)
+            demoSimMs += 100
+            let now = demoBaseMs + demoSimMs
+            feedPressure(df.pressure(altitude: st.altitude), now)
+            demoTicks += 1
+            if demoTicks % 10 == 0 {
+                handleFix(df.fix(st: st, timeMs: now))
+                df.stepPilots(nowMs: now)
+                let p = df.pilots(), th = df.liveThermals(nowMs: now)
+                DispatchQueue.main.async { self.livePilots = p; self.pilotsVersion += 1; self.liveThermals = th; self.thermalsVersion += 1 }
+                if df.hasTestPlane { let list = df.withTestPlane(list: trafficNow, d: computer.data); setDemoTraffic(list) }
+            }
+        }
+        demoTraffic()
+        if demoSpeed <= 1 { df.sim.glideAhead(dt: 0.3) }   // long glides 4× faster (no height lost for the extra part)
+    }
+
+    private func setDemoTraffic(_ list: [Traffic]) {
+        trafficNow = list
+        DispatchQueue.main.async { self.traffic = list; self.trafficVersion += 1 }
+    }
+
+    /// With Layers → Air traffic on: real aircraft near the simulated glider every 10 s (the position isn't stored).
+    private func demoTraffic() {
+        let now = nowMs()
+        guard now - demoTrafficMs >= 10_000 else { return }
+        demoTrafficMs = now
+        let d = computer.data
+        guard settings.layer(.traffic), d.hasFix,
+              let url = URL(string: String(format: "%@/api/traffic?lat=%.4f&lon=%.4f", settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")), d.lat, d.lon)) else { return }
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            guard let data, let text = String(data: data, encoding: .utf8),
+                  let list = LiveSession.companion.parseTrafficText(text: text, nowS: nowMs() / 1000) else { return }
+            self.flightQueue.async {
+                guard let df = self.demo else { return }
+                self.setDemoTraffic(df.withTestPlane(list: list, d: self.computer.data))
+            }
+        }.resume()
+    }
+
+    /// ⏩: 1× → 4× → 16× → 1×.
+    func demoFaster() {
+        let next = demoSpeedShown == 1 ? 4 : (demoSpeedShown == 4 ? 16 : 1)
+        demoSpeedShown = next
+        flightQueue.async { self.demoSpeed = next }
+    }
+
+    /// ✈ test: the next test aircraft for the conflict warning.
+    func demoTestPlane() {
+        flightQueue.async {
+            guard let df = self.demo, self.computer.data.hasFix else { return }
+            let msg = df.spawnTestPlane(d: self.computer.data)
+            self.setDemoTraffic(df.withTestPlane(list: self.trafficNow, d: self.computer.data))
+            DispatchQueue.main.async { self.status = msg }
+        }
+    }
+
+    /// Back from the simulator: where you really were, the task from the beginning, the real sensors again.
+    func stopDemo() {
+        guard isDemo else { return }
+        let t = task
+        flightQueue.async {
+            self.demoTimer?.cancel(); self.demoTimer = nil
+            self.demo = nil
+            TaskClock.shared.offsetMs = 0
+            self.trafficNow = []
+            self.computer.resetForNextFlight()
+            self.computer.backFromDemo(before: self.beforeDemo); self.beforeDemo = nil
+            self.computer.taskNavigator = t.map { TaskNavigator(task: $0) }
+            self.publish(force: true)
+            DispatchQueue.main.async {
+                self.isDemo = false; self.track.clear()
+                self.livePilots = []; self.liveThermals = []; self.traffic = []; self.conflict = nil; self.trafficNear = nil
+                self.pilotsVersion += 1; self.thermalsVersion += 1; self.trafficVersion += 1
+                self.audio.tone.vario = 0
+                self.location.start()
+                self.baroAvailable = self.baro.start { [weak self] hPa, timeMs in
+                    guard let self else { return }
+                    self.flightQueue.async { if timeMs - self.lastExternalMs < 2000 { return }; self.feedPressure(hPa, timeMs) }
+                }
+                self.motion.start { [weak self] up, timeMs in
+                    guard let self else { return }
+                    self.flightQueue.async { if timeMs - self.lastExternalMs < 2000 { return }; self.updateSound(self.computer.onAccel(a: up, timeMs: timeMs)) }
+                }
+            }
+        }
+    }
+
+    /// ☰ → Exit SkyNav, or Settings → GPS & altitude → Turn off GPS & vario: a flight in progress is saved, then GPS,
+    /// vario, sound, Bluetooth and live tracking stop and SkyNav stays off (an iPhone app can't close itself: the screen
+    /// says so, with a button to start again). Opening it after swiping it away starts everything again.
+    @Published private(set) var isOff = false
+    func turnOff() {
+        guard started else { return }
+        if isDemo { stopDemo() }
+        flightQueue.async {
+            if self.computer.data.phase == FlightPhase.flying { self.computer.forceLanded() }   // saves the flight
+            self.closeIgc()
+        }
+        location.stop(); baro.stop(); motion.stop(); audio.stop(); live.stop()
+        bluetooth.disconnect(forget: false)
+        clock?.invalidate(); clock = nil
+        settingsSub = nil
+        started = false
+        UIApplication.shared.isIdleTimerDisabled = false
+        isOff = true
+    }
+    func turnOn() { isOff = false; start() }
+
     /// Settings → the parts that use them (main thread).
     private func applySettings() {
         let s = settings
@@ -234,7 +406,7 @@ final class FlightEngine: ObservableObject {
         computer.onFix(raw: raw)
         igc?.writeFix(fix: computer.enrich(raw: raw))
         let d = computer.data
-        live.onFix(d, config: liveConfig)
+        if demo == nil { live.onFix(d, config: liveConfig) }   // never send the simulator's made-up positions
         if let idx = d.task.justTagged?.intValue { onTagged(idx, d) }
         updateLanding(d)
         checkTraffic(d)
@@ -433,9 +605,10 @@ final class FlightEngine: ObservableObject {
 
     private func phaseChanged(_ phase: FlightPhase, _ d: FlightData) {
         if phase == FlightPhase.flying {
-            openIgc()
+            if demo == nil { openIgc() }      // the simulator's flight isn't recorded
             DispatchQueue.main.async { self.track.clear() }
         } else if phase == FlightPhase.landed {
+            if demo != nil { return }
             closeIgc()
             computer.resetForNextFlight()
         }
@@ -654,6 +827,29 @@ final class FlightEngine: ObservableObject {
             MapOverlays.PilotDot(id: p.id, label: [p.typeCode.isEmpty ? "PG" : p.typeCode, Fmt.shared.alt(m: Double(p.alt))].joined(separator: " "),
                                  lat: p.lat, lon: p.lon, ageS: Int32(clamping: p.ageS)) }) }))
         out.append((m.SRC_REACH, landingVersion, { self.landingJson }))
+        // Convergence: the forecast grid (redrawn every 5 minutes) and where measured winds meet
+        let s = settings
+        let conv = s.layer(.convergence)
+        let cm = ConvergenceMap.shared
+        out.append((m.SRC_CONV_FC, conv ? ConvergenceStore.shared.version * 1000 + Int(nowMs() / 300_000) % 1000 + (s.convCalmAll ? 500_000 : 0) : -1, {
+            guard conv, let g = ConvergenceStore.shared.grid else { return m.EMPTY }
+            return g.json(nowMs: nowMs(), calmAll: s.convCalmAll)
+        }))
+        out.append((m.SRC_CONV, conv ? thermalsVersion * 10_000 + fixCount / 10 : -1, {
+            conv ? cm.pilotLinesJson(d: d, thermals: self.liveThermals, ground: self.terrain.cache) : m.EMPTY
+        }))
+        // Thermal triggers: where each live thermal starts on the ground (simple and / or height by height)
+        let mode = s.layer(.liveThermals) ? s.triggerMode : ""
+        let trigV = thermalsVersion * 100_000 + (d.hasFix ? Int(alt / 25) : -1)
+        out.append((m.SRC_TRIG, mode == "simple" || mode == "both" ? trigV : -1, {
+            (mode == "simple" || mode == "both") ? cm.triggersJson(list: self.liveThermals, d: d, ground: self.terrain.cache, byHeight: false, forecast: nil, nowMs: nowMs()) : m.EMPTY
+        }))
+        out.append((m.SRC_TRIG2, mode == "height" || mode == "both" ? trigV : -1, {
+            (mode == "height" || mode == "both") ? cm.triggersJson(list: self.liveThermals, d: d, ground: self.terrain.cache, byHeight: true,
+                                                               forecast: ForecastStore.shared.current, nowMs: nowMs()) : m.EMPTY
+        }))
+        // Offline areas: the areas saved on this iPhone and the region packs
+        out.append((m.SRC_OFFLINE, s.layer(.offline) ? (MLNOfflineStorage.shared.packs?.count ?? 0) * 100 + PackStore.shared.installed.count : -1, { s.layer(.offline) ? self.offlineJson() : m.EMPTY }))
         // air traffic, the flight alert line and the conflict zone
         out.append((m.SRC_TRAFFIC, trafficVersion * 1000 + fixCount % 1000, { m.trafficJson(list: self.traffic, lat: lat, lon: lon, alt: alt) }))
         out.append((m.SRC_TRAFFIC_LINE, trafficVersion * 1000 + fixCount % 1000, { m.trafficLineJson(near: self.trafficNear, lat: lat, lon: lon, hasFix: d.hasFix) }))

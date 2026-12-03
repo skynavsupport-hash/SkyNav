@@ -65,7 +65,8 @@ struct StatusBanners: View {
     var body: some View {
         let d = engine.data
         VStack(spacing: 6) {
-            GpsHelpBanner(hasFix: d.hasFix)
+            if !engine.isDemo { GpsHelpBanner(hasFix: d.hasFix) }
+            if engine.isDemo && !s.demoHideButtons { DemoBanner() }
             if let cue = d.thermalCue?.intValue, d.phase != FlightPhase.flying { ThermalCueBanner(cue: cue, trend: d.tempTrend?.doubleValue) }
             if let c = engine.conflict { ConflictBanner(c: c).onTapGesture { mapHandle.tapped = Tapped(id: "t:*") } }
             if let n = engine.trafficNear, engine.conflict?.alert.t.id != n.t.id { FlightAlertBar(a: n, data: d) }
@@ -134,6 +135,30 @@ private struct GpsHelpBanner: View {
         .padding(.horizontal, 12).padding(.vertical, 6)
         .background(Sky.warn, in: RoundedRectangle(cornerRadius: 12))
         .onTapGesture(perform: tap)
+    }
+}
+
+/// The simulator's controls: ■ stop, ⏩ fast forward (1× → 4× → 16×), ✈ test aircraft.
+private struct DemoBanner: View {
+    @EnvironmentObject var engine: FlightEngine
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { engine.stopDemo() } label: {
+                RoundedRectangle(cornerRadius: 2).fill(.black).frame(width: 11, height: 11)
+                    .frame(width: 34, height: 34).background(Sky.accent, in: Circle())
+            }
+            Button { engine.demoFaster() } label: {
+                Text(engine.demoSpeedShown > 1 ? "⏩ \(engine.demoSpeedShown)×" : "⏩").font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(engine.demoSpeedShown > 1 ? .black : .white)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(engine.demoSpeedShown > 1 ? Sky.accent : Color.black.opacity(0.6), in: Capsule())
+            }
+            Button { engine.demoTestPlane() } label: {
+                Text("✈ test").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 12).padding(.vertical, 7).background(Color.black.opacity(0.6), in: Capsule())
+            }
+            Spacer()
+        }
     }
 }
 

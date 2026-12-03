@@ -10,8 +10,13 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
     var onStatus: ((Bool) -> Void)?
     private let lm = CLLocationManager()
     private var prev: CLLocation?
+    private var stopped = false
+
+    /// Exit SkyNav / Turn off GPS & vario: no more fixes, and the background location ends.
+    func stop() { stopped = true; lm.stopUpdatingLocation(); lm.allowsBackgroundLocationUpdates = false; onStatus?(false) }
 
     func start() {
+        stopped = false
         lm.delegate = self
         lm.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         lm.distanceFilter = kCLDistanceFilterNone
@@ -25,7 +30,7 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
-        case .authorizedAlways, .authorizedWhenInUse: manager.startUpdatingLocation()
+        case .authorizedAlways, .authorizedWhenInUse: if !stopped { manager.startUpdatingLocation() }
         default: onStatus?(false)
         }
     }

@@ -114,19 +114,31 @@ final class AppSettings: ObservableObject {
     func layer(_ l: MapLayer) -> Bool {
         let on = layerSet
         switch l.kind {
-        case .positive: return on.contains(l.word)
+        case .positive: return l == .triggers ? (on.contains("lthtrig") || on.contains("lthtrig2")) : on.contains(l.word)
         case .negative: return !on.contains("no" + l.word)
         case .fai: return on.contains("fai") || !on.contains("nofai")
         }
     }
     func setLayer(_ l: MapLayer, _ value: Bool) {
         var on = layerSet
+        if l == .triggers { on.remove("lthtrig2") }
         on.remove(l.word); on.remove("no" + l.word)
         switch l.kind {
         case .positive: if value { on.insert(l.word) }
         case .negative, .fai: on.insert(value ? l.word : "no" + l.word)
         }
         layersOn = on.sorted().joined(separator: ",")
+    }
+    /// Thermal triggers (Layers → Thermal triggers): "simple" (the reporting pilot's wind), "height" (height by height
+    /// with the forecast), "both" (to compare), or "" when off; Android's words "lthtrig" and "lthtrig2".
+    var triggerMode: String {
+        get { let a = layerSet.contains("lthtrig"), b = layerSet.contains("lthtrig2"); return a && b ? "both" : (b ? "height" : (a ? "simple" : "")) }
+        set {
+            var on = layerSet; on.remove("lthtrig"); on.remove("lthtrig2")
+            if newValue == "simple" || newValue == "both" { on.insert("lthtrig") }
+            if newValue == "height" || newValue == "both" { on.insert("lthtrig2") }
+            layersOn = on.sorted().joined(separator: ",")
+        }
     }
     /// Air traffic layer (ADS-B), as Android's "Air traffic" layer.
     var showTraffic: Bool { get { layer(.traffic) } set { setLayer(.traffic, newValue) } }
@@ -307,7 +319,7 @@ enum MapLayer: CaseIterable {
         }
     }
     /// Not on the iPhone yet (shown greyed in Layers).
-    var soon: Bool { [.offline, .triggers, .convergence].contains(self) }
+    var soon: Bool { false }
     /// The map's style layers it shows or hides.
     var styleLayers: [String] {
         switch self {
@@ -322,6 +334,8 @@ enum MapLayer: CaseIterable {
         case .liveThermals: return ["lth-dot"]
         case .fai: return ["fai-fill", "fai-line", "fai-ring", "fai-ring-label", "fai-best", "fai-cand", "fai-close"]
         case .landing: return ["reach-fill", "reach-max", "reach-min", "reach-spotline", "reach-spot"]
+        case .convergence: return ["conv-fc", "conv-fline", "conv-calm", "conv-arrow", "conv-pair", "conv-line"]
+        case .offline: return ["offline-line", "offline-label"]
         default: return []
         }
     }
