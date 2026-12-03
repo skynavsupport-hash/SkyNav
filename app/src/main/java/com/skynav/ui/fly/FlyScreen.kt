@@ -1585,10 +1585,11 @@ private fun AroundGlider(m: MapLibreMap, follow: Boolean, d: FlightData, rings: 
             val rDp = when {
                 v <= -2 -> 3.0; v <= 0 -> 3 + (v + 2) / 2; v <= 1 -> 4 + 2 * v; v <= 2.5 -> 6 + (v - 1) / 1.5 * 4
                 v <= 4 -> 10 + (v - 2.5) / 1.5 * 4; else -> 14.0 }
-            val c = Color(liftColor(v)).copy(alpha = 0.92f)
+            // 50 % see-through, so the map and the track show through (as on iPhone)
+            val c = Color(liftColor(v)).copy(alpha = 0.5f)
             val o = androidx.compose.ui.geometry.Offset(p.x, p.y)
             drawCircle(c, radius = rDp.toFloat().dp.toPx(), center = o)
-            drawCircle(Color(0xFF3A2A00), radius = rDp.toFloat().dp.toPx(), center = o, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+            drawCircle(Color(0xFF3A2A00).copy(alpha = 0.5f), radius = rDp.toFloat().dp.toPx(), center = o, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
         }
         // estimated core: filled disc, dashed line from the glider, distance
         core?.let { p ->
