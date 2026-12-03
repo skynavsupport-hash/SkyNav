@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SkyNav" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0E1116</item>
+        <!-- no status/navigation bar colours: deprecated from Android 15; enableEdgeToEdge() draws the
+             app behind both bars and the screens keep clear of them with insets -->
+    </style>
+</resources>

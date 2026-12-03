@@ -1,0 +1,306 @@
+<h2 id="overview">Overview</h2>
+<p>The Task Builder turns a set of turnpoints into a competition or XC task that pilots scan as a QR code into SkyNav, XCTrack or any other app supporting task flying. It runs in any web browser at <a href="https://skynav.co.in/task">skynav.co.in/task</a>, on a computer, tablet or phone; nothing is installed.</p>
+<p>It is made for organizers, task setters and pilots planning their own XC. Without signing in you can:</p>
+<ul>
+<li>build a task from a waypoint file, by tapping the map, or by typing coordinates;</li>
+<li>open an existing task from a QR code, an .xctsk file or an XContest task code, and change it;</li>
+<li>see the optimized distance, each leg, and the biggest triangle and FAI triangle the task allows;</li>
+<li>save tasks in your browser and share them as a QR code, an .xctsk file or text.</li>
+</ul>
+<p>The page works in three numbered steps: <strong>1 · Build the task</strong>, <strong>2 · Start, deadline and times</strong>, <strong>3 · Share the task</strong>, with the map (the chart) beside them and your <strong>Waypoints</strong> below it.</p>
+<h2 id="the-screen">The screen</h2>
+<p>The left side holds the three steps; the right side holds the chart (the map) with your <strong>Waypoints</strong> under it. On a phone or a narrow window everything sits in one column: Build, the chart, Start and times, Share, then Waypoints.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 · Build the task</td>
+<td>Three tabs for adding points (Load a task, On the map, By coordinates), the task name and Save, My tasks, and the turnpoint list with distances</td>
+</tr>
+<tr>
+<td>2 · Start, deadline and times</td>
+<td>Time zone, start type and direction, start gates, deadline, goal shape, takeoff window</td>
+</tr>
+<tr>
+<td>Chart</td>
+<td>The map: task cylinders, the optimised route, leg distances, waypoints, FAI areas</td>
+</tr>
+<tr>
+<td>3 · Share the task</td>
+<td>The QR code, saving and copying the task</td>
+</tr>
+<tr>
+<td>Waypoints</td>
+<td>Drop your turnpoint file here; its list is folded away</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resize the layout.</strong> Drag the border between the two sides to make either one wider. Drag the map's bottom edge to make the map taller or shorter.</p>
+<p><strong>Map controls.</strong> At the top of the chart:</p>
+<ul>
+<li><strong>Map style:</strong> Streets, Terrain (hill shading and contour lines), Topo or Satellite.</li>
+<li><strong>＋ Add / ✥ Move:</strong> whether a tap adds a point or selects one to move (see <em>Moving turnpoints</em>).</li>
+<li><strong>FAI areas:</strong> a list to show or hide the FAI areas (see <em>Distance and triangles</em>).</li>
+<li><strong>+ / − / ⤢:</strong> zoom in, zoom out, and fit the whole task.</li>
+</ul>
+<p>Drag to pan; use the mouse wheel or pinch to zoom.</p>
+<h2 id="adding-points">Adding points</h2>
+<p>Points go into the task in flying order (takeoff, start, turnpoints, goal); the last point is always the goal. Choose one of the three tabs in <strong>1 · Build the task</strong>.</p>
+<p><strong>Load a task</strong> opens an existing task to reuse or change:</p>
+<ul>
+<li><strong>📷 Scan QR:</strong> point the camera at a SkyNav or XCTrack task QR code (compressed codes too). <strong>Stop</strong> ends the camera.</li>
+<li><strong>🖼 QR picture:</strong> pick a photo or screenshot of a QR code.</li>
+<li><strong>📄 Task file:</strong> pick an .xctsk file.</li>
+<li><strong>Text box + Load:</strong> paste XCTSK text, or type an XContest task code.</li>
+</ul>
+<p>Points of the loaded task that aren't in your waypoints yet are added to them, so you can change anything and share it again.</p>
+<p><strong>On the map</strong> builds the task by tapping the chart (with <strong>＋ Add</strong> selected):</p>
+<ul>
+<li>Tap a waypoint from your file to add it.</li>
+<li>Tap any other spot for a new turnpoint. It is named TP01, TP02…, its ground height is looked up, and it joins your waypoint list for reuse.</li>
+<li>A tap within 2 km of a point already in the task selects that point instead of adding a new one, so a slightly-off second tap doesn't make a duplicate. To add a point that close, pick it in the <strong>Waypoints</strong> list or type it in <strong>By coordinates</strong>. Tapping the takeoff again as the second point still adds it as the start.</li>
+<li><strong>↶ Undo</strong> (top of the map, or Ctrl+Z) takes back the last change: an added, moved, renamed or deleted point, a radius, a time, a cleared task.</li>
+</ul>
+<p><strong>By coordinates</strong> adds a point you type: <strong>Name</strong>, <strong>Lat</strong>, <strong>Lon</strong> and <strong>Alt m</strong>, then <strong>Add</strong>.</p>
+<p><strong>Waypoint files.</strong> Drop your turnpoint file on <strong>Waypoints</strong> below the map: SeeYou .cup, .wpt (CompeGPS, OziExplorer, GpsDump GEO/UTM) or .gpx. Its points show on the map, ready to tap. In the list, <strong>✎</strong> renames a waypoint and <strong>✕</strong> deletes it (if it's in the task, you're asked first, and it leaves the task too; <strong>↶ Undo</strong> brings it back). A task file dropped there only adds its points; to open a task use <strong>Load a task</strong>.</p>
+<p><strong>Other buttons.</strong> <strong>Default radius m</strong> is the radius new points get (400 m to start). <strong>Clear task</strong> empties the task; <strong>Load example</strong> fills in a sample task to try things on.</p>
+<h2 id="the-turnpoint-list">The turnpoint list</h2>
+<p>Every point of the task has a row in the list under <strong>1 · Build the task</strong>, numbered in flying order to match the numbers on the map.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Choices and meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#</td>
+<td>Order in the task</td>
+</tr>
+<tr>
+<td>Point</td>
+<td>Waypoint name (type a new one to rename it, in the task and the waypoint list), its description and height</td>
+</tr>
+<tr>
+<td>Role</td>
+<td>Takeoff, Start (SSS), Turnpoint or ESS; the last point is always <strong>Goal</strong></td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>Cylinder, or Sector 90° for a turnpoint or ESS; the goal is a Cylinder or a Line</td>
+</tr>
+<tr>
+<td>Radius m</td>
+<td>Cylinder radius (also the sector's radius, and half the goal line's length)</td>
+</tr>
+<tr>
+<td>Leg km</td>
+<td>This leg's length along the optimised route</td>
+</tr>
+<tr>
+<td>↑ ↓ ✕</td>
+<td>Move the point earlier or later, or remove it</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How the shapes are drawn on the map:</strong> turnpoints as filled circles, the start as a dashed circle, a sector as a 90° wedge facing the legs, the goal line as a thick bar at right angles to the last leg.</p>
+<p><strong>Distances.</strong> Under the list, <strong>Optimised distance</strong> is the shortest route that touches every cylinder in order, the distance pilots fly and are scored on; <strong>Turnpoints</strong> counts the points. The same leg lengths show at the middle of each leg on the map.</p>
+<h2 id="moving-turnpoints">Moving turnpoints</h2>
+<p>The two buttons on the chart decide what a tap does, so you never add a point by accident while adjusting one. The page remembers your choice.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>A tap on the map</th>
+<th>Dragging</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>＋ Add</td>
+<td>Adds a point (a waypoint, or a new TP at that spot)</td>
+<td>Pans the map</td>
+</tr>
+<tr>
+<td>✥ Move</td>
+<td>Selects a task point (its row is highlighted)</td>
+<td>On a task point: moves it; elsewhere: pans the map</td>
+</tr>
+</tbody>
+</table>
+<p>To move a point:</p>
+<ol>
+<li>Tap <strong>✥ Move</strong>. Every task point gets a round white handle.</li>
+<li>Drag a handle to the new place. Distances, legs, triangles and FAI areas update while you drag.</li>
+<li>Let go. The point's ground height is looked up again.</li>
+</ol>
+<p>Moving a point placed on the map also moves it in your waypoint list. Points from your waypoint file are moved in the task only; the file stays as it was.</p>
+<p>Tap <strong>＋ Add</strong> to go back to adding points.</p>
+<h2 id="start-times-and-goal">Start, times and goal</h2>
+<p>Set these in <strong>2 · Start, deadline and times</strong>. All times are local times in the chosen <strong>Time zone</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start type</td>
+<td>Race (start gates) or Elapsed time</td>
+<td>Race: everyone is timed from a start gate. Elapsed time: each pilot's clock starts when they cross the start</td>
+</tr>
+<tr>
+<td>Start direction</td>
+<td>Exit cylinder or Enter cylinder</td>
+<td>Whether pilots start by leaving or entering the start cylinder</td>
+</tr>
+<tr>
+<td>Start gates</td>
+<td>One or more times, e.g. <code>12:00, 12:15</code></td>
+<td>The first opens the start; each later gate is another chance to start, timed from the last gate before the pilot crossed. One time is enough for a single start</td>
+</tr>
+<tr>
+<td>Task deadline</td>
+<td>A time</td>
+<td>Goal (and the task) closes</td>
+</tr>
+<tr>
+<td>Goal</td>
+<td>Cylinder or Line</td>
+<td>The line is 2 × radius long, at right angles to the last leg</td>
+</tr>
+<tr>
+<td>Takeoff opens / closes</td>
+<td>Times</td>
+<td>The takeoff window</td>
+</tr>
+</tbody>
+</table>
+<p>The goal shape can also be changed in the goal's row of the turnpoint list.</p>
+<h2 id="distance-and-triangles">Distance and triangles</h2>
+<p>Beside the optimised distance the page shows what a pilot would score on XContest by flying the task's optimised route, and helps you shape the task into an FAI triangle.</p>
+<p><strong>Max triangle and Max FAI triangle.</strong> These are the biggest triangle scores that route allows, under XContest rules:</p>
+<ul>
+<li>a triangle counts when the route closes within 20 % of its perimeter;</li>
+<li>its score is the perimeter minus the closing gap;</li>
+<li>it is FAI when every side is at least 28 % of the perimeter.</li>
+</ul>
+<p>The small line under each figure gives the perimeter and the closing gap (or <em>closed</em>). <em>Route doesn't come back</em> means the task doesn't return near its start; <em>no side long enough</em> means there is a triangle but not an FAI one.</p>
+<p><strong>FAI areas on the map.</strong> Choose <strong>FAI areas</strong> in the list on the chart; it reads, for example, <em>FAI areas: triangle 2–3–4, FAI 31.6 km</em>, or <em>not FAI yet</em>.</p>
+<ul>
+<li>The triangle in use is drawn as <strong>light orange dots</strong>: the three task points that make the biggest FAI triangle as they stand (or the three closest to one).</li>
+<li>For each of its corners a <strong>green area</strong> shows where that corner can go, with the other two where they are, and the triangle still be FAI.</li>
+<li><strong>Dashed rings</strong> in each area mark the total distance in km.</li>
+</ul>
+<p>Everything is worked out again on every change, also while you drag a point, so the corners can switch to other task points. To make a triangle FAI, drag a corner into its green area; to make it bigger, drag it further out along the rings.</p>
+<p>Choose <strong>FAI areas: off</strong> to hide them.</p>
+<h2 id="layers-fai-areas-forecast-and-kk7-thermals">Layers: FAI areas, forecast and kk7 thermals</h2>
+<p>Tap <strong>🗂 Layers</strong> on the map to plan with the air you'll fly in. The ticks in the panel turn layers on and off (<strong>FAI areas</strong> too, the same switch as the FAI menu on the map), and they stay on when you fold the panel away (tap 🗂 Layers again). While <strong>Wind</strong> is on, a <strong>time bar</strong> at the bottom of the map, as on Windy, picks the day (‹ › a day back or forward, or tap the day for any date) and the hour (slide it; the wind loads when you let go).</p>
+<ul>
+<li><strong>Forecast</strong>: arrows for the wind, and colours for what you pick under <strong>Colours</strong>:</li>
+<li><strong>Wind speed</strong> (as Windy).</li>
+<li><strong>Lift top</strong> above the ground: the same "LIFT TOP" as the SkyNav app, the lower of cloud base (from the dew-point spread) and the top of the thermals (the boundary layer). The conservative number to plan glides with.</li>
+<li><strong>Updraft (estimate)</strong>: how strong thermals should be (w*, m/s), from the depth of the thermal layer and the sun's heating. Expect to climb about 1 m/s less than this. Open-Meteo gives no surface heating directly, so it's an estimate: use it to compare places and hours, not as a promise.
+  The number by each arrow follows the colours: km/h, metres or m/s. The whole day (05:00–20:00) loads at once, so the hour slider moves instantly. The wind is for the <strong>day</strong> and <strong>hour</strong> on the time bar (in the task's time zone), shaded like Windy (blue calm → green → yellow → red → purple strong) with an arrow and km/h at each grid point. Pick the <strong>height</strong>: 10 m, 500 / 1000 / 1500 m above the ground, or 1000–3000 m above sea level. <strong>ECMWF</strong> is the default model (it's usually closest around Kamshet: the 9 km model, else the 25 km one); <strong>Best match</strong> is Open-Meteo's blend, used automatically where ECMWF has no data for an hour or no lift data. Forecasts reach about 10 days ahead; past days come from the forecast archive.</li>
+<li><strong>Purple lines</strong>: where neighbouring winds blow towards each other (convergence), worked out the same way as in the SkyNav app. The bluest areas are the calmest.</li>
+<li><strong>kk7 thermals</strong> and <strong>kk7 skyways</strong>: thermal hotspots and the lines pilots have flown, from thermal.kk7.ch, from all years' flights at every time of day.</li>
+<li>Two sliders set how strongly they show over the map: <strong>Forecast</strong> for the forecast colours, <strong>kk7</strong> for the thermals and skyways.</li>
+</ul>
+<p>The wind is fetched for the area on screen, so pan or zoom and it follows. Change the hour to see how it turns during the day, and place turnpoints where you'll arrive on the windward side and in lighter wind or convergence.</p>
+<h2 id="saving-tasks">Saving tasks</h2>
+<p>Type a <strong>Task name</strong> and press <strong>Save</strong> to keep the task in <strong>My tasks</strong>; saving again under the same name updates it.</p>
+<ul>
+<li><strong>My tasks</strong> (folded under the name) lists your saved tasks with their distance. Tap one to open it; the ✕ deletes it after asking.</li>
+<li>Tasks are kept <strong>in this browser only</strong>, up to 200. They are not on other devices or browsers. To move a task, share it (next section) or keep its .xctsk file.</li>
+<li>The task you are working on is also kept automatically, with your waypoints and time zone, so reloading the page brings it back.</li>
+</ul>
+<h2 id="sharing-the-task">Sharing the task</h2>
+<p><strong>3 · Share the task</strong> shows the task as a QR code that both SkyNav and XCTrack read. Show it on screen at the briefing, or print or send the image.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Save QR image</td>
+<td>A picture of the QR code with the task name, distance, number of points, start gates and deadline under it</td>
+</tr>
+<tr>
+<td>Save task file</td>
+<td>The task as an .xctsk file, for apps that open task files</td>
+</tr>
+<tr>
+<td>Copy QR text</td>
+<td>The text inside the QR code (XCTSK:…), to paste into a message</td>
+</tr>
+<tr>
+<td>Copy .xctsk</td>
+<td>The task file's contents as text</td>
+</tr>
+</tbody>
+</table>
+<p>When the browser blocks copying, the text lands in the <strong>Task as text</strong> box instead, to copy by hand.</p>
+<p><strong>How pilots load it:</strong></p>
+<ul>
+<li><strong>SkyNav:</strong> ☰ → <strong>Select task to fly</strong> → <strong>Scan task QR code</strong> loads and selects the task in one step. (Settings → Task, waypoints &amp; airspace → Scan QR also works, and opens .xctsk files.)</li>
+<li><strong>XCTrack:</strong> Task → Import → QR code.</li>
+</ul>
+<p>Sectors scan into SkyNav as sectors; XCTrack treats them as cylinders.</p>
+<h2 id="tips-and-troubleshooting">Tips and troubleshooting</h2>
+<p><strong>Quick recipe for a briefing task:</strong> drop the comp's waypoint file on <strong>Waypoints</strong>, tap the points in order on the map, set roles, radii, start gates and deadline, check the optimised distance, then show the QR code.</p>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>No camera here</em> or <em>Camera not available (permission refused)</em></td>
+<td>Allow the camera for this site in the browser settings, or use <strong>🖼 QR picture</strong> with a photo or screenshot of the code</td>
+</tr>
+<tr>
+<td>A plain grid instead of the map, with a red note</td>
+<td>The browser has map graphics (WebGL) switched off. On iPhone, Lockdown Mode or a content blocker does this. The task still works on the simple chart</td>
+</tr>
+<tr>
+<td><em>The phone paused the map graphics (short of memory)</em></td>
+<td>Wait a moment for it to redraw; close other tabs, or use a lighter map style than Satellite</td>
+</tr>
+<tr>
+<td>Can't pick a .cup or .xctsk file on iPhone</td>
+<td>The file must be fully downloaded in Files (not a cloud placeholder); then pick it again</td>
+</tr>
+<tr>
+<td><em>Couldn't save the image here</em></td>
+<td>Take a screenshot of the QR code instead</td>
+</tr>
+<tr>
+<td><em>Couldn't save the file here</em></td>
+<td>Use <strong>Copy .xctsk</strong> and paste it into a file or message</td>
+</tr>
+<tr>
+<td>My tasks are missing</td>
+<td>They are kept per browser: open the page in the browser and device you saved them on</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Good to know:</strong></p>
+<ul>
+<li>New points tapped on the map get their ground height looked up; it needs an internet connection.</li>
+<li>The last point is always the goal; put ESS before it when the speed section ends earlier.</li>
+<li>Check the optimised distance after every change: it is what pilots fly and what scoring uses.</li>
+</ul>

@@ -1,0 +1,149 @@
+import SwiftUI
+import SkyNavCore
+
+/// The flying screen: the map with SkyNav's overlays, the big instruments on top, and the controls
+/// (re-centre, north-up / track-up, voice, menu). Instrument pages as on Android come next.
+struct FlyView: View {
+    @EnvironmentObject var engine: FlightEngine
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var follow = true
+    @State private var menu = false
+    @State private var mapHandle = MapHandle()
+
+    var body: some View {
+        let d = engine.data
+        ZStack(alignment: .top) {
+            SkyMapView(engine: engine, settings: settings, follow: $follow, handle: mapHandle)
+                .ignoresSafeArea()
+
+            VStack(spacing: 6) {
+                HStack(spacing: 6) {
+                    Tile(label: "VARIO m/s", value: String(format: "%+.1f", d.varioShown), color: varioColor(d.varioShown), big: true)
+                    VStack(spacing: 6) {
+                        Tile(label: "ALT m", value: String(format: "%.0f", d.altitude))
+                        Tile(label: "AGL m", value: d.agl.map { String(format: "%.0f", $0.doubleValue) } ?? "--")
+                    }
+                }
+                HStack(spacing: 6) {
+                    Tile(label: "SPEED km/h", value: String(format: "%.0f", d.groundSpeed * 3.6))
+                    Tile(label: "L/D", value: d.glideRatio.map { String(format: "%.1f", $0.doubleValue) } ?? "--")
+                    Tile(label: "WIND", value: d.wind.map { String(format: "%.0f/%03.0f°", $0.speed * 3.6, $0.fromDeg) } ?? "--")
+                }
+                if d.task.active { TaskTile(state: d.task) }
+                if let g = d.goTo { Tile(label: "GO TO \(g.name)", value: String(format: "%.1f km", g.distance / 1000)) }
+                HStack {
+                    Chip(text: engine.gpsOk ? "GPS" : "GPS…", ok: engine.gpsOk)
+                    Chip(text: engine.bluetooth.status == .connected ? "Vario \(engine.bluetooth.battery.map { "\($0)%" } ?? "")"
+                         : (engine.baroAvailable ? "Baro" : "No baro"), ok: engine.baroAvailable || engine.bluetooth.status == .connected)
+                    Spacer()
+                    Text(phaseText(d.phase) + (d.flightSeconds > 0 ? "  " + flightTime(d.flightSeconds) : ""))
+                        .font(.caption.bold()).padding(6).background(.black.opacity(0.5), in: Capsule())
+                }
+            }
+            .padding(.horizontal, 8)
+
+            VStack {
+                Spacer()
+                VoicePanel(voice: engine.voice)
+                if !engine.status.isEmpty {
+                    Text(engine.status).font(.footnote).padding(8).background(.black.opacity(0.6), in: Capsule())
+                        .onTapGesture { engine.status = "" }
+                }
+                HStack(spacing: 14) {
+                    RoundButton(system: "line.3.horizontal") { menu = true }
+                    Spacer()
+                    RoundButton(system: settings.northUp ? "location.north.line.fill" : "location.north.line") { settings.northUp.toggle(); follow = true }
+                    if !follow { RoundButton(system: "location.fill") { follow = true } }
+                    RoundButton(system: engine.voice.listening ? "mic.fill" : "mic", tint: engine.voice.listening ? .red : .white) { engine.voice.toggle() }
+                }
+                .padding(.horizontal, 16).padding(.bottom, 12)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
+        .sheet(isPresented: $menu) { MenuView(mapHandle: mapHandle).environmentObject(engine) }
+    }
+
+    private func phaseText(_ p: FlightPhase) -> String {
+        switch p {
+        case .flying: return "FLYING"
+        case .landed: return "LANDED"
+        default: return "ON GROUND"
+        }
+    }
+    private func varioColor(_ v: Double) -> Color { v > 0.2 ? .green : (v < -2.0 ? .cyan : .white) }
+    private func flightTime(_ s: Int64) -> String { String(format: "%lld:%02lld", s / 3600, (s % 3600) / 60) }
+}
+
+private struct TaskTile: View {
+    let state: TaskState
+    var body: some View {
+        HStack(spacing: 6) {
+            Tile(label: "NEXT \(state.nextName)", value: String(format: "%.1f km", state.distanceToNext / 1000))
+            Tile(label: "GOAL", value: state.goalReached ? "✓" : String(format: "%.1f km", state.distanceToGoal / 1000))
+        }
+    }
+}
+
+/// What the voice heard, its answer, and a numbered list to choose from.
+struct VoicePanel: View {
+    @ObservedObject var voice: Voice
+    var body: some View {
+        if voice.listening || voice.message != nil || !voice.choices.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                if voice.listening { Text(voice.heard.isEmpty ? "Listening…" : voice.heard).italic() }
+                if let m = voice.message { Text(m).bold() }
+                ForEach(Array(voice.choices.enumerated()), id: \.offset) { i, c in
+                    Button("\(i + 1). \(c.label)  \(c.detail)") { voice.pick(i + 1) }
+                }
+            }
+            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 12)
+            .onTapGesture { voice.message = nil }
+        }
+    }
+}
+
+struct Tile: View {
+    let label: String
+    let value: String
+    var color: Color = .white
+    var big = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(value)
+                .font(.system(size: big ? 64 : 30, weight: .heavy, design: .rounded))
+                .monospacedDigit().minimumScaleFactor(0.4).lineLimit(1)
+                .foregroundStyle(color)
+                .shadow(color: .black, radius: 1)
+            Text(label).font(.caption2.bold()).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+struct Chip: View {
+    let text: String
+    let ok: Bool
+    var body: some View {
+        Text(text).font(.caption.bold())
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(ok ? Color.green.opacity(0.8) : Color.orange.opacity(0.8), in: Capsule())
+    }
+}
+
+struct RoundButton: View {
+    let system: String
+    var tint: Color = .white
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: system).font(.title2).foregroundStyle(tint)
+                .frame(width: 54, height: 54).background(.black.opacity(0.6), in: Circle())
+        }
+    }
+}

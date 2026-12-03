@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>SkyNav</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIStatusBarHidden</key>
+	<true/>
+
+	<!-- Keep recording, the vario sound and a Bluetooth vario going with the screen off or another app in front.
+	     This is what a PWA cannot do. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+		<string>bluetooth-central</string>
+	</array>
+
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SkyNav records your flight (IGC), shows you on the map and navigates tasks using GPS.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>SkyNav keeps recording your flight when the screen is off or another app is open.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>SkyNav uses the barometer and motion sensors for the vario and altitude.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>SkyNav connects to Bluetooth varios (BlueFly, XCTracer, SkyDrop…) and FLARM devices.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>SkyNav scans task QR codes.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SkyNav listens for spoken commands when you press the mic button.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>SkyNav turns your spoken commands ("go to takeoff", "next page") into actions.</string>
+
+	<!-- Flights in the Files app (On My iPhone → SkyNav → igc), and "Open in SkyNav" for task/waypoint/airspace files
+	     shared from WhatsApp or Files (the iPhone equivalent of Android's "Open with"). -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Flight task, waypoints or airspace</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.skynav.xctsk</string>
+				<string>com.skynav.cup</string>
+				<string>com.skynav.igc</string>
+				<string>public.plain-text</string>
+				<string>public.json</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.skynav.xctsk</string>
+			<key>UTTypeDescription</key>
+			<string>XCTrack task</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.json</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>xctsk</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.skynav.cup</string>
+			<key>UTTypeDescription</key>
+			<string>SeeYou waypoints</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>cup</string><string>wpt</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.skynav.igc</string>
+			<key>UTTypeDescription</key>
+			<string>IGC flight</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>igc</string></array></dict>
+		</dict>
+	</array>
+</dict>
+</plist>

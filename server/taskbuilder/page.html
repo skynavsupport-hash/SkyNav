@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkyNav Task Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Aviation-chart feel: pale chart paper, navy ink, SkyNav purple for the task. Left: build the task; right: chart + QR. */
+:root {
+  --paper: #f3f6f8;
+  --panel: #ffffff;
+  --ink: #142235;
+  --muted: #5a6b7f;
+  --line: #d6dee6;
+  --task: #7b2fb5;
+  --task-soft: rgba(123,47,181,.10);
+  --sky: #2a6fb0;
+  --ok: #1f8a4c;
+  --warn: #b5470b;
+  --chart: #e9f0f4;
+  --wpt: #3d566e;
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e151d; --panel: #16212c; --ink: #e6edf4; --muted: #93a4b6; --line: #2a3a4a;
+    --task: #c17cf2; --task-soft: rgba(193,124,242,.14); --sky: #6fb0ec; --ok: #4cc27f; --warn: #f0905a;
+    --chart: #111b25; --wpt: #8aa2b8; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e151d; --panel: #16212c; --ink: #e6edf4; --muted: #93a4b6; --line: #2a3a4a;
+  --task: #c17cf2; --task-soft: rgba(193,124,242,.14); --sky: #6fb0ec; --ok: #4cc27f; --warn: #f0905a;
+  --chart: #111b25; --wpt: #8aa2b8; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+a { color: var(--sky); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; padding: 18px 20px 6px; }
+h1 { font: 700 30px/1.1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+h1 span { color: var(--task); }
+.tag { color: var(--muted); }
+nav.links { margin-left: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+nav.links a { font-weight: 600; text-decoration: none; border-bottom: 1.5px solid currentColor; }
+main { display: grid; grid-template-columns: minmax(0, var(--lw, 1.05fr)) 14px minmax(0, 1fr); gap: 0 2px; padding: 10px 20px 28px; align-items: start; }
+/* the border between the two sides: drag it (wide screens); on narrow screens the sides stack */
+.gutter { align-self: stretch; cursor: col-resize; touch-action: none; position: relative; }
+.gutter::after { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--line); transition: background .15s; }
+.gutter:hover::after, .gutter.on::after { background: var(--task); }
+@media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); gap: 16px; } .gutter { display: none; } }
+.hgrip { height: 14px; margin: 2px 0 -6px; cursor: row-resize; touch-action: none; display: flex; justify-content: center; align-items: center; }
+.hgrip::after { content: ""; width: 54px; height: 5px; border-radius: 3px; background: var(--line); }
+.hgrip:hover::after, .hgrip.on::after { background: var(--task); }
+/* three ways to add points, as tabs: one panel shows at a time */
+.addways { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.atab { border-radius: 99px; padding: 4px 12px; font-size: 14px; }
+.atab.on { background: var(--task); border-color: var(--task); color: #fff; }
+.way { display: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; min-width: 0; }
+.way.on { display: block; }
+.way .drop { padding: 6px 10px; border: 0; }
+.myrow { display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-bottom: 1px solid var(--line); }
+.myrow .nm { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.myrow .nm small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.fbtn { flex-direction: row; display: inline-flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; color: var(--ink); font-size: 15px; }
+.fbtn:hover { border-color: var(--sky); }
+.fbtn input { display: none; }
+input[type=file] { max-width: 100%; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h2 { font: 600 19px/1.2 var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; }
+h2 small { font: 400 13px var(--body); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+input, select, button, textarea { font: inherit; color: var(--ink); }
+input[type=text], input[type=number], input[type=time], input[type=search], select, textarea {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+textarea { width: 100%; min-height: 70px; font-size: 13px; }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--sky); }
+button.primary { background: var(--task); border-color: var(--task); color: #fff; }
+button.small { padding: 2px 7px; font-size: 13px; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.drop { border: 1.5px dashed var(--line); border-radius: 8px; padding: 10px 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.drop.over { border-color: var(--task); background: var(--task-soft); }
+.wlist { max-height: 210px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; }
+.wlist .wrow { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.wlist .wrow:hover { background: var(--task-soft); }
+.wlist button.wadd { display: flex; flex: 1; min-width: 0; text-align: left; border: 0; border-radius: 0; font-weight: 500; gap: 8px; padding: 5px 9px; background: transparent; }
+.wlist button.wed { border: 0; background: transparent; padding: 4px 6px; color: var(--muted); font-size: 13px; opacity: .55; }
+.wlist .wrow:hover button.wed, .wlist button.wed:focus { opacity: 1; }
+.wlist button.wed:hover { color: var(--task); }
+.wlist .code { font: 600 14px var(--display); color: var(--task); min-width: 42px; }
+.wlist .alt { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { font: 600 13px var(--display); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.num { text-align: right; }
+td select { min-width: 122px; }
+td input[type=number] { width: 78px; }
+table { min-width: 640px; }
+.tablewrap { overflow-x: auto; }
+.pname { font-weight: 600; }
+.pname input.nm { font-weight: 600; width: 120px; padding: 2px 5px; }
+.pname small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; max-width: 170px; }
+.pill { display: inline-block; font: 600 12px var(--display); letter-spacing: .05em; padding: 1px 7px; border-radius: 99px; background: var(--task-soft); color: var(--task); text-transform: uppercase; }
+.summary { display: flex; gap: 20px; flex-wrap: wrap; align-items: baseline; margin-top: 10px; }
+.big { font: 700 34px/1 var(--display); color: var(--task); }
+.big small { font-size: 18px; }
+.problems { color: var(--warn); margin: 8px 0 0; padding-left: 18px; }
+.ok { color: var(--ok); font-weight: 600; }
+.chart { position: relative; height: var(--ch, 430px); background: var(--chart); border-radius: 8px; overflow: hidden; touch-action: none; cursor: grab; }
+.chart svg { width: 100%; height: 100%; display: block; }
+.chart .tools { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.chart .tools button { width: 34px; height: 34px; padding: 0; font-size: 18px; }
+.chart .mapbar { position: absolute; left: 8px; top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; z-index: 2; }
+.chart .mapbar > * { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.chart .mapbar label { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; color: var(--ink); margin: 0; cursor: pointer; }
+.chart .mapbar select { padding: 4px 6px; }
+.chart .mapbar .seg { display: inline-flex; padding: 0; overflow: hidden; }
+.chart .mapbar .seg button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 13px; background: transparent; }
+.chart .mapbar .seg button + button { border-left: 1px solid var(--line); }
+.chart .mapbar .seg button.on { background: var(--task); color: #fff; }
+tr.sel td { background: var(--task-soft); }
+/* weather panel: wind map at a chosen date, hour and height, and kk7 thermals / skyways */
+.chart #wxp { position: absolute; left: 8px; top: 48px; z-index: 3; width: 268px; max-width: calc(100% - 60px); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.18); font-size: 13px; }
+.chart #wxp[hidden] { display: none; }
+/* Windy-like time bar: day back / forward (tap the day for any date) and an hour slider */
+.chart #wxbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; z-index: 3; display: flex; gap: 6px; align-items: center;
+  background: color-mix(in srgb, var(--panel) 50%, transparent); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 20px; padding: 4px 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.12); width: min(520px, calc(100% - 90px)); box-sizing: border-box; text-shadow: 0 0 3px var(--panel), 0 0 2px var(--panel); }
+.chart #wxbar.moved { transform: none; }
+.chart #wxbar .grip { cursor: grab; font-size: 16px; color: var(--muted); padding: 0 2px; touch-action: none; user-select: none; }
+.chart #wxbar[hidden] { display: none; }
+.chart #wxbar button { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; cursor: pointer; color: var(--ink); }
+.chart #wxbar .wxday { position: relative; font: 600 13px var(--body, system-ui); white-space: nowrap; cursor: pointer; margin: 0; }
+.chart #wxbar .wxday input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.chart #wxbar input[type=range] { flex: 1; min-width: 80px; accent-color: var(--task); }
+.chart #wxbar b { font-size: 13px; min-width: 42px; text-align: right; }
+.chart .mapbar #wxb.on { background: var(--task); color: #fff; }
+.chart #wxp .r { display: flex; gap: 6px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+.chart #wxp label { display: inline-flex; flex-direction: row; gap: 5px; align-items: center; margin: 0; color: var(--ink); }
+.chart #wxp select, .chart #wxp input[type=date] { padding: 3px 5px; font-size: 13px; }
+.chart #wxp .lg { height: 8px; border-radius: 4px; background: linear-gradient(90deg,#6c7ad8 0%,#3aa0d8 14%,#2fb36b 28%,#9fc72e 42%,#e8c51e 56%,#ee8a1c 70%,#e0402a 85%,#a3248a 100%); margin-top: 6px; }
+.chart #wxp .lgt { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.chart #wxp .st { color: var(--muted); font-size: 12px; min-height: 1.2em; }
+.chart .hint { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--chart) 80%, transparent); padding: 2px 6px; border-radius: 4px; }
+.qrbox { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 560px) { .qrbox { grid-template-columns: minmax(0, 1fr); } }
+#qr { background: #fff; border-radius: 8px; padding: 10px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+#qr svg { width: 100%; height: auto; }
+.steps { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.note { font-size: 13px; color: var(--muted); }
+.toast { min-height: 1.4em; font-size: 13px; color: var(--ok); }
+.toast.err { color: var(--warn); }
+@media (prefers-reduced-motion: no-preference) { button { transition: border-color .15s; } }
+/* phones: one column with the map straight after the task (kept last so it wins over .col) */
+@media (max-width: 980px) { .col { display: contents; } #sbuild { order: 1; } #schart { order: 2; } #stimes { order: 3; } #sshare { order: 4; } #swpts { order: 5; } }
+/* "How to use" panel: the manual beside the page (the map stays usable) */
+.helpb { font: inherit; font-weight: 600; color: var(--task); background: var(--task-soft); border: 1px solid var(--task); border-radius: 18px; padding: 4px 12px; cursor: pointer; }
+.qhelp { font: 600 12px var(--body); width: 20px; height: 20px; line-height: 18px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; vertical-align: 2px; }
+.qhelp:hover { color: var(--task); border-color: var(--task); }
+#help { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); z-index: 60; background: var(--panel); color: var(--ink); border-left: 1px solid var(--line);
+  box-shadow: -6px 0 24px rgba(0,0,0,.18); display: none; flex-direction: column; }
+#help.on { display: flex; }
+#help .hh { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+#help .hh b { font: 700 20px var(--display); flex: 1; }
+#help .hh button { border: 0; background: none; color: var(--muted); font: 600 24px var(--body); cursor: pointer; padding: 0 6px; }
+#help nav { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+#help nav a { color: var(--sky); text-decoration: none; }
+#helpbody { overflow-y: auto; padding: 4px 16px 40px; font-size: 14.5px; line-height: 1.55; }
+#helpbody h2 { font: 700 19px var(--display); margin: 22px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin-top: 8px; }
+#helpbody h2:first-child { border-top: 0; margin-top: 8px; }
+#helpbody table { border-collapse: collapse; width: 100%; min-width: 0; font-size: 13px; margin: 8px 0 12px; }
+#helpbody td, #helpbody th { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+#helpbody th { color: var(--muted); }
+#helpbody code { background: var(--chart); padding: 0 4px; border-radius: 4px; }
+#helpbody li { margin: 3px 0; }
+#helpbody a { color: var(--sky); }
+#helpbody .flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--task-soft); } to { background: transparent; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SkyNav <span>Task Builder</span></h1>
+  <div class="tag">Build a competition or XC task, then show it as a QR code for SkyNav and XCTrack.</div>
+  <nav class="links">
+    <button class="helpb" id="helpopen" title="The Task Builder's user manual, beside the page">📖 How to use</button>
+    <a href="https://skynav.co.in/map" target="_blank" rel="noopener">Live tracking</a>
+    <a href="https://skynav.co.in" target="_blank" rel="noopener">SkyNav</a>
+  </nav>
+</header>
+
+<main>
+  <div class="col">
+    <section id="sbuild">
+      <h2>1 · Build the task<button class="qhelp" data-help="adding-points" title="How this works">?</button> <small>points in order, last one is goal</small></h2>
+      <div class="addways" role="tablist" aria-label="Add points">
+        <button class="atab" data-w="load" role="tab">Load a task</button>
+        <button class="atab" data-w="map" role="tab">On the map</button>
+        <button class="atab" data-w="coord" role="tab">By coordinates</button>
+      </div>
+      <div class="way" data-w="load">
+        <div class="row">
+          <button id="lcam">📷 Scan QR</button>
+          <label class="fbtn">🖼 QR picture<input type="file" id="lqrimg" accept="image/*"></label>
+          <label class="fbtn">📄 Task file<input type="file" id="ltfile" accept=".xctsk,.json,.txt"></label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="ltext" placeholder="Paste XCTSK:… text or an .xctsk file, or type an XContest task code" style="flex:1;min-width:180px" aria-label="Task text or XContest code">
+          <button id="lopen">Load</button>
+        </div>
+        <div id="lcamwrap" hidden style="margin-top:8px">
+          <video id="lvideo" playsinline muted style="width:100%;max-height:320px;border-radius:8px;background:#000;display:block"></video>
+          <div class="row" style="margin-top:6px"><span class="note" style="flex:1">Hold the QR code in the frame…</span><button id="lcamstop">Stop</button></div>
+        </div>
+        <div class="note" style="margin-top:6px">Reads SkyNav and XCTrack QR codes (also compressed ones), .xctsk files and XContest task codes. Points not in your waypoints yet are added; then change anything and share it again.</div>
+      </div>
+      <div class="way" data-w="map"><div class="note">With <b>＋ Add</b> on the map, tap any spot for a new turnpoint (its height is looked up), or tap a waypoint from your file (<b>Waypoints</b>, below the map). Switch to <b>✥ Move</b> to drag task points to new places; taps then only select a point.</div></div>
+      <div class="way" data-w="coord">
+        <div class="row">
+          <label>Name <input type="text" id="cname" placeholder="TP1" style="width:80px"></label>
+          <label>Lat <input type="number" id="clat" step="0.00001" placeholder="17.94" style="width:100px"></label>
+          <label>Lon <input type="number" id="clon" step="0.00001" placeholder="73.83" style="width:100px"></label>
+          <label>Alt m <input type="number" id="calt" value="0" style="width:72px"></label>
+          <button id="cadd" style="align-self:end">Add</button>
+        </div>
+      </div>
+      <div class="row" style="margin:12px 0 8px">
+        <label>Task name <input type="text" id="tname" style="width:220px"></label>
+        <button id="tsave" class="primary" style="align-self:end" title="Keep this task in My tasks (in this browser)">Save</button>
+        <label>Default radius <span style="display:flex;align-items:center;gap:4px"><input type="number" id="defr" value="400" min="50" step="50" style="width:84px"> m</span></label>
+        <button id="clear" style="align-self:end">Clear task</button>
+        <button id="example" style="align-self:end">Load example</button>
+      </div>
+      <details id="mytasks" style="margin:0 0 10px">
+        <summary class="note">My tasks <span id="mycount"></span> <span class="note">· kept in this browser</span></summary>
+        <div id="mylist" class="wlist" style="max-height:240px"></div>
+      </details>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>#</th><th>Point</th><th>Role</th><th>Shape</th><th>Radius m</th><th class="num">Leg km</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="summary">
+        <div><div class="note">Optimised distance</div><div class="big" id="dist">–</div></div>
+        <div><div class="note">Turnpoints</div><div class="big" id="ntp">–</div></div>
+        <div title="Biggest triangle a pilot scores flying this task's optimised route (XContest rules: closed within 20 % of the perimeter, score = perimeter − closing gap)"><div class="note">Max triangle</div><div class="big" id="tri">–</div><div class="note" id="tri2"></div></div>
+        <div title="Biggest FAI triangle on the same route: every side at least 28 % of the perimeter"><div class="note">Max FAI triangle</div><div class="big" id="fai">–</div><div class="note" id="fai2"></div></div>
+        <div id="status" style="flex:1;min-width:200px"></div>
+      </div>
+    </section>
+
+    <section id="stimes">
+      <h2>2 · Start, deadline and times<button class="qhelp" data-help="start-times-and-goal" title="How this works">?</button></h2>
+      <div class="row">
+        <label>Time zone
+          <select id="tz"></select></label>
+        <label>Start type
+          <select id="ssstype"><option value="RACE">Race (start gates)</option><option value="ELAPSED-TIME">Elapsed time</option></select></label>
+        <label>Start direction
+          <select id="sssdir"><option value="EXIT">Exit cylinder</option><option value="ENTER">Enter cylinder</option></select></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label title="Race: the start opens at the first gate. Each later gate is another chance to start: your time counts from the last gate before you crossed the start.">Start gates (local time, first = start opens) <input type="text" id="gates" placeholder="12:00, 12:15" style="width:180px"></label>
+        <label>Task deadline <input type="time" id="deadline"></label>
+        <label>Goal
+          <select id="goaltype"><option value="CYLINDER">Cylinder</option><option value="LINE">Line</option></select></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>Takeoff opens <input type="time" id="toopen"></label>
+        <label>Takeoff closes <input type="time" id="toclose"></label>
+        <div class="note" id="utcnote" style="align-self:end"></div>
+      </div>
+    </section>
+  </div>
+  <div class="gutter" id="gutter" title="Drag to make either side bigger" role="separator" aria-orientation="vertical"></div>
+  <div class="col">
+    <section id="schart">
+      <h2>Chart<button class="qhelp" data-help="moving-turnpoints" title="How this works">?</button> <small>tap a waypoint to add it, or anywhere for a new point · drag to pan · wheel or pinch to zoom</small></h2>
+      <div class="chart" id="chart">
+        <svg id="svg" role="img" aria-label="Task chart"></svg>
+        <div class="mapbar">
+          <select id="mstyle" title="Map" hidden><option value="streets">Streets</option><option value="terrain">Terrain</option><option value="topo">Topo</option><option value="satellite">Satellite</option></select>
+          <span class="seg" role="radiogroup" aria-label="What a tap on the map does">
+            <button data-m="add" title="Add: tap an empty spot for a new turnpoint (its height is looked up), or tap a waypoint to add it">＋ Add</button><button data-m="move" title="Move: drag a task point to move it; tap it to select it. Taps never add points here.">✥ Move</button>
+          </span>
+          <button id="undo" disabled title="Undo the last change (Ctrl+Z)">↶ Undo</button>
+          <button id="wxb" hidden title="Layers: FAI areas, forecast (wind, lift top, updraft) for a day and hour, kk7 thermal hotspots and skyways">🗂 Layers</button>
+          <select id="faisel" title="FAI areas: for each corner of a triangle (the selected point and its neighbours, or the biggest one), where that corner can go and the triangle stays FAI; rings show its total distance"></select>
+        </div>
+        <div id="wxp" hidden>
+          <div class="r"><label title="Where each corner can go and the triangle stays FAI"><input type="checkbox" id="wxfai"> FAI areas</label></div>
+          <div class="r"><label title="Wind arrows and the colours below, with the time bar"><input type="checkbox" id="wxwind"> Forecast</label>
+            <select id="wxh" title="Height of the wind"><option value="s">10 m (surface)</option><option value="a500">500 m above ground</option><option value="a1000">1000 m above ground</option><option value="a1500">1500 m above ground</option><option value="m1000">1000 m above sea</option><option value="m1500">1500 m above sea</option><option value="m2000">2000 m above sea</option><option value="m2500">2500 m above sea</option><option value="m3000">3000 m above sea</option></select></div>
+          <div class="r"><label>Colours <select id="wxshow" title="What the colours show (the arrows always show the wind)"><option value="wind">Wind speed</option><option value="top">Lift top (above ground)</option><option value="ws">Updraft (estimate)</option></select></label></div>
+          <div class="r"><label>Model <select id="wxm" title="Forecast model"><option value="ecmwf">ECMWF</option><option value="best_match">Best match</option></select></label></div>
+          <div class="r"><label><input type="checkbox" id="wxkt"> kk7 thermals</label> <label><input type="checkbox" id="wxks"> kk7 skyways</label></div>
+          <div class="r"><label title="How strongly the forecast colours show">Forecast <input type="range" id="wxop" min="20" max="100" step="5" value="65" style="width:110px"></label></div>
+          <div class="r"><label title="How strongly kk7 thermals and skyways show">kk7 <input type="range" id="wxopk" min="20" max="100" step="5" value="65" style="width:110px"></label></div>
+          <div class="lg"></div><div class="lgt" id="wxlgt"></div>
+          <div class="st" id="wxst"></div>
+        </div>
+        <div id="wxbar" hidden>
+          <span class="grip" id="wxgrip" title="Drag to move the time bar">⠿</span>
+          <button id="wxprev" title="Day before">‹</button>
+          <label class="wxday" title="Pick any day"><span id="wxdl"></span><input type="date" id="wxd"></label>
+          <button id="wxnext" title="Day after">›</button>
+          <input type="range" id="wxhr" min="6" max="19" step="1" title="Hour, in the task's time zone">
+          <b id="wxhl"></b>
+        </div>
+        <div class="tools">
+          <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="zout" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="zfit" title="Fit task" aria-label="Fit task">⤢</button>
+        </div>
+        <div class="hint" id="scale"></div>
+      </div>
+      <div class="hgrip" id="hgrip" title="Drag to make the map taller or shorter" role="separator" aria-orientation="horizontal"></div>
+    </section>
+
+    <section id="sshare">
+      <h2>3 · Share the task<button class="qhelp" data-help="sharing-the-task" title="How this works">?</button></h2>
+      <div class="qrbox">
+        <div id="qr" aria-label="Task QR code"></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <ol class="steps">
+            <li>Pilots open SkyNav, <b>☰ → Task, waypoints &amp; airspace → Scan QR</b>, and point the camera here.</li>
+            <li>XCTrack reads the same code: <b>Task → Import → QR code</b>.</li>
+            <li>Sectors scan into SkyNav; XCTrack treats them as cylinders.</li>
+          </ol>
+          <div class="row">
+            <button class="primary" id="savepng" hidden>Save QR image</button>
+            <button id="savetask" hidden>Save task file</button>
+            <button id="copyqr">Copy QR text</button>
+            <button id="copyx">Copy .xctsk</button>
+          </div>
+          <div class="note" id="savenote"></div>
+          <div class="toast" id="toast" role="status"></div>
+        </div>
+      </div>
+      <details style="margin-top:10px">
+        <summary class="note">Task as text (to copy by hand)</summary>
+        <textarea id="paste" readonly placeholder="Copy QR text or Copy .xctsk puts the task here when the browser blocks copying"></textarea>
+      </details>
+    </section>
+
+    <section id="swpts">
+      <h2>Waypoints<button class="qhelp" data-help="adding-points" title="How this works">?</button> <small id="wcount"></small></h2>
+      <div class="drop" id="drop">
+        <input type="file" id="wfile" accept=".cup,.wpt,.gpx,.xctsk,.json,.txt">
+        <span class="note">Your turnpoints file: SeeYou .cup, .wpt (CompeGPS, OziExplorer, GpsDump GEO/UTM) or .gpx. Drop it here. Its points then show on the map: tap them to add them to the task. (A task file here only adds its points; to open a task use <b>Load a task</b>.)</span>
+      </div>
+      <details id="wdetails" style="margin-top:10px">
+        <summary class="note">Waypoint list <span id="wcount2"></span></summary>
+        <input type="search" id="wsearch" placeholder="Search waypoints, e.g. Mandhardevi" style="width:100%;margin-top:8px" aria-label="Search waypoints">
+        <div class="wlist" id="wlist" role="list"></div>
+      </details>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+/*__TASKCORE__*/
+</script>
+<script>
+(function () {
+"use strict";
+const T = window.TaskCore;
+// Same page runs as a claude.ai artifact and on the SkyNav server (/task). On the server it gets a real
+// map (MapLibre + OpenFreeMap) and saves files straight from the browser.
+const SERVER = window.SKYNAV_HOST === "server";
+const $ = (id) => document.getElementById(id);
+const EXAMPLE_WPTS = /*__EXAMPLE__*/[];
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let waypoints = [], task = T.emptyTask(), taskName = "", tzMin = -new Date().getTimezoneOffset();
+let downloads = null;
+
+// ---------- time zones ----------
+(function fillTz() {
+  const sel = $("tz"), opts = [];
+  for (let m = -12 * 60; m <= 14 * 60; m += 15) {
+    if (m % 60 && ![330, 345, 270, 210, 570, 630, 300, 480, 525, 765, 825, -210, -150, -570, 390, 690].includes(m)) continue;
+    const s = m < 0 ? "−" : "+", a = Math.abs(m);
+    opts.push(`<option value="${m}">UTC${s}${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}${m === 330 ? " (India)" : ""}</option>`);
+  }
+  sel.innerHTML = opts.join("");
+})();
+const toUtc = (hhmm) => { if (!hhmm) return null; const m = /^(\d{1,2}):(\d{2})/.exec(hhmm.trim()); if (!m) return null; return ((+m[1] * 60 + +m[2] - tzMin) * 60 + 86400 * 2) % 86400; };
+const toLocal = (sec) => { if (sec == null) return ""; const m = ((Math.round(sec / 60) + tzMin) % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+
+// ---------- waypoints ----------
+function setWaypoints(list, source) {
+  waypoints = list;
+  $("wcount").textContent = list.length ? `${list.length} loaded${source ? " · " + source : ""}` : "";
+  renderList(); fitAll(false); draw();
+}
+// max triangle / FAI triangle along the optimised route (a little after the last change: ~50 ms of work)
+let triT = null;
+function triLater(route) {
+  clearTimeout(triT);
+  triT = setTimeout(() => {
+    const r = T.triangles(route), km = (x) => (x / 1000).toFixed(1);
+    const show = (id, t) => {
+      $(id).innerHTML = t ? `${km(t.score)}<small> km</small>` : "–";
+      $(id + "2").textContent = t ? (t.gap > 50 ? `perimeter ${km(t.perimeter)} − closing ${km(t.gap)}` : `closed, perimeter ${km(t.perimeter)}`)
+        : route.length > 1 ? "route doesn't come back" : "";
+    };
+    show("tri", r.free); show("fai", r.fai);
+    if (r.free && !r.fai) $("fai2").textContent = "no side long enough";
+  }, 150);
+}
+// ---------- My tasks: saved by name in this browser ----------
+function myTasks() { try { return JSON.parse(store.get("skynav-tb-tasks") || "[]"); } catch (e) { return []; } }
+function renderMyTasks() {
+  const L = myTasks();
+  $("mycount").textContent = L.length ? `(${L.length})` : "";
+  $("mylist").innerHTML = L.length ? L.map((t, i) => `<div class="myrow"><span class="nm">${esc(t.name)}<small>${t.km ? t.km + " km · " : ""}${new Date(t.saved).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small></span>` +
+    `<button class="small" data-open="${i}">Open</button><button class="small" data-del="${i}" title="Delete ${esc(t.name)}">✕</button></div>`).join("")
+    : `<div class="note" style="padding:8px">Nothing saved yet: give the task a name and press <b>Save</b>.</div>`;
+}
+$("tsave").addEventListener("click", () => {
+  if (task.points.length < 2) { toast("Add at least two points before saving.", true); return; }
+  let name = $("tname").value.trim();
+  if (!name) { name = "Task " + new Date().toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }); $("tname").value = name; taskName = name; }
+  const L = myTasks().filter((t) => t.name !== name), had = L.length !== myTasks().length;
+  const route = T.optimize(task);
+  L.unshift({ name, saved: Date.now(), km: +(T.routeLength(route) / 1000).toFixed(1), xctsk: T.toXctsk(task) });
+  store.set("skynav-tb-tasks", JSON.stringify(L.slice(0, 200))); renderMyTasks(); save();
+  toast(had ? `"${name}" updated in My tasks.` : `"${name}" saved in My tasks.`);
+});
+$("mylist").addEventListener("click", async (e) => {
+  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]"), L = myTasks();
+  if (o) { const t = L[+o.dataset.open]; if (!t) return;
+    try { await loadTaskText(t.xctsk, t.name); taskName = t.name; $("tname").value = t.name; save(); toast(`Opened "${t.name}".`); } catch (err) { toast(err.message || String(err), true); } }
+  if (d) { const t = L[+d.dataset.del]; if (!t || !confirm(`Delete "${t.name}" from My tasks? This can't be undone.`)) return;
+    L.splice(+d.dataset.del, 1); store.set("skynav-tb-tasks", JSON.stringify(L)); renderMyTasks(); toast(`"${t.name}" deleted.`); }
+});
+renderMyTasks();
+// add-points tabs (remembered)
+function addWay(w) {
+  document.querySelectorAll(".atab").forEach((b) => b.classList.toggle("on", b.dataset.w === w));
+  document.querySelectorAll(".way").forEach((d) => d.classList.toggle("on", d.dataset.w === w));
+  store.set("skynav-tb-way", w);
+}
+document.querySelectorAll(".atab").forEach((b) => b.addEventListener("click", () => addWay(b.dataset.w)));
+addWay(["load", "map", "coord"].includes(store.get("skynav-tb-way")) ? store.get("skynav-tb-way") : "map");
+
+// ---------- load a task: QR (camera or picture), file, pasted text, XContest code ----------
+async function inflateTask(b64) {
+  if (!window.DecompressionStream) throw new Error("This browser can't open compressed (XCTSKZ) codes: try Chrome, Edge, Firefox or Safari.");
+  const bin = Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+  return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
+}
+async function xcontestCode(code) {
+  const r = await fetch(SERVER ? "/xctsk/" + encodeURIComponent(code) : "https://tools.xcontest.org/api/xctsk/load/" + encodeURIComponent(code));
+  if (r.status === 404) throw new Error(`No task found for code "${code}" (XContest codes expire after a while).`);
+  if (!r.ok) throw new Error(`XContest didn't answer (${r.status}). Try again.`);
+  return await r.text();
+}
+/** Any task text → the task here; its points join the waypoints when they aren't there yet. */
+async function loadTaskText(text, label) {
+  let s = String(text || "").trim().replace(/^\uFEFF/, "");
+  if (!s) throw new Error("Nothing to load.");
+  let name = "";
+  if (s.startsWith("XCTSKZ:")) s = await inflateTask(s.slice(7));
+  else if (/^[A-Za-z0-9_-]{2,40}$/.test(s)) { name = "XContest " + s; s = await xcontestCode(s); }
+  let t;
+  try { t = T.parseTask(s); } catch (e) {
+    throw new Error(/XCTSKZ/.test(e.message) ? e.message : "That isn't a task: use XCTSK:… text from a QR code, an .xctsk file or an XContest task code."); }
+  if (t.points.length < 2) throw new Error("No task in it (fewer than two points).");
+  const known = new Set(waypoints.map((w) => w.name)), add = [];
+  t.points.forEach((p) => { if (!known.has(p.wp.name)) { known.add(p.wp.name); add.push({ ...p.wp }); } });
+  setWaypoints(waypoints.concat(add), label);
+  setTask(t, name || taskName);
+  toast(`Task loaded: ${t.points.length} points` + (add.length ? `, ${add.length} added to your waypoints` : "") + ".");
+}
+async function qrFromPicture(file) {
+  const bmp = await createImageBitmap(file);
+  if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats: ["qr_code"] }).detect(bmp); if (r[0]) return r[0].rawValue; } catch (e) {} }
+  if (!window.jsQR) throw new Error("The QR reader didn't load: check the connection and try again.");
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext("2d"); g.drawImage(bmp, 0, 0, c.width, c.height);
+  const q = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+  if (!q || !q.data) throw new Error("No QR code found in this picture: try a sharper or closer one.");
+  return q.data;
+}
+let camStream = null, camTimer = null;
+function stopCam() { clearInterval(camTimer); camTimer = null; if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; $("lcamwrap").hidden = true; }
+async function startCam() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("No camera here: use a QR picture instead.", true); return; }
+  if (!window.jsQR && !("BarcodeDetector" in window)) { toast("The QR reader didn't load: check the connection and try again.", true); return; }
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); }
+  catch (e) { toast("Camera not available (" + (e.name === "NotAllowedError" ? "permission refused" : e.message || e) + "): use a QR picture instead.", true); return; }
+  const v = $("lvideo"); v.srcObject = camStream; $("lcamwrap").hidden = false; try { await v.play(); } catch (e) {}
+  const det = "BarcodeDetector" in window ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); let busy = false;
+  camTimer = setInterval(async () => {
+    if (busy || !v.videoWidth) return; busy = true;
+    try {
+      let txt = null;
+      if (det) { try { const r = await det.detect(v); if (r[0]) txt = r[0].rawValue; } catch (e) {} }
+      if (!txt && window.jsQR) {
+        const k = Math.min(1, 960 / v.videoWidth); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+        g.drawImage(v, 0, 0, c.width, c.height); const q = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (q) txt = q.data;
+      }
+      if (txt) { stopCam(); try { await loadTaskText(txt, "scanned QR"); } catch (e) { toast(e.message || String(e), true); } }
+    } finally { busy = false; }
+  }, 250);
+}
+$("lcam").addEventListener("click", startCam);
+$("lcamstop").addEventListener("click", stopCam);
+$("lqrimg").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { await loadTaskText(await qrFromPicture(f), "QR picture"); } catch (err) { toast(err.message || String(err), true); } });
+$("ltfile").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { await loadTaskText(await f.text(), f.name); if (!/^XContest /.test(taskName)) { taskName = f.name.replace(/\.(xctsk|json|txt)$/i, ""); $("tname").value = taskName; save(); } } catch (err) { toast(err.message || String(err), true); } });
+$("lopen").addEventListener("click", async () => { try { await loadTaskText($("ltext").value, "loaded task"); $("ltext").value = ""; } catch (err) { toast(err.message || String(err), true); } });
+$("ltext").addEventListener("keydown", (e) => { if (e.key === "Enter") $("lopen").click(); });
+function renderList() {
+  $("wcount2").textContent = waypoints.length ? `(${waypoints.length})` : "";
+  const q = $("wsearch").value.trim().toLowerCase();
+  const items = waypoints.map((w, i) => [w, i]).filter(([w]) => !q || (w.name + " " + w.desc).toLowerCase().includes(q)).slice(0, 300);
+  $("wlist").innerHTML = items.map(([w, i]) => {
+    const d = w.desc && w.desc !== w.name ? w.desc.replace(new RegExp("^" + w.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*-?\\s*"), "") : "";
+    return `<div class="wrow" role="listitem"><button class="wadd" data-i="${i}" title="Add ${esc(w.name)} to the task"><span class="code">${esc(w.name)}</span><span>${esc(d)}</span><span class="alt">${w.ele} m</span></button>` +
+      `<button class="wed" data-ren="${i}" title="Rename ${esc(w.name)}" aria-label="Rename ${esc(w.name)}">✎</button><button class="wed" data-wdel="${i}" title="Delete ${esc(w.name)} from the waypoints" aria-label="Delete ${esc(w.name)}">✕</button></div>`;
+  }).join("") || `<div class="note" style="padding:8px">No waypoints${q ? " match" : " yet: load a file"}.</div>`;
+}
+$("wlist").addEventListener("click", (e) => {
+  const r = e.target.closest("button[data-ren]"), x = e.target.closest("button[data-wdel]"), b = e.target.closest("button[data-i]");
+  if (r) { const w = waypoints[+r.dataset.ren]; if (!w) return; const n = prompt(`New name for "${w.name}":`, w.name); if (n != null) renameWp(w, n); return; }
+  if (x) { deleteWp(waypoints[+x.dataset.wdel]); return; }
+  if (b) addPoint(waypoints[+b.dataset.i]);
+});
+// a waypoint gone from the list; points of the task at it go too (asked first). Undo brings both back.
+function deleteWp(w) {
+  if (!w) return;
+  const same = (q) => q.name === w.name && q.lat === w.lat && q.lon === w.lon, used = task.points.filter((p) => same(p.wp)).length;
+  if (used && !confirm(`"${w.name}" is in the task${used > 1 ? ` ${used} times` : ""}. Delete it from the waypoints and the task?`)) return;
+  waypoints = waypoints.filter((q) => q !== w); $("wcount").textContent = `${waypoints.length} waypoints`;
+  if (used) task.points = task.points.filter((p) => !same(p.wp));
+  renderList(); changed(); toast(`"${w.name}" deleted. ↶ Undo brings it back.`);
+}
+$("wsearch").addEventListener("input", renderList);
+function readFile(f) {
+  if (!f) return;
+  f.text().then((txt) => {
+    try {
+      if (/\.(xctsk|json)$/i.test(f.name) || /^\s*(\{|XCTSK)/.test(txt)) {
+        // a task file here: only its points join the waypoints (the task being built stays as it is)
+        const t = T.parseTask(txt), known = new Set(waypoints.map((w) => w.name)), add = [];
+        t.points.forEach((p) => { if (!known.has(p.wp.name)) { known.add(p.wp.name); add.push({ ...p.wp }); } });
+        setWaypoints(waypoints.concat(add), f.name);
+        toast(add.length ? `${add.length} waypoints added from the task file. To fly that task, use Load a task.` : "Its points are already in your waypoints. To fly that task, use Load a task.");
+      } else {
+        const list = T.parseWaypoints(f.name, txt);
+        if (!list.length) throw new Error("No waypoints found in this file.");
+        setWaypoints(list, f.name); toast(`${list.length} waypoints from ${f.name}`);
+      }
+    } catch (err) { toast(err.message || String(err), true); }
+  });
+}
+$("wfile").addEventListener("change", (e) => readFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => readFile(e.dataTransfer.files[0]));
+$("cadd").addEventListener("click", () => {
+  const lat = parseFloat($("clat").value), lon = parseFloat($("clon").value);
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { toast("Enter latitude and longitude in decimal degrees, e.g. 17.943 and 73.832.", true); return; }
+  addPoint({ name: $("cname").value.trim() || `P${task.points.length + 1}`, lat, lon, ele: parseFloat($("calt").value) || 0, desc: "" });
+});
+
+// ---------- task editing ----------
+function defaultRadius() { return Math.max(50, parseFloat($("defr").value) || 400); }
+function addPoint(w) {
+  const n = task.points.length;
+  const type = n === 0 ? "TAKEOFF" : n === 1 && !task.points.some((p) => p.type === "SSS") ? "SSS" : "TURNPOINT";
+  const radius = type === "TAKEOFF" ? 400 : type === "SSS" ? 3000 : defaultRadius();
+  task.points.push({ wp: { ...w }, type, radius, shape: "CYLINDER" });
+  changed();
+}
+function setTask(t, name) {
+  task = t; taskName = name || taskName;
+  $("tname").value = taskName; $("ssstype").value = t.sssType; $("sssdir").value = t.sssDirection; $("goaltype").value = t.goalType;
+  $("gates").value = (t.gates || []).map(toLocal).join(", "); $("deadline").value = toLocal(t.deadline);
+  $("toopen").value = toLocal(t.takeoffOpen); $("toclose").value = toLocal(t.takeoffClose);
+  changed(); fitTask();
+}
+function readTimes() {
+  task.sssType = $("ssstype").value; task.sssDirection = $("sssdir").value; task.goalType = $("goaltype").value;
+  task.gates = $("gates").value.split(/[,\s]+/).map(toUtc).filter((x) => x != null);
+  task.deadline = toUtc($("deadline").value); task.takeoffOpen = toUtc($("toopen").value); task.takeoffClose = toUtc($("toclose").value);
+  const g = task.gates.map(T.fmtTime).map((s) => s.slice(0, 5)).join(", ");
+  $("utcnote").textContent = g ? `In UTC (as stored in the task): start ${g}${task.deadline != null ? ", deadline " + T.fmtTime(task.deadline).slice(0, 5) : ""}` : "";
+}
+["ssstype", "sssdir", "goaltype", "gates", "deadline", "toopen", "toclose"].forEach((id) => $(id).addEventListener("input", changed));
+$("tz").addEventListener("change", () => { const keep = { g: $("gates").value, d: $("deadline").value }; tzMin = +$("tz").value; $("gates").value = keep.g; $("deadline").value = keep.d; changed(); });
+$("tname").addEventListener("input", () => { taskName = $("tname").value; save(); });
+$("clear").addEventListener("click", () => { task = { ...T.emptyTask(), gates: task.gates, deadline: task.deadline, sssType: task.sssType, sssDirection: task.sssDirection }; taskName = ""; $("tname").value = ""; changed(); });
+$("example").addEventListener("click", loadExample);
+
+function renderTable() {
+  const route = task.points.length > 1 ? T.optimize(task) : [];
+  const last = task.points.length - 1;
+  $("tbody").innerHTML = task.points.map((p, i) => {
+    const goal = i === last && i > 0;
+    const role = goal ? `<span class="pill">Goal</span>` :
+      `<select data-k="type" data-i="${i}" aria-label="Role of ${esc(p.wp.name)}">${[["TAKEOFF", "Takeoff"], ["SSS", "Start (SSS)"], ["TURNPOINT", "Turnpoint"], ["ESS", "ESS"]]
+        .map(([v, l]) => `<option value="${v}"${p.type === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    const shape = goal ? `<select data-k="goaltype" data-i="${i}" aria-label="Goal shape"><option value="CYLINDER"${task.goalType !== "LINE" ? " selected" : ""}>Cylinder</option><option value="LINE"${task.goalType === "LINE" ? " selected" : ""}>Line</option></select>` :
+      (p.type === "TURNPOINT" || p.type === "ESS") && i > 0
+        ? `<select data-k="shape" data-i="${i}" aria-label="Shape of ${esc(p.wp.name)}"><option value="CYLINDER"${p.shape !== "SECTOR" ? " selected" : ""}>Cylinder</option><option value="SECTOR"${p.shape === "SECTOR" ? " selected" : ""}>Sector 90°</option></select>`
+        : `<span class="note">Cylinder</span>`;
+    const leg = i > 0 && route.length ? (T.dist(route[i - 1], route[i]) / 1000).toFixed(1) : "";
+    return `<tr${i === selTp ? ' class="sel"' : ""}><td>${i + 1}</td><td class="pname"><input type="text" class="nm" maxlength="32" value="${esc(p.wp.name)}" data-k="name" data-i="${i}" title="Rename this point (also in the waypoint list)" aria-label="Name of point ${i + 1}"><small>${esc(p.wp.desc && p.wp.desc !== p.wp.name ? p.wp.desc : "")} · ${p.wp.ele} m</small></td>
+      <td>${role}</td><td>${shape}</td>
+      <td><input type="number" min="50" step="50" value="${Math.round(p.radius)}" data-k="radius" data-i="${i}" aria-label="Radius of ${esc(p.wp.name)}"></td>
+      <td class="num">${leg}</td>
+      <td style="white-space:nowrap"><button class="small" data-act="up" data-i="${i}" aria-label="Move up"${i ? "" : " disabled"}>↑</button>
+        <button class="small" data-act="down" data-i="${i}" aria-label="Move down"${i < last ? "" : " disabled"}>↓</button>
+        <button class="small" data-act="del" data-i="${i}" aria-label="Remove">✕</button></td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="note">Tap waypoints in the list or on the chart, or tap anywhere on the map for a new point, in flying order: takeoff, start, turnpoints, goal.</td></tr>`;
+  $("dist").innerHTML = route.length ? `${(T.routeLength(route) / 1000).toFixed(1)}<small> km</small>` : "–";
+  $("ntp").textContent = task.points.length ? String(task.points.length) : "–";
+  triLater(route);
+}
+$("tbody").addEventListener("change", (e) => {
+  const el = e.target, i = +el.dataset.i, k = el.dataset.k; if (!k) return;
+  if (k === "name") { renamePoint(i, el.value); return; }
+  if (k === "goaltype") { task.goalType = el.value; $("goaltype").value = el.value; }
+  else if (k === "radius") task.points[i].radius = Math.max(1, parseFloat(el.value) || 1);
+  else if (k === "type") { task.points[i].type = el.value; if (el.value === "SSS" || el.value === "TAKEOFF") task.points[i].shape = "CYLINDER"; }
+  else task.points[i][k] = el.value;
+  changed();
+});
+// a new name for a task point: the same waypoint everywhere in the task (e.g. takeoff and start) and in the list
+function renamePoint(i, name) { const p = task.points[i]; if (p) renameWp(p.wp, name); }
+function renameWp(old, name) {
+  const nu = String(name || "").trim().slice(0, 32);
+  if (!nu || nu === old.name) { renderTable(); return; }
+  const same = (w) => w.name === old.name && w.lat === old.lat && w.lon === old.lon;
+  const clash = waypoints.some((w) => w.name === nu && !same(w)) || task.points.some((q) => q.wp.name === nu && !same(q.wp));
+  if (clash) { toast(`There's already a point called "${nu}": pick another name.`, true); renderTable(); return; }
+  task.points.forEach((q) => { if (same(q.wp)) q.wp = { ...q.wp, name: nu }; });
+  if (waypoints.some(same)) { waypoints = waypoints.map((w) => same(w) ? { ...w, name: nu } : w); renderList(); }
+  changed(); toast(`Renamed "${old.name}" to "${nu}".`);
+}
+$("tbody").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset.k === "name") e.target.blur(); });
+$("tbody").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const i = +b.dataset.i, p = task.points;
+  if (b.dataset.act === "del") p.splice(i, 1);
+  else if (b.dataset.act === "up" && i > 0) [p[i - 1], p[i]] = [p[i], p[i - 1]];
+  else if (b.dataset.act === "down" && i < p.length - 1) [p[i + 1], p[i]] = [p[i], p[i + 1]];
+  changed();
+});
+
+function changed() {
+  readTimes();
+  // the goal is a plain turnpoint/ESS-less point in the formats
+  const last = task.points[task.points.length - 1];
+  if (last && task.points.length > 1 && (last.type === "SSS" || last.type === "TAKEOFF")) last.type = "TURNPOINT";
+  if (last && task.points.length > 1) last.shape = "CYLINDER";
+  if (selTp >= task.points.length) selTp = -1;
+  renderTable(); renderStatus(); renderQr(); renderFaiSel(); draw(); save(); undoRecord();
+}
+// ---------- undo: each change to the task or the waypoints is a step (Undo button, Ctrl+Z) ----------
+// A height looked up after a change and typing in a field (changes under 0.7 s apart, same points) join the step.
+const undoStack = []; let undoLast = null, undoAt = 0, undoing = false;
+const undoSnap = () => JSON.stringify({ task, wpts: waypoints === EXAMPLE_WPTS ? null : waypoints });
+const undoKey = (s) => s.replace(/"ele":[-\d.e+]+/g, "");
+function undoRecord() {
+  const s = undoSnap(), now = Date.now();
+  if (undoing || undoLast === null) { undoLast = s; undoAt = now; undoBtn(); return; }
+  if (s === undoLast) return;
+  const prev = JSON.parse(undoLast), samePts = prev.task.points.length === task.points.length;
+  if (undoKey(s) !== undoKey(undoLast) && !(samePts && now - undoAt < 700)) { undoStack.push(undoLast); if (undoStack.length > 100) undoStack.shift(); }
+  undoLast = s; undoAt = now; undoBtn();
+}
+function undoBtn() { const b = $("undo"); if (b) b.disabled = !undoStack.length; }
+function undo() {
+  const s = undoStack.pop(); if (!s) return;
+  const d = JSON.parse(s), t = d.task;
+  undoing = true;
+  waypoints = d.wpts || EXAMPLE_WPTS; $("wcount").textContent = `${waypoints.length} waypoints`; renderList();
+  task = t;
+  $("ssstype").value = t.sssType; $("sssdir").value = t.sssDirection; $("goaltype").value = t.goalType;
+  $("gates").value = (t.gates || []).map(toLocal).join(", "); $("deadline").value = toLocal(t.deadline);
+  $("toopen").value = toLocal(t.takeoffOpen); $("toclose").value = toLocal(t.takeoffClose);
+  selTp = -1; changed(); undoing = false; undoBtn();
+  toast("Undone.");
+}
+$("undo").addEventListener("click", undo);
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+  if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;   // the field's own undo
+  e.preventDefault(); undo();
+});
+function renderStatus() {
+  const pr = T.problems(task);
+  $("status").innerHTML = pr.length ? `<ul class="problems">${pr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="ok">Ready to fly: scan the code below.</div>`;
+}
+
+// ---------- QR ----------
+if (window.qrcode) qrcode.stringToBytes = (s) => Array.from(new TextEncoder().encode(s));
+let lastQr = null;
+function renderQr() {
+  const box = $("qr");
+  if (task.points.length < 2) { box.innerHTML = `<div class="note" style="color:#5a6b7f;text-align:center">The QR code appears when the task has two or more points.</div>`; lastQr = null; return; }
+  if (!window.qrcode) { box.innerHTML = `<div class="note" style="color:#5a6b7f">The QR library didn't load. Use Copy QR text instead.</div>`; return; }
+  const text = T.toQr(task);
+  const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make();
+  lastQr = q;
+  const n = q.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c},${r}h1v1h-1z`;
+  box.innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function qrPng() {
+  return new Promise((resolve) => {
+    const q = lastQr, n = q.getModuleCount(), sc = 12, m = 4, W = (n + 2 * m) * sc, H = W + 120;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * sc, (r + m) * sc, sc, sc);
+    const route = T.optimize(task);
+    g.fillStyle = "#142235"; g.textAlign = "center";
+    g.font = "bold 34px Barlow, sans-serif"; g.fillText(taskName || "SkyNav task", W / 2, W + 38);
+    g.font = "26px Barlow, sans-serif";
+    const gates = task.gates.length ? `Start ${task.gates.map(toLocal).join(", ")}` : "";
+    g.fillText(`${(T.routeLength(route) / 1000).toFixed(1)} km · ${task.points.length} points${gates ? " · " + gates : ""}${task.deadline != null ? " · Deadline " + toLocal(task.deadline) : ""}`, W / 2, W + 76);
+    g.fillStyle = "#5a6b7f"; g.font = "20px Barlow, sans-serif"; g.fillText("Scan with SkyNav or XCTrack", W / 2, W + 106);
+    cv.toBlob(resolve, "image/png");
+  });
+}
+const fileBase = () => (taskName || "task").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "task";
+$("savepng").addEventListener("click", async () => {
+  if (!lastQr) { toast("Add at least two points first.", true); return; }
+  try { const blob = await qrPng(); await downloads.save({ filename: `${fileBase()}-QR.png`, data: blob }); toast("QR image saved."); }
+  catch (e) { if (e && e.code !== "declined") toast("Couldn't save the image here. Take a screenshot of the code instead.", true); }
+});
+$("savetask").addEventListener("click", async () => {
+  if (task.points.length < 2) { toast("Add at least two points first.", true); return; }
+  try {
+    await downloads.save({ filename: SERVER ? `${fileBase()}.xctsk` : `${fileBase()}.xctsk.json`, data: T.toXctsk(task) });
+    toast(SERVER ? "Task file saved." : "Task file saved. SkyNav opens it as it is; for XCTrack rename it to end in .xctsk.");
+  }
+  catch (e) { if (e && e.code !== "declined") toast("Couldn't save the file here. Use Copy .xctsk instead.", true); }
+});
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); }
+  catch (e) { $("paste").value = text; $("paste").closest("details").open = true; $("paste").select(); toast(`Copy blocked here: the ${what} is selected in the box below.`, true); }
+}
+$("copyqr").addEventListener("click", () => task.points.length > 1 ? copy(T.toQr(task), "QR text") : toast("Add at least two points first.", true));
+$("copyx").addEventListener("click", () => task.points.length > 1 ? copy(T.toXctsk(task), ".xctsk") : toast("Add at least two points first.", true));
+// ---------- chart ----------
+const svg = $("svg"), chartEl = $("chart");
+let view = { lat: 17.95, lon: 73.85, mpp: 120 }; // metres per pixel
+function project(p) {
+  const w = chartEl.clientWidth, h = chartEl.clientHeight, k = Math.cos(view.lat * Math.PI / 180);
+  return [w / 2 + ((p.lon - view.lon) * 111320 * k) / view.mpp, h / 2 - ((p.lat - view.lat) * 110540) / view.mpp];
+}
+function unproject(x, y) {
+  const w = chartEl.clientWidth, h = chartEl.clientHeight, k = Math.cos(view.lat * Math.PI / 180);
+  return { lat: view.lat - ((y - h / 2) * view.mpp) / 110540, lon: view.lon + ((x - w / 2) * view.mpp) / (111320 * k) };
+}
+function fitPoints(list, pad) {
+  if (!list.length) return;
+  let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+  list.forEach((p) => { a = Math.min(a, p.lat); b = Math.max(b, p.lat); c = Math.min(c, p.lon); d = Math.max(d, p.lon); });
+  view.lat = (a + b) / 2; view.lon = (c + d) / 2;
+  const k = Math.cos(view.lat * Math.PI / 180), w = Math.max(chartEl.clientWidth, 200), h = Math.max(chartEl.clientHeight, 200);
+  view.mpp = Math.max(((b - a) * 110540 + pad) / (h - 60), ((d - c) * 111320 * k + pad) / (w - 60), 5);
+  if (ml && ml.ready) ml.map.fitBounds([[c, a], [d, b]], { padding: 40, maxZoom: 13, duration: 0 });
+}
+function fitTask() {
+  if (task.points.length) fitPoints(task.points.flatMap((p) => [T.offset(p.wp, p.radius, 0), T.offset(p.wp, p.radius, 90), T.offset(p.wp, p.radius, 180), T.offset(p.wp, p.radius, 270)]), 800);
+  else fitAll(false);
+  draw();
+}
+function fitAll(redraw) { fitPoints(waypoints, 2000); if (redraw !== false) draw(); }
+function ring(c, r, from, to, step) {
+  const pts = []; for (let b = from; b <= to + 1e-9; b += step) pts.push(project(T.offset(c, r, b)));
+  return pts;
+}
+const P = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+// ---------- real map (server only) ----------
+// Map styles as on the live pages: Streets, Terrain (hill shading + contour lines), Topo, Satellite
+const OFM = "https://tiles.openfreemap.org", DEM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const raster = (tiles, attr, max) => ({ version: 8, glyphs: OFM + "/fonts/{fontstack}/{range}.pbf",
+  sources: { r: { type: "raster", tiles, tileSize: 256, maxzoom: max, attribution: attr } }, layers: [{ id: "r", type: "raster", source: "r" }] });
+const MTK = /^[A-Za-z0-9]{8,64}$/.test(window.SKYNAV_MTK || "") ? window.SKYNAV_MTK : "";
+const MSTYLES = {
+  streets: { style: OFM + "/styles/liberty" },
+  terrain: { style: OFM + "/styles/liberty", relief: true },
+  topo: { style: raster(["a", "b", "c"].map((x) => `https://${x}.tile.opentopomap.org/{z}/{x}/{y}.png`), "Map © OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors", 17) },
+  satellite: { style: MTK ? raster(["https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key=" + MTK], "© MapTiler © OpenStreetMap contributors", 20)
+    : raster(["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"], "Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020)", 14) },
+};
+let mstyle = "streets"; try { const v = localStorage.getItem("skynavTaskStyle"); if (MSTYLES[v]) mstyle = v; } catch (e) {}
+let demSrc = null;
+function addRelief(map) {
+  if (!MSTYLES[mstyle].relief || map.getSource("dem")) return;
+  if (!demSrc && window.mlcontour) { try { demSrc = new mlcontour.DemSource({ url: DEM, encoding: "terrarium", maxzoom: 13, worker: true }); demSrc.setupMaplibre(maplibregl); } catch (e) { demSrc = null; } }
+  map.addSource("dem", { type: "raster-dem", tiles: [demSrc ? demSrc.sharedDemProtocolUrl : DEM], encoding: "terrarium", tileSize: 256, maxzoom: 13, attribution: "Elevation: Mapzen/AWS Terrain Tiles" });
+  const firstSymbol = (map.getStyle().layers.find((l) => l.type === "symbol") || {}).id;
+  map.addLayer({ id: "relief", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.6, "hillshade-shadow-color": "#3a3020" } }, firstSymbol);
+  if (!demSrc) return;
+  map.addSource("contours", { type: "vector", maxzoom: 15, tiles: [demSrc.contourProtocolUrl({ multiplier: 1,
+    thresholds: { 9: [200, 1000], 10: [100, 500], 11: [50, 250], 12: [50, 250], 13: [20, 100], 14: [10, 50] }, elevationKey: "ele", levelKey: "level", contourLayer: "contours" })] });
+  map.addLayer({ id: "contour-lines", type: "line", source: "contours", "source-layer": "contours",
+    paint: { "line-color": "#7a5c3a", "line-opacity": ["match", ["get", "level"], 1, 0.55, 0.3], "line-width": ["match", ["get", "level"], 1, 1.1, 0.6] } }, firstSymbol);
+  map.addLayer({ id: "contour-labels", type: "symbol", source: "contours", "source-layer": "contours", filter: [">", ["get", "level"], 0],
+    layout: { "symbol-placement": "line", "text-field": ["concat", ["number-format", ["get", "ele"], {}], " m"], "text-size": 10, "text-font": ["Noto Sans Regular"] },
+    paint: { "text-color": "#6b4f30", "text-halo-color": "#fff", "text-halo-width": 1.2 } }, firstSymbol);
+}
+// Ground height at a point, from the same free elevation tiles (zoom 12: ~30 m cells). 0 when unreachable.
+function groundHeight(lat, lon) {
+  const z = 12, n = 2 ** z, xf = ((lon + 180) / 360) * n, la = (lat * Math.PI) / 180;
+  const yf = ((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2) * n, x = Math.floor(xf), y = Math.floor(yf);
+  return new Promise((ok) => {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      const d = g.getImageData(Math.min(255, Math.floor((xf - x) * 256)), Math.min(255, Math.floor((yf - y) * 256)), 1, 1).data;
+      ok(Math.round(d[0] * 256 + d[1] + d[2] / 256 - 32768)); } catch (e) { ok(0); } };
+    img.onerror = () => ok(0);
+    img.src = DEM.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+  });
+}
+// A new turnpoint where the map was tapped: TP01, TP02… (also added to the waypoint list for reuse). A tap within
+// 2 km of a task point selects that point instead: a slightly-off second tap used to add a new point next to it.
+const NEAR_M = 2000;
+/** A tap within 2 km of a task point: selects the nearest one and says so (true). */
+function selectNear(lat, lon) {
+  let near = -1, nd = NEAR_M;
+  task.points.forEach((p, i) => { const d = T.dist(p.wp, { lat, lon }); if (d <= nd) { nd = d; near = i; } });
+  if (near < 0) return false;
+  selectTp(near);
+  toast(`${task.points[near].wp.name} selected (${nd < 1000 ? Math.round(nd) + " m" : (nd / 1000).toFixed(1) + " km"} away). For a new point, tap more than 2 km from the task's points, or pick it in the Waypoints list; ✥ Move drags this one.`);
+  return true;
+}
+// a waypoint tapped on the map: added, unless a task point is within 2 km (then that one is selected). The start at
+// takeoff is the exception: tapping the takeoff again right after it adds it as the start.
+function tapWaypoint(w) {
+  if (!w) return;
+  const P = task.points, startAtTakeoff = P.length === 1 && T.dist(P[0].wp, w) < 50;
+  if (!startAtTakeoff && selectNear(w.lat, w.lon)) return;
+  addPoint(w);
+}
+function addMapPoint(lat, lon) {
+  if (selectNear(lat, lon)) return;
+  const used = new Set(waypoints.map((w) => w.name).concat(task.points.map((p) => p.wp.name)));
+  let k = 1; while (used.has("TP" + String(k).padStart(2, "0"))) k++;
+  const w = { name: "TP" + String(k).padStart(2, "0"), lat: +lat.toFixed(5), lon: +lon.toFixed(5), ele: 0, desc: "Added on the map" };
+  waypoints = waypoints.concat([w]); $("wcount").textContent = `${waypoints.length} waypoints`; renderList();
+  addPoint(w);
+  toast(`${w.name} added at ${w.lat.toFixed(4)}, ${w.lon.toFixed(4)}`);
+  groundHeight(w.lat, w.lon).then((h) => { if (!h) return; w.ele = h;
+    task.points.forEach((p) => { if (p.wp.name === w.name && p.wp.lat === w.lat && p.wp.lon === w.lon) p.wp.ele = h; });
+    renderList(); changed(); });
+}
+// ---------- map modes: Add (taps add points) or Move (drag task points; taps select) ----------
+let mapMode = store.get("skynav-tb-mode") === "move" ? "move" : "add", selTp = -1, justDragged = 0;
+function setMode(m) {
+  mapMode = m; store.set("skynav-tb-mode", m);
+  document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+  if (m === "add") selTp = -1;
+  renderFaiSel();
+  if (ml && ml.ready) ml.map.getCanvas().style.cursor = m === "add" ? "crosshair" : "";
+  renderTable(); draw();
+}
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.m)));
+document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.m === mapMode));
+function selectTp(i) { selTp = i; renderTable(); renderFaiSel(); draw(); const r = document.querySelectorAll("#tbody tr")[i]; if (r) r.scrollIntoView({ block: "nearest" }); }
+// a task point was dragged: keep a point added on the map in step in the waypoint list, then look up its height again
+function movedPoint(i) {
+  const p = task.points[i]; if (!p) return;
+  justDragged = Date.now(); selTp = i;
+  const w = waypoints.find((x) => x.name === p.wp.name && x.desc === "Added on the map");
+  if (w) { w.lat = p.wp.lat; w.lon = p.wp.lon; }
+  changed(); renderList();
+  const at = [p.wp.lat, p.wp.lon];
+  groundHeight(at[0], at[1]).then((h) => { if (!h || p.wp.lat !== at[0] || p.wp.lon !== at[1]) return; p.wp = { ...p.wp, ele: h }; if (w) w.ele = h; changed(); renderList(); });
+}
+function dragTo(i, lat, lon) { const p = task.points[i]; if (p) p.wp = { ...p.wp, lat: +lat.toFixed(5), lon: +lon.toFixed(5) }; }
+
+// ---------- FAI triangle areas for the three corners of a triangle ----------
+// The triangle: in Move mode, the selected point and its neighbours in the task; otherwise the three task
+// points (in flying order) with the biggest perimeter. Each corner gets the area, on its own side of the
+// other two, where it can be moved and the triangle stays FAI; rings show the total distance there.
+let faiOn = store.get("skynav-tb-fai") !== "off";
+function faiPlaces() {   // distinct places in flying order (takeoff and start at the same spot count once)
+  const P = task.points, reps = [];
+  P.forEach((p, k) => { if (!reps.length || T.dist(P[reps[reps.length - 1]].wp, p.wp) > 50) reps.push(k); });
+  return reps;
+}
+// The triangle: the three task points making the biggest FAI triangle as they stand now (recomputed on every
+// change, also while dragging, so the corners can switch). None FAI yet: the three closest to it, i.e. the best
+// perimeter × (shortest side / 28 % of the perimeter).
+function faiBest(reps) {
+  const P = task.points; let best = null, bs = 0;
+  for (let a = 0; a < reps.length; a++) for (let b = a + 1; b < reps.length; b++) for (let c = b + 1; c < reps.length; c++) {
+    const A = P[reps[a]].wp, B = P[reps[b]].wp, C = P[reps[c]].wp, x = T.dist(A, B), y = T.dist(B, C), z = T.dist(C, A), per = x + y + z;
+    if (per < 300) continue;
+    const q = Math.min(x, y, z) / per / 0.28, sc = per * Math.min(1, q) + (q >= 1 ? 1e9 : 0);   // any FAI one beats all non-FAI
+    if (sc > bs) { bs = sc; best = { idx: [reps[a], reps[b], reps[c]], per, fai: q >= 1 }; }
+  }
+  return best;
+}
+function faiTriangle() {
+  const P = task.points, reps = faiPlaces(); if (reps.length < 3) return null;
+  const t = faiBest(reps); if (!t) return null;
+  let moving = -1;
+  if (mapMode === "move" && selTp >= 0 && P[selTp]) {
+    let r = reps.length - 1; while (r > 0 && reps[r] > selTp) r--;
+    const me = T.dist(P[reps[r]].wp, P[selTp].wp) <= 50 ? reps[r] : selTp;
+    if (t.idx.includes(me)) moving = me;
+  }
+  return { idx: t.idx, moving, per: t.per, fai: t.fai };
+}
+/** [{area, rings}…]: one per corner, on the side of the opposite leg where that corner is now */
+function faiNow() {
+  if (!faiOn) return null; const tri = faiTriangle(); if (!tri) return null;
+  const W = tri.idx.map((i) => task.points[i].wp), out = [];
+  for (let k = 0; k < 3; k++) {
+    const C = W[k], A = W[(k + 1) % 3], B = W[(k + 2) % 3], fa = T.faiAreas(A, B, 4); if (!fa) continue;
+    const left = T.angleDiff(T.bearing(A, C), T.bearing(A, B)) < 0;   // C left of A→B: side 0
+    out.push(fa.sides[left ? 0 : 1]);
+  }
+  return out;
+}
+function renderFaiSel() {
+  const tri = faiTriangle(), sel = $("faisel");
+  const name = tri ? `triangle ${tri.idx.map((i) => i + 1).join("–")}, ${tri.fai ? "FAI " + (tri.per / 1000).toFixed(1) + " km" : "not FAI yet"}${tri.moving >= 0 ? ` (moving ${tri.moving + 1})` : ""}` : "need 3 places";
+  sel.innerHTML = `<option value="on">FAI areas: ${name}</option><option value="off">FAI areas: off</option>`;
+  sel.value = faiOn ? "on" : "off";
+}
+$("faisel").addEventListener("change", () => { faiOn = $("faisel").value === "on"; store.set("skynav-tb-fai", faiOn ? "on" : "off"); $("wxfai").checked = faiOn; draw(); });
+// the same switch in the Layers panel
+$("wxfai").checked = faiOn;
+$("wxfai").addEventListener("change", () => { faiOn = $("wxfai").checked; store.set("skynav-tb-fai", faiOn ? "on" : "off"); renderFaiSel(); draw(); });
+
+let ml = null;
+// a short note over the chart when the map can't draw (tap to hide)
+function chartNote(t) {
+  let n = $("chartnote");
+  if (!n) { n = document.createElement("div"); n.id = "chartnote"; n.style.cssText = "position:absolute;left:8px;right:8px;bottom:8px;z-index:3;background:var(--panel);color:var(--warn);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.15)";
+    n.onclick = (e) => { e.stopPropagation(); n.remove(); }; chartEl.appendChild(n); }
+  n.textContent = t;
+}
+function webglOk() { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } }
+function initML() {
+  // No map graphics in this browser (iPhone Lockdown Mode, some content blockers): keep the simple chart
+  if (!webglOk()) { chartNote("Map graphics (WebGL) are off in this browser, so this is the simple chart. On iPhone, Lockdown Mode or a content blocker does this."); return; }
+  const host = document.createElement("div"); host.style.cssText = "position:absolute;inset:0";
+  chartEl.insertBefore(host, chartEl.firstChild); svg.style.display = "none";
+  $("zin").hidden = true; $("zout").hidden = true; $("scale").hidden = true; chartEl.style.cursor = "";
+  let map;
+  // phones draw at up to 3× their screen size; 2× looks as sharp and needs less than half the graphics memory
+  try { map = new maplibregl.Map({ container: host, style: MSTYLES[mstyle].style, center: [view.lon, view.lat], zoom: 9, pixelRatio: Math.min(window.devicePixelRatio || 1, 2) }); }
+  catch (e) { host.remove(); chartNote("The map couldn't start here (" + (e.message || e) + "), so this is the simple chart."); return; }
+  // the phone stopped the map's graphics (short of memory): MapLibre brings them back; say so meanwhile
+  map.getCanvas().addEventListener("webglcontextlost", () => chartNote("The phone paused the map graphics (short of memory); redrawing…"));
+  map.on("webglcontextrestored", () => { const n = $("chartnote"); if (n) n.remove(); });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+  const sel = $("mstyle"); sel.hidden = false; sel.value = mstyle;
+  sel.onchange = () => { mstyle = sel.value; try { localStorage.setItem("skynavTaskStyle", mstyle); } catch (e) {}
+    map.setStyle(MSTYLES[mstyle].style, { diff: false }); };   // the task layers come back on 'style.load'
+  map.on("style.load", () => { addRelief(map); taskLayers(map); wxLayers(map); if (ml && ml.ready) drawML(); });
+  // MapTiler refusing the satellite images (key limit, or this site not among the key's allowed origins; a refusal
+  // without CORS headers has no status): Sentinel-2 instead, for good on this page
+  let mtFailed = false, mtOk = false, mtErr = 0;
+  map.on("sourcedata", (e) => { if (e.sourceId === "r" && e.tile && mstyle === "satellite") mtOk = true; });
+  map.on("error", (e) => {
+    const st = e && e.error && e.error.status;
+    // kk7 refusing its tiles (403): say so in the Layers panel instead of an empty map
+    if (e && /^kk7/.test(e.sourceId || "") && (st === 403 || st === 401)) {
+      const n = $("wxst"); if (n) n.textContent = "kk7 thermals and skyways aren't available on this website right now: thermal.kk7.ch refused them. They still work in the SkyNav app.";
+      return;
+    }
+    if (mtFailed || !MTK || mstyle !== "satellite" || e.sourceId !== "r") return;
+    mtErr++;
+    if (st === 401 || st === 403 || st === 429 || (!mtOk && mtErr >= 3)) {
+      mtFailed = true;
+      MSTYLES.satellite.style = raster(["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"], "Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020)", 14);
+      map.setStyle(MSTYLES.satellite.style, { diff: false });
+      console.warn("MapTiler satellite refused (status " + (st || "none") + "): using Sentinel-2. Check the key's allowed origins at cloud.maptiler.com.");
+    }
+  });
+  ml = { map, ready: false }; host.__map = map;   // (lets a test reach the map)
+  // No network for the map (e.g. on launch with weak signal): fall back to the plain chart
+  const giveUp = () => { if (ml && !ml.ready) { try { map.remove(); } catch (e) {} host.remove(); svg.style.display = "";
+    $("zin").hidden = false; $("zout").hidden = false; $("scale").hidden = false; $("mstyle").hidden = true; ml = null; fitTask(); } };
+  setTimeout(giveUp, 12000);
+  map.on("load", () => {
+    const cur = () => (map.getCanvas().style.cursor = mapMode === "add" ? "crosshair" : "");
+    // Add mode: a waypoint tap adds it, an empty tap adds a new point. Move mode: taps only select task points.
+    map.on("click", (e) => {
+      if (Date.now() - justDragged < 400) return;
+      if (mapMode === "move") { const h = map.queryRenderedFeatures(e.point, { layers: ["tp-handle"] })[0]; selectTp(h ? h.properties.i : -1); return; }
+      const w = map.queryRenderedFeatures(e.point, { layers: ["wpt"] })[0];
+      if (w) tapWaypoint(waypoints[w.properties.i]); else addMapPoint(e.lngLat.lat, e.lngLat.lng);
+    });
+    map.on("mouseenter", "wpt", () => { if (mapMode === "add") map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "wpt", cur);
+    map.on("mouseenter", "tp-handle", () => { if (mapMode === "move") map.getCanvas().style.cursor = "grab"; });
+    map.on("mouseleave", "tp-handle", cur);
+    cur();
+    // Move mode: press a task point and drag it
+    let drag = null, raf = 0;
+    const onMove = (e) => { if (!drag) return; drag.moved = true; dragTo(drag.i, e.lngLat.lat, e.lngLat.lng);
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawML(); renderFaiSel(); }); };
+    const onUp = () => { map.off("mousemove", onMove); map.off("touchmove", onMove); map.dragPan.enable();
+      if (drag && drag.moved) movedPoint(drag.i); drag = null; cur(); };
+    const start = (e) => { if (mapMode !== "move" || !e.features || !e.features[0]) return;
+      if (e.points && e.points.length > 1) return;
+      e.preventDefault(); map.dragPan.disable(); drag = { i: e.features[0].properties.i, moved: false }; selTp = drag.i; renderFaiSel(); drawML();
+      map.getCanvas().style.cursor = "grabbing";
+      map.on("mousemove", onMove); map.on("touchmove", onMove); map.once("mouseup", onUp); map.once("touchend", onUp); };
+    map.on("mousedown", "tp-handle", start); map.on("touchstart", "tp-handle", start);
+    ml.ready = true; drawML(); fitTask(); wxInit(map);
+  });
+}
+// ---- Weather: the wind at a chosen day, hour and height (Open-Meteo: ECMWF or best match), shaded like Windy with
+// arrows, purple lines where winds blow towards each other (as in the SkyNav app), and kk7 thermal hotspots and
+// skyways for that season and time of day. Fetched for a 12 × 12 grid over the map view; again when the view moves.
+const WX = { on: store.get("skynav-tb-wx") === "1", wind: store.get("skynav-tb-wxwind") === "1", h: store.get("skynav-tb-wxh") || "a1000",
+  model: (store.get("skynav-tb-wxm") || "ecmwf").replace("ecmwf_ifs025", "ecmwf"), kt: store.get("skynav-tb-wxkt") === "1", ks: store.get("skynav-tb-wxks") === "1",
+  op: +(store.get("skynav-tb-wxop") || 65) / 100, opk: +(store.get("skynav-tb-wxopk") || store.get("skynav-tb-wxop") || 65) / 100, show: store.get("skynav-tb-wxshow") || "wind", date: null, hour: +(store.get("skynav-tb-wxhr") || 13), grid: null, key: "", busy: false, cache: {} };
+const WX_LEVELS = [1000, 925, 850, 700, 600];
+const WX_N = 7;   // 49 places per request (Open-Meteo counts each place as a call: 12 × 12, then 9 × 9 ran into its limit)
+function wxDateDefault() { const d = new Date(Date.now() + tzMin * 60000); return d.toISOString().slice(0, 10); }
+/** Windy-like colour for a wind speed (m/s) */
+function wxColor(ms) {
+  const k = ms * 3.6, stops = [[0, [108, 122, 216]], [6, [58, 160, 216]], [12, [47, 179, 107]], [18, [159, 199, 46]], [24, [232, 197, 30]], [30, [238, 138, 28]], [36, [224, 64, 42]], [45, [163, 36, 138]]];
+  for (let i = 1; i < stops.length; i++) if (k <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = (k - a) / (b - a);
+    return "rgb(" + ca.map((v, j) => Math.round(v + (cb[j] - v) * f)).join(",") + ")"; }
+  return "rgb(163,36,138)";
+}
+/** wind (east, north m/s) at the chosen height for one location's hourly data at index i */
+function wxAt(h, i, elev) {
+  const sfc = toEN(h.wind_speed_10m && h.wind_speed_10m[i], h.wind_direction_10m && h.wind_direction_10m[i]);
+  if (WX.h === "s") return sfc;
+  const want = WX.h[0] === "a" ? elev + +WX.h.slice(1) : +WX.h.slice(1);
+  const lv = [{ z: elev + 10, w: sfc }];
+  WX_LEVELS.forEach((p) => { const z = h["geopotential_height_" + p + "hPa"], sp = h["wind_speed_" + p + "hPa"], dr = h["wind_direction_" + p + "hPa"];
+    if (z && sp && dr && z[i] != null && sp[i] != null && z[i] > elev + 10) lv.push({ z: z[i], w: toEN(sp[i], dr[i]) }); });
+  lv.sort((a, b) => a.z - b.z);
+  if (!lv[0].w && lv.length < 2) return null;
+  if (want <= lv[0].z) return lv[0].w;
+  for (let k = 1; k < lv.length; k++) if (want <= lv[k].z) { const a = lv[k - 1], b = lv[k], f = (want - a.z) / (b.z - a.z);
+    if (!a.w || !b.w) return a.w || b.w; return [a.w[0] + (b.w[0] - a.w[0]) * f, a.w[1] + (b.w[1] - a.w[1]) * f]; }
+  return lv[lv.length - 1].w;
+}
+function toEN(sp, dir) { if (sp == null || dir == null) return null; const r = dir * Math.PI / 180; return [-sp * Math.sin(r), -sp * Math.cos(r)]; }
+/** Where neighbouring winds blow towards each other (the app's Convergence.gridLines + gridFronts) */
+function wxFronts(lats, lons, E, N) {
+  const pts = [], MIN = 0.7;
+  for (let r = 0; r < lats.length; r++) for (let c = 0; c < lons.length; c++) for (const [r2, c2] of [[r, c + 1], [r + 1, c]]) {
+    if (r2 >= lats.length || c2 >= lons.length) continue;
+    const ae = E[r][c], an = N[r][c], be = E[r2][c2], bn = N[r2][c2]; if ([ae, an, be, bn].some((v) => v == null || isNaN(v))) continue;
+    const mLon = 111195 * Math.cos((lats[r] + lats[r2]) / 2 * Math.PI / 180), dx = (lons[c2] - lons[c]) * mLon, dy = (lats[r2] - lats[r]) * 111195;
+    const d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, ca = ae * ux + an * uy, cb = -(be * ux + bn * uy);
+    if (ca <= 0 || cb < 0) continue;
+    let closing = ca + cb;
+    if (cb < MIN / 2) { const r3 = r2 + (r2 - r), c3 = c2 + (c2 - c); if (r3 >= lats.length || c3 >= lons.length) continue;
+      const fe = E[r3][c3], fn = N[r3][c3]; if (fe == null || fn == null) continue; const cf = -(fe * ux + fn * uy); if (cf < MIN / 2) continue; closing = ca + cf; }
+    if (closing < 2 * MIN) continue;
+    const s = d * ca / (ca + cb); pts.push({ lat: lats[r] + uy * s / 111195, lon: lons[c] + ux * s / mLon });
+  }
+  const mLon = 111195 * Math.cos(lats[lats.length >> 1] * Math.PI / 180), step = Math.min((lats[1] - lats[0]) * 111195, (lons[1] - lons[0]) * mLon);
+  const dd = (a, b) => Math.hypot((a.lat - b.lat) * 111195, (a.lon - b.lon) * mLon), grp = pts.map((_, i) => i), edges = [];
+  const root = (x) => { while (grp[x] !== x) x = grp[x]; return x; };
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const dij = dd(pts[i], pts[j]); if (dij > 1.5 * step) continue;
+    if (pts.some((p, k) => k !== i && k !== j && dd(pts[i], p) < dij && dd(pts[j], p) < dij)) continue; edges.push([i, j]); grp[root(i)] = root(j); }
+  const size = {}; pts.forEach((_, i) => { const r = root(i); size[r] = (size[r] || 0) + 1; });
+  return edges.filter(([i]) => size[root(i)] >= 3).map(([i, j]) => [[pts[i].lon, pts[i].lat], [pts[j].lon, pts[j].lat]]);
+}
+function wxArrowImg() {
+  const w = 22, h = 40, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+  g.beginPath(); g.moveTo(w / 2, 2); g.lineTo(w - 3, 15); g.lineTo(w / 2 + 3, 12); g.lineTo(w / 2 + 3, h - 2); g.lineTo(w / 2 - 3, h - 2); g.lineTo(w / 2 - 3, 12); g.lineTo(3, 15); g.closePath();
+  g.fillStyle = "#1d1a33"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.fill();
+  return g.getImageData(0, 0, w, h);
+}
+/** kk7 tiles: straight from thermal.kk7.ch when it lets this page load them (CORS), else through the SkyNav server
+ *  (kk7 sent no CORS header for years; in Dec 2026 it started refusing the server instead). Checked once on load. */
+let kk7Direct = window.SKYNAV_HOST !== "server";
+function kk7Url(id, k) {
+  const name = id + "_" + k.season + "_" + k.time;
+  return kk7Direct ? "https://thermal.kk7.ch/tiles/" + name + "/{z}/{x}/{y}.png?src=skynav.co.in" : location.origin + "/kk7/" + name + "/{z}/{x}/{y}.png";
+}
+if (!kk7Direct) fetch("https://thermal.kk7.ch/tiles/thermals_all_all/5/22/17.png?src=skynav.co.in", { mode: "cors" })
+  .then((r) => { if (!r.ok) return;
+    kk7Direct = true;
+    const m = ml && ml.map, k = wxKk7();
+    if (m) ["thermals", "skyways"].forEach((id) => { const s = m.getSource("kk7" + id); if (s && s.setTiles) s.setTiles([kk7Url(id, k)]); });
+  }).catch(() => {});
+/** kk7 maps: all year and all day (the most flights behind them) */
+function wxKk7() { return { season: "all", time: "all" }; }
+function wxLayers(map) {
+  if (map.getSource("wxgrid")) return;
+  const before = map.getLayer("fai-fill") ? "fai-fill" : undefined, empty = { type: "FeatureCollection", features: [] };
+  const k = wxKk7();
+  ["thermals", "skyways"].forEach((id) => {
+    // kk7 numbers tile rows from the bottom (TMS), as the app reads them
+    map.addSource("kk7" + id, { type: "raster", tileSize: 256, scheme: "tms", maxzoom: id === "thermals" ? 12 : 13, attribution: "Thermals & skyways © thermal.kk7.ch",
+      tiles: [kk7Url(id, k)] });
+    map.addLayer({ id: "kk7" + id, type: "raster", source: "kk7" + id, layout: { visibility: "none" }, paint: { "raster-opacity": WX.opk } }, before);
+  });
+  map._kk7key = k.season + k.time;
+  map.addSource("wxgrid", { type: "geojson", data: empty });
+  map.addLayer({ id: "wx-fill", type: "fill", source: "wxgrid", filter: ["==", ["get", "k"], "c"], layout: { visibility: "none" },
+    paint: { "fill-color": ["get", "col"], "fill-opacity": WX.op * 0.7, "fill-antialias": false } }, before);
+  map.addLayer({ id: "wx-front", type: "line", source: "wxgrid", filter: ["==", ["get", "k"], "f"], layout: { visibility: "none", "line-cap": "round" },
+    paint: { "line-color": "#6a1b9a", "line-width": 4, "line-opacity": 0.9 } }, before);
+  if (!map.hasImage("wxarrow")) map.addImage("wxarrow", wxArrowImg(), { pixelRatio: 2 });
+  map.addLayer({ id: "wx-arrow", type: "symbol", source: "wxgrid", filter: ["==", ["get", "k"], "a"], layout: { visibility: "none", "icon-image": "wxarrow",
+    "icon-rotate": ["get", "r"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": 0.8,
+    "text-field": ["get", "t"], "text-size": 10, "text-offset": [0, 1.5], "text-font": ["Noto Sans Bold"], "text-allow-overlap": false, "text-optional": true },
+    paint: { "text-color": "#1d1a33", "text-halo-color": "#fff", "text-halo-width": 1.3 } }, before);
+  wxDraw();
+}
+function wxVis() {
+  $("wxbar").hidden = !WX.wind;   // the time bar stays as long as the wind layer is on, panel open or not
+  if (!ml || !ml.map || !ml.map.getSource("wxgrid")) return; const map = ml.map;
+  const v = (id, on) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); };
+  // the layers stay as ticked whether the Weather panel is open or folded away
+  v("wx-fill", WX.wind); v("wx-arrow", WX.wind); v("wx-front", WX.wind);
+  v("kk7thermals", WX.kt); v("kk7skyways", WX.ks);
+  ["kk7thermals", "kk7skyways"].forEach((id) => map.getLayer(id) && map.setPaintProperty(id, "raster-opacity", WX.opk));
+  if (map.getLayer("wx-fill")) map.setPaintProperty("wx-fill", "fill-opacity", WX.op * 0.7);
+  // a new season or time slot for kk7: its tiles change
+  const k = wxKk7(); if (map._kk7key !== k.season + k.time) { ["thermals", "skyways"].forEach((id) => { const s = map.getSource("kk7" + id);
+    if (s && s.setTiles) s.setTiles([kk7Url(id, k)]); }); map._kk7key = k.season + k.time; }
+  if ((WX.kt || WX.ks) && !WX.wind) $("wxst").textContent = "kk7: all year, all day";
+}
+/** Lift top (m above sea level), the SkyNav app's "LIFT TOP": the lower of cloud base (125 m per °C of spread) and the
+ *  top of the boundary layer; and the updraft w* (m/s), Deardorff's convective velocity, from the boundary layer depth and
+ *  the sun's heating (sensible heat taken as 35 % of the sunshine: an estimate, as Open-Meteo gives no heat flux) */
+function wxLift(h, i, elev) {
+  const t = h.temperature_2m && h.temperature_2m[i], d = h.dew_point_2m && h.dew_point_2m[i], bl = h.boundary_layer_height && h.boundary_layer_height[i];
+  const sw = h.shortwave_radiation && h.shortwave_radiation[i];
+  const base = t != null && d != null ? elev + 125 * Math.max(0, t - d) : null, top = bl != null ? elev + bl : null;
+  const lift = base == null ? top : top == null ? base : Math.min(base, top);
+  let ws = null;
+  if (bl != null && sw != null && t != null) { const H = 0.35 * Math.max(0, sw); ws = Math.cbrt(9.81 / (t + 273.15) * (H / 1200) * Math.max(0, Math.min(bl, lift != null ? lift - elev : bl))); }
+  return { lift, ws, agl: lift != null ? lift - elev : null };
+}
+/** colour scales for lift top (m above the ground) and updraft (m/s) */
+function wxColorTop(agl) { return wxColor(Math.max(0, Math.min(2500, agl)) / 2500 * 12.5); }
+function wxColorWs(ws) { return wxColor(Math.max(0, Math.min(4, ws)) / 4 * 12.5); }
+/** wind, lift top and updraft for the chosen hour, from the day's data (no request needed when the hour changes) */
+function wxHour() {
+  const g = WX.grid; if (!g) return null;
+  const tUtc = Date.parse((WX.date || wxDateDefault()) + "T00:00:00Z") + (WX.hour * 60 - tzMin) * 60000;
+  const want = new Date(Math.round(tUtc / 3600000) * 3600000).toISOString().slice(0, 13) + ":00";
+  const E = g.lats.map(() => g.lons.map(() => null)), N = g.lats.map(() => g.lons.map(() => null)), L = g.lats.map(() => g.lons.map(() => null)), W = g.lats.map(() => g.lons.map(() => null));
+  let got = 0;
+  g.locs.forEach((loc, k) => { const r = Math.floor(k / WX_N), c = k % WX_N, h = loc.hourly || {}, i = (h.time || []).indexOf(want); if (i < 0) return;
+    const w2 = wxAt(h, i, loc.elevation || 0); if (w2) { E[r][c] = w2[0]; N[r][c] = w2[1]; got++; }
+    const lf = wxLift(h, i, loc.elevation || 0); L[r][c] = lf.agl; W[r][c] = lf.ws; });
+  return { E, N, L, W, got };
+}
+function wxDraw() {
+  if (!ml || !ml.map || !ml.map.getSource("wxgrid")) return;
+  const g = WX.grid, hv = wxHour(), feats = [];
+  if (g && hv) {
+    const { lats, lons } = g, { E, N, L, W } = hv, S = 3, show = WX.show;
+    for (let r = 0; r < lats.length - 1; r++) for (let c = 0; c < lons.length - 1; c++) for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) {
+      const fy = (a + 0.5) / S, fx = (b + 0.5) / S, bl = (M) => [M[r][c], M[r][c + 1], M[r + 1][c], M[r + 1][c + 1]].some((v) => v == null) ? NaN :
+        M[r][c] * (1 - fx) * (1 - fy) + M[r][c + 1] * fx * (1 - fy) + M[r + 1][c] * (1 - fx) * fy + M[r + 1][c + 1] * fx * fy;
+      const val = show === "top" ? bl(L) : show === "ws" ? bl(W) : Math.hypot(bl(E), bl(N)); if (isNaN(val)) continue;
+      const y0 = lats[r] + (lats[r + 1] - lats[r]) * a / S, y1 = lats[r] + (lats[r + 1] - lats[r]) * (a + 1) / S, x0 = lons[c] + (lons[c + 1] - lons[c]) * b / S, x1 = lons[c] + (lons[c + 1] - lons[c]) * (b + 1) / S;
+      feats.push({ type: "Feature", properties: { k: "c", col: show === "top" ? wxColorTop(val) : show === "ws" ? wxColorWs(val) : wxColor(val) },
+        geometry: { type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] } });
+    }
+    // arrows about every 70 px on screen: between the forecast points the wind is blended from the four around
+    // (no extra download; the forecast itself stays as fine as its model, 9–25 km)
+    const p0 = ml.map.project([lons[0], lats[0]]), p1 = ml.map.project([lons[1], lats[0]]);
+    const D = Math.max(1, Math.min(6, Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y) / 70)));
+    const val = (M, r, c, fy, fx) => { const r2 = Math.min(r + 1, lats.length - 1), c2 = Math.min(c + 1, lons.length - 1), q = [M[r][c], M[r][c2], M[r2][c], M[r2][c2]];
+      if (q.some((v) => v == null)) return fx < 0.5 && fy < 0.5 ? M[r][c] : null;
+      return q[0] * (1 - fx) * (1 - fy) + q[1] * fx * (1 - fy) + q[2] * (1 - fx) * fy + q[3] * fx * fy; };
+    for (let r = 0; r < lats.length; r++) for (let c = 0; c < lons.length; c++) for (let a = 0; a < D; a++) for (let b = 0; b < D; b++) {
+      if ((r === lats.length - 1 && a) || (c === lons.length - 1 && b)) continue;
+      const fy = a / D, fx = b / D, e = val(E, r, c, fy, fx), n = val(N, r, c, fy, fx); if (e == null || n == null) continue;
+      const lv = val(L, r, c, fy, fx), wv = val(W, r, c, fy, fx);
+      // the number by each arrow: km/h of wind, or the lift top (m above the ground), or the updraft (m/s)
+      const t = show === "top" ? (lv != null ? Math.round(lv / 50) * 50 + "" : "") : show === "ws" ? (wv != null ? wv.toFixed(1) : "") : Math.round(Math.hypot(e, n) * 3.6) + "";
+      const y = lats[r] + (r < lats.length - 1 ? (lats[r + 1] - lats[r]) * fy : 0), x = lons[c] + (c < lons.length - 1 ? (lons[c + 1] - lons[c]) * fx : 0);
+      feats.push({ type: "Feature", properties: { k: "a", r: Math.atan2(e, n) * 180 / Math.PI, t }, geometry: { type: "Point", coordinates: [x, y] } }); }
+    wxFronts(lats, lons, E, N).forEach((l) => feats.push({ type: "Feature", properties: { k: "f" }, geometry: { type: "LineString", coordinates: l } }));
+  }
+  ml.map.getSource("wxgrid").setData({ type: "FeatureCollection", features: feats });
+  wxVis(); wxLegend();
+  if (g && hv) wxStatus(hv);
+}
+function wxLegend() {
+  const t = { wind: ["0", "10", "20", "30", "40+ km/h"], top: ["0", "600", "1200", "1800", "2400+ m above ground"], ws: ["0", "1", "2", "3", "4+ m/s"] }[WX.show] || [];
+  $("wxlgt").innerHTML = t.map((x) => "<span>" + x + "</span>").join("");
+}
+/** Fetch a whole day for the map view, 05:00–20:00 in the task's time zone (one request: the hour slider then needs none).
+ *  Cached by area, day, height, model and what's shown. */
+async function wxFetch() {
+  if (!WX.wind || !ml || !ml.map) { wxVis(); return; }
+  const map = ml.map, b = map.getBounds();
+  const s = b.getSouth(), n = b.getNorth(), w = b.getWest(), e = b.getEast();
+  const date = WX.date || wxDateDefault(), lift = WX.show !== "wind";
+  const when = date + "|" + WX.h + "|" + WX.model + "|" + (lift ? "L" : "");
+  // the grid covers the view and half a view more on each side: panning and small zooms reuse it (fewer requests)
+  const g0 = WX.grid, same = g0 && (g0.when === when || (!lift && g0.when === when + "L"));
+  if (same && s >= g0.lats[0] && n <= g0.lats[g0.lats.length - 1] && w >= g0.lons[0] && e <= g0.lons[g0.lons.length - 1] &&
+      (n - s) * 4 >= g0.lats[g0.lats.length - 1] - g0.lats[0]) { wxDraw(); return; }
+  // the grid's spacing on a fixed ladder (0.02°, 0.04°, 0.08° …) and its corners on that spacing: pilots looking at the
+  // same area get the very same request, which the SkyNav server then answers from its cache
+  const q = (v, st) => Math.round(v / st) * st, st = 0.02 * Math.pow(2, Math.max(0, Math.ceil(Math.log2((n - s) / 4 / 0.02))));
+  const lat0 = q(s - (n - s) / 2, st), lat1 = Math.max(lat0 + st, q(n + (n - s) / 2, st)), lon0 = q(w - (e - w) / 2, st), lon1 = Math.max(lon0 + st, q(e + (e - w) / 2, st));
+  const t0 = Date.parse(date + "T00:00:00Z") + (5 * 60 - tzMin) * 60000, t1 = t0 + 15 * 3600000;
+  const hr = (t) => new Date(Math.floor(t / 3600000) * 3600000).toISOString().slice(0, 13) + ":00";
+  const key = [lat0, lat1, lon0, lon1].map((v) => v.toFixed(3)).join(",") + "|" + when;
+  if (key === WX.key && WX.grid) { wxDraw(); return; }
+  if (WX.cache[key]) { WX.key = key; WX.grid = WX.cache[key]; wxDraw(); return; }
+  const lats = [], lons = []; for (let i = 0; i < WX_N; i++) { lats.push(lat0 + (lat1 - lat0) * i / (WX_N - 1)); lons.push(lon0 + (lon1 - lon0) * i / (WX_N - 1)); }
+  const la = [], lo = []; lats.forEach((y) => lons.forEach((x) => { la.push(y.toFixed(3)); lo.push(x.toFixed(3)); }));
+  // only the pressure levels around the chosen height, and lift data only when it's shown (Open-Meteo counts every
+  // place as a call, and more than 10 variables as extra calls)
+  const lvls = WX.h === "s" ? [] : WX.h === "a500" ? [925, 850] : WX.h[0] === "a" ? [925, 850, 700] : +WX.h.slice(1) <= 1500 ? [925, 850] : [850, 700];
+  const vars = ["wind_speed_10m", "wind_direction_10m"].concat(lvls.flatMap((p) => ["wind_speed_" + p + "hPa", "wind_direction_" + p + "hPa", "geopotential_height_" + p + "hPa"]))
+    .concat(lift ? ["temperature_2m", "dew_point_2m", "boundary_layer_height", "shortwave_radiation"] : []);
+  const old = Date.now() - t0 > 80 * 864e5;   // older than ~80 days: the historical forecast archive
+  const url = (model, vs) => (old ? "https://historical-forecast-api.open-meteo.com/v1/forecast" : "https://api.open-meteo.com/v1/forecast") +
+    "?latitude=" + la.join(",") + "&longitude=" + lo.join(",") + "&hourly=" + vs.join(",") + "&wind_speed_unit=ms&timezone=GMT&start_hour=" + hr(t0) + "&end_hour=" + hr(t1) +
+    (model && model !== "best_match" ? "&models=" + model : "");
+  WX.key = key; $("wxst").textContent = "Loading the forecast for " + date + "…";
+  let why = "";
+  const get = (model, vs) => omTry(url(model, vs)).then((r) => { if (r.status === 429) { why = "busy"; throw new Error("429"); } return r.json(); })
+    .then((j) => { if (j.error) { why = /limit/i.test(j.reason || "") ? "busy" : j.reason || ""; throw new Error(j.reason || "error"); } return Array.isArray(j) ? j : [j]; });
+  // Which model has what, through Open-Meteo: ECMWF 25 km has the winds aloft (pressure levels) but no boundary layer;
+  // ECMWF 9 km has the boundary layer, sunshine and 10 m wind but nothing aloft. So with ECMWF: winds from the one
+  // that has them, lift from the 9 km one (a second, smaller request, only when lift is shown). Best match has all.
+  const windVars = vars.filter((v) => !["temperature_2m", "dew_point_2m", "boundary_layer_height", "shortwave_radiation"].includes(v));
+  const liftVars = ["temperature_2m", "dew_point_2m", "boundary_layer_height", "shortwave_radiation"];
+  let list = null, used = "", note = "";
+  try {
+    if (WX.model === "best_match") { list = await get("best_match", vars); used = "best_match"; }
+    else {
+      const wm = WX.h === "s" ? "ecmwf_ifs" : "ecmwf_ifs025";
+      list = await get(wm, windVars); used = wm;
+      if (lift) { const l2 = await get("ecmwf_ifs", liftVars);
+        list.forEach((loc, k) => { const h2 = (l2[k] || {}).hourly || {}; liftVars.forEach((v) => { if (h2[v]) loc.hourly[v] = h2[v]; }); }); used += "+ecmwf_ifs"; }
+    }
+  } catch (e1) { list = null; note = why || e1.message || "no answer"; }
+  if (WX.key !== key) return;   // a newer request has started
+  // no data at all for the day (ECMWF further ahead than it reaches): Best match, once
+  if (list && WX.model !== "best_match") { const save = WX.grid; WX.grid = { lats, lons, locs: list }; const hv = wxHour(); WX.grid = save;
+    if (!hv || hv.got === 0) { try { list = await get("best_match", vars); used = "best_match"; note = "ECMWF has no data for that day"; } catch (e2) { list = null; note = why || "no answer"; } } }
+  if (WX.key !== key) return;
+  WX.note = note;
+  if (!list) { WX.key = ""; WX.failAt = Date.now();
+    fcDot(why === "busy" ? "Forecast not available right now: Open-Meteo's request limit for this connection is reached. Trying again every minute." :
+      "Forecast not available for that day" + (note ? " (" + note + ")" : "") + ".");
+    // busy (Open-Meteo's free limit for this connection): asked again by itself a minute later, while the layer is on
+    if (why === "busy") setTimeout(() => { if (WX.wind && !WX.grid && WX.key === "") { WX.failAt = 0; wxFetch(); } }, 61000);
+    $("wxst").textContent = why === "busy" ? "The free forecast service (Open-Meteo) is busy: too many requests from this connection for now. Trying again in a minute…" :
+      "No forecast for that day" + (note ? " (" + note + ")" : " (forecasts reach about 10 days ahead)") + ". Change the hour or day to try again.";
+    if (!same) { WX.grid = null; wxDraw(); } return; }
+  WX.grid = WX.cache[key] = { lats, lons, locs: list, used, when }; wxDraw();
+  fcDot("");
+}
+// A small red dot on the Layers button while the forecast can't be had: hover it (tap on a phone) for why
+// Open-Meteo through the SkyNav server first (its cache answers repeated requests from everyone), else straight from
+// this browser (its own free limit): never worse than asking directly
+function omTry(u) {
+  const m = /^https:\/\/(api|historical-forecast-api)\.open-meteo\.com\/v1\/forecast(\?.*)$/.exec(u);
+  if (!m || window.SKYNAV_HOST !== "server") return fetch(u);
+  return fetch("/om/" + (m[1] === "api" ? "forecast" : "historical") + m[2]).then((r) => r.ok ? r : fetch(u), () => fetch(u));
+}
+function fcDot(msg) {
+  const b = $("wxb"); if (!b) return; let d = $("fcdot");
+  if (!d) { d = document.createElement("span"); d.id = "fcdot";
+    d.style.cssText = "display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0352b;box-shadow:0 0 0 2px #fff,0 0 4px #e0352b;margin-left:6px;vertical-align:middle;cursor:help";
+    d.addEventListener("click", (e) => { e.stopPropagation(); alert(d.title); }); b.appendChild(d); }
+  d.title = msg ? msg + "\n\nThis is not a fault in SkyNav: Open-Meteo, the free forecast service, limits how often one internet connection may ask." : "";
+  d.style.display = msg ? "inline-block" : "none";
+}
+function wxStatus(hv) {
+  const g = WX.grid; if (!g) return;
+  const hl = $("wxh").selectedOptions[0] ? $("wxh").selectedOptions[0].textContent : "";
+  const m = { ecmwf_ifs: "ECMWF 9 km", ecmwf_ifs025: "ECMWF 25 km", "ecmwf_ifs025+ecmwf_ifs": "ECMWF (wind 25 km, lift 9 km)", "ecmwf_ifs+ecmwf_ifs": "ECMWF 9 km", best_match: "Best match" }[g.used] || g.used;
+  $("wxst").textContent = m + " · " + (WX.date || wxDateDefault()) + " " + String(WX.hour).padStart(2, "0") + ":00 · arrows: wind " + hl +
+    (hv && hv.got === 0 ? " · no data at this hour" : "") + (WX.show === "ws" ? " · updraft is an estimate" : "") + " · purple lines: winds meeting" +
+    (WX.note ? " (" + WX.note + ")" : "");
+}
+/** "Wed 26 Nov" (or "Today", "Tomorrow") and "13:00" on the time bar */
+function wxBarText() {
+  const d = WX.date || wxDateDefault(), t = wxDateDefault(), dd = Math.round((Date.parse(d) - Date.parse(t)) / 864e5);
+  const dt = new Date(d + "T00:00:00Z");
+  $("wxdl").textContent = dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  $("wxhl").textContent = String(WX.hour).padStart(2, "0") + ":00";
+}
+let wxTimer = 0;
+// map moves load the forecast for the new area, but not for a minute after a failure (each try costs a full set of
+// calls against the free limit); changing the day, hour or settings tries again straight away
+function wxSoon() { if (WX.failAt && Date.now() - WX.failAt < 60000) return; clearTimeout(wxTimer); wxTimer = setTimeout(wxFetch, 450); }
+function wxInit(map) {
+  $("wxb").hidden = false;
+  $("wxhr").value = String(WX.hour); $("wxd").value = WX.date || wxDateDefault(); wxBarText();
+  $("wxwind").checked = WX.wind; $("wxh").value = WX.h; $("wxshow").value = WX.show; $("wxm").value = WX.model; $("wxkt").checked = WX.kt; $("wxks").checked = WX.ks; $("wxop").value = Math.round(WX.op * 100);
+  $("wxp").hidden = !WX.on; $("wxb").classList.toggle("on", WX.on);
+  // the button only opens and folds the panel; what's shown follows the ticks inside it
+  $("wxb").onclick = () => { WX.on = !WX.on; store.set("skynav-tb-wx", WX.on ? "1" : "0"); $("wxp").hidden = !WX.on; $("wxb").classList.toggle("on", WX.on); };
+  const ch = (id, fn) => $(id).addEventListener("change", () => { fn(); WX.failAt = 0; wxFetch(); });
+  ch("wxwind", () => { WX.wind = $("wxwind").checked; store.set("skynav-tb-wxwind", WX.wind ? "1" : "0"); });
+  ch("wxh", () => { WX.h = $("wxh").value; store.set("skynav-tb-wxh", WX.h); });
+  ch("wxm", () => { WX.model = $("wxm").value; store.set("skynav-tb-wxm", WX.model); });
+  ch("wxshow", () => { WX.show = $("wxshow").value; store.set("skynav-tb-wxshow", WX.show); });
+  ch("wxd", () => { WX.date = $("wxd").value || null; wxBarText(); });
+  // hour slider: the label follows while dragging, the wind loads when let go
+  // hour slider: the whole day is already loaded, so the map follows while dragging
+  $("wxhr").addEventListener("input", () => { WX.hour = +$("wxhr").value; wxBarText(); wxDraw(); });
+  $("wxhr").addEventListener("change", () => { store.set("skynav-tb-wxhr", String(WX.hour)); if (!WX.grid) { WX.failAt = 0; wxFetch(); } });
+  const day = (n) => { const d = new Date(Date.parse((WX.date || wxDateDefault()) + "T00:00:00Z") + n * 864e5); WX.date = d.toISOString().slice(0, 10); $("wxd").value = WX.date; wxBarText(); WX.failAt = 0; wxFetch(); };
+  $("wxprev").onclick = () => day(-1); $("wxnext").onclick = () => day(1);
+  // the time bar can be dragged anywhere on the map by its ⠿ grip (remembered, as a share of the map's size)
+  const bar = $("wxbar"), place = (fx, fy) => { const W = chartEl.clientWidth, H = chartEl.clientHeight;
+    const x = Math.max(0, Math.min(W - bar.offsetWidth, fx * W)), y = Math.max(0, Math.min(H - bar.offsetHeight, fy * H));
+    bar.classList.add("moved"); bar.style.left = x + "px"; bar.style.top = y + "px"; bar.style.bottom = "auto"; };
+  try { const p = JSON.parse(store.get("skynav-tb-wxbar") || "null"); if (p) requestAnimationFrame(() => place(p.x, p.y)); } catch (e) {}
+  $("wxgrip").addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation(); const g = $("wxgrip"); g.setPointerCapture(e.pointerId); g.style.cursor = "grabbing";
+    const r0 = bar.getBoundingClientRect(), c0 = chartEl.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+    const mv = (ev) => place((ev.clientX - dx - c0.left) / chartEl.clientWidth, (ev.clientY - dy - c0.top) / chartEl.clientHeight);
+    const up = () => { g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.style.cursor = "";
+      store.set("skynav-tb-wxbar", JSON.stringify({ x: parseFloat(bar.style.left) / chartEl.clientWidth, y: parseFloat(bar.style.top) / chartEl.clientHeight })); };
+    g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up);
+  });
+  $("wxd").addEventListener("click", () => { try { $("wxd").showPicker(); } catch (e) {} });   // any part of the day opens the calendar
+  ch("wxkt", () => { WX.kt = $("wxkt").checked; store.set("skynav-tb-wxkt", WX.kt ? "1" : "0"); });
+  ch("wxks", () => { WX.ks = $("wxks").checked; store.set("skynav-tb-wxks", WX.ks ? "1" : "0"); });
+  $("wxop").addEventListener("input", () => { WX.op = +$("wxop").value / 100; store.set("skynav-tb-wxop", String(WX.op * 100)); wxVis(); });
+  $("wxopk").value = Math.round(WX.opk * 100);
+  $("wxopk").addEventListener("input", () => { WX.opk = +$("wxopk").value / 100; store.set("skynav-tb-wxopk", String(WX.opk * 100)); wxVis(); });
+  ["wxp", "wxb", "wxbar"].forEach((id) => ["mousedown", "touchstart", "click", "dblclick", "wheel"].forEach((ev) => $(id).addEventListener(ev, (e) => e.stopPropagation(), { passive: true })));
+  map.on("moveend", () => { if (WX.wind && WX.grid) wxDraw(); wxSoon(); });   // arrows re-spaced for the new zoom at once
+  wxFetch();
+}
+// task drawing layers: added again after every map style change (setStyle drops them)
+function taskLayers(map) {
+  {
+    if (map.getSource("shapes")) return;
+    const empty = { type: "FeatureCollection", features: [] };
+    ["fai", "shapes", "route", "wpts", "wptl", "nums"].forEach((id) => map.addSource(id, { type: "geojson", data: empty }));
+    const FAI = "#1f8a4c";
+    map.addLayer({ id: "fai-fill", type: "fill", source: "fai", filter: ["==", ["get", "k"], "area"], paint: { "fill-color": FAI, "fill-opacity": 0.13 } });
+    map.addLayer({ id: "fai-edge", type: "line", source: "fai", filter: ["==", ["get", "k"], "area"], paint: { "line-color": FAI, "line-width": 1.6 } });
+    map.addLayer({ id: "fai-ring", type: "line", source: "fai", filter: ["==", ["get", "k"], "ring"], paint: { "line-color": FAI, "line-width": 1.1, "line-dasharray": [4, 3] } });
+    map.addLayer({ id: "fai-label", type: "symbol", source: "fai", filter: ["==", ["get", "k"], "label"], layout: { "text-field": ["get", "t"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-allow-overlap": false },
+      paint: { "text-color": FAI, "text-halo-color": "#fff", "text-halo-width": 1.6 } });
+    const TASK = getComputedStyle(document.documentElement).getPropertyValue("--task").trim() || "#7b2fb5";
+    map.addLayer({ id: "shape-fill", type: "fill", source: "shapes", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": TASK, "fill-opacity": ["case", ["==", ["get", "k"], "sss"], 0.05, 0.12] } });
+    map.addLayer({ id: "shape-line", type: "line", source: "shapes", filter: ["!=", ["get", "k"], "sss"], paint: { "line-color": TASK, "line-width": ["case", ["==", ["get", "k"], "line"], 4, 2] } });
+    map.addLayer({ id: "shape-sss", type: "line", source: "shapes", filter: ["==", ["get", "k"], "sss"], paint: { "line-color": TASK, "line-width": 1.8, "line-dasharray": [3, 2] } });
+    map.addLayer({ id: "route", type: "line", source: "route", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": TASK, "line-width": 3 } });
+    map.addLayer({ id: "route-pt", type: "circle", source: "route", filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "k"], "leg"]], paint: { "circle-radius": 4, "circle-color": TASK } });
+    map.addLayer({ id: "fai-tri", type: "line", source: "fai", filter: ["==", ["get", "k"], "tri"],
+      layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f5a04a", "line-width": 3, "line-dasharray": [0.1, 2] } });
+    map.addLayer({ id: "wpt", type: "circle", source: "wpts", paint: { "circle-radius": ["case", ["get", "on"], 6, 5], "circle-color": ["case", ["get", "on"], TASK, "#3d566e"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    map.addLayer({ id: "wpt-label", type: "symbol", source: "wptl", minzoom: 9, layout: { "text-field": ["get", "name"], "text-size": 12, "text-offset": [0.7, 0], "text-anchor": "left", "text-font": ["Noto Sans Regular"] }, paint: { "text-color": "#142235", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+    map.addLayer({ id: "tp-handle", type: "circle", source: "nums", filter: ["==", ["get", "mv"], 1],
+      paint: { "circle-radius": ["case", ["get", "sel"], 10, 8], "circle-color": "#fff", "circle-stroke-color": TASK, "circle-stroke-width": ["case", ["get", "sel"], 4, 2.5] } });
+    // leg distances along the optimised route, at the middle of each leg
+    map.addLayer({ id: "leg-label", type: "symbol", source: "route", filter: ["==", ["get", "k"], "leg"],
+      layout: { "text-field": ["get", "t"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-allow-overlap": false, "text-padding": 2 },
+      paint: { "text-color": TASK, "text-halo-color": "#fff", "text-halo-width": 2.2 } });
+    map.addLayer({ id: "nums", type: "symbol", source: "nums", layout: { "text-field": ["get", "n"], "text-size": 14, "text-offset": [-0.9, -0.9], "text-font": ["Noto Sans Bold"], "text-allow-overlap": true }, paint: { "text-color": TASK, "text-halo-color": "#fff", "text-halo-width": 2 } });
+  }
+}
+// "12.3 km" at the middle of each leg of the optimised route (legs under 50 m, e.g. takeoff inside the start, left out)
+function legLabels(r) {
+  const out = [];
+  for (let i = 1; i < r.length; i++) { const d = T.dist(r[i - 1], r[i]); if (d < 50) continue;
+    out.push({ lat: (r[i - 1].lat + r[i].lat) / 2, lon: (r[i - 1].lon + r[i].lon) / 2, t: (d / 1000).toFixed(1) + " km" }); }
+  return out;
+}
+function drawML() {
+  if (!ml || !ml.ready) return;
+  const LL = (p) => [p.lon, p.lat], feats = [], last = task.points.length - 1;
+  task.points.forEach((p, i) => {
+    if (i === last && i > 0 && task.goalType === "LINE") { feats.push({ type: "Feature", properties: { k: "line" }, geometry: { type: "LineString", coordinates: T.goalLineEnds(task).map(LL) } }); return; }
+    const axis = p.shape === "SECTOR" && i < last ? T.sectorAxis(task, i) : null;
+    const ring = [];
+    if (axis != null) { ring.push(LL(p.wp)); for (let b = axis - 45; b <= axis + 45 + 1e-9; b += 3) ring.push(LL(T.offset(p.wp, p.radius, b))); ring.push(LL(p.wp)); }
+    else { for (let b = 0; b <= 360; b += 4) ring.push(LL(T.offset(p.wp, p.radius, b))); }
+    feats.push({ type: "Feature", properties: { k: p.type === "SSS" ? "sss" : "tp" }, geometry: { type: "Polygon", coordinates: [ring] } });
+  });
+  ml.map.getSource("shapes").setData({ type: "FeatureCollection", features: feats });
+  const r = task.points.length > 1 ? T.optimize(task) : [];
+  ml.map.getSource("route").setData({ type: "FeatureCollection", features: r.length ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: r.map(LL) } }]
+    .concat(r.map((q) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: LL(q) } })))
+    .concat(legLabels(r).map((g) => ({ type: "Feature", properties: { k: "leg", t: g.t }, geometry: { type: "Point", coordinates: [g.lon, g.lat] } }))) : [] });
+  const inTask = new Set(task.points.map((p) => p.wp.name));
+  // markers and labels in separate sources: labels need map fonts, markers must show even without them
+  const wf = { type: "FeatureCollection", features: waypoints.map((w, i) => ({ type: "Feature", properties: { i, name: w.name, on: inTask.has(w.name) }, geometry: { type: "Point", coordinates: LL(w) } })) };
+  ml.map.getSource("wpts").setData(wf); ml.map.getSource("wptl").setData(wf);
+  ml.map.getSource("nums").setData({ type: "FeatureCollection", features: task.points.map((p, i) => ({ type: "Feature",
+    properties: { n: String(i + 1), i, mv: mapMode === "move" ? 1 : 0, sel: i === selTp }, geometry: { type: "Point", coordinates: LL(p.wp) } })) });
+  const fa = faiNow(), ff = [];
+  const tri = faiOn ? faiTriangle() : null;
+  if (tri) ff.push({ type: "Feature", properties: { k: "tri" }, geometry: { type: "LineString", coordinates: tri.idx.concat([tri.idx[0]]).map((i) => LL(task.points[i].wp)) } });
+  if (fa) fa.forEach((sd) => {
+    ff.push({ type: "Feature", properties: { k: "area" }, geometry: { type: "Polygon", coordinates: [sd.area.map(LL)] } });
+    sd.rings.forEach((r) => { ff.push({ type: "Feature", properties: { k: "ring" }, geometry: { type: "LineString", coordinates: r.pts.map(LL) } });
+      ff.push({ type: "Feature", properties: { k: "label", t: r.km + " km" }, geometry: { type: "Point", coordinates: LL(r.pts[Math.floor(r.pts.length / 2)]) } }); });
+  });
+  ml.map.getSource("fai").setData({ type: "FeatureCollection", features: ff });
+}
+
+function draw() {
+  if (ml) { drawML(); return; }
+  const w = chartEl.clientWidth, h = chartEl.clientHeight;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  const TASK = col("--task"), WPT = col("--wpt"), INK = col("--ink"), MUTED = col("--muted"), LINE = col("--line");
+  let s = "";
+  // 10 km grid ticks for scale
+  const gridM = view.mpp < 25 ? 1000 : view.mpp < 120 ? 5000 : view.mpp < 400 ? 10000 : 50000;
+  const tl = unproject(0, 0), br = unproject(w, h);
+  const dLat = gridM / 110540, dLon = gridM / (111320 * Math.cos(view.lat * Math.PI / 180));
+  for (let la = Math.ceil(br.lat / dLat) * dLat; la < tl.lat; la += dLat) { const y = project({ lat: la, lon: view.lon })[1]; s += `<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${LINE}" stroke-width="1"/>`; }
+  for (let lo = Math.ceil(tl.lon / dLon) * dLon; lo < br.lon; lo += dLon) { const x = project({ lat: view.lat, lon: lo })[0]; s += `<line y1="0" y2="${h}" x1="${x}" x2="${x}" stroke="${LINE}" stroke-width="1"/>`; }
+  // FAI triangle areas, one per corner
+  const fa = faiNow();
+  if (fa) fa.forEach((sd) => {
+    s += `<path d="${P(sd.area.map(project))}Z" fill="#1f8a4c" fill-opacity="0.13" stroke="#1f8a4c" stroke-width="1.5"/>`;
+    sd.rings.forEach((r) => { const pts = r.pts.map(project), m = pts[Math.floor(pts.length / 2)];
+      s += `<path d="${P(pts)}" fill="none" stroke="#1f8a4c" stroke-width="1" stroke-dasharray="5 4"/>` +
+        `<text x="${m[0]}" y="${m[1]}" text-anchor="middle" font-size="11" font-weight="700" font-family="Barlow, sans-serif" fill="#1f8a4c" paint-order="stroke" stroke="${col("--chart")}" stroke-width="3">${r.km} km</text>`; });
+  });
+  // task shapes
+  const last = task.points.length - 1;
+  task.points.forEach((p, i) => {
+    const goalLine = i === last && i > 0 && task.goalType === "LINE";
+    const axis = p.shape === "SECTOR" && i < last ? T.sectorAxis(task, i) : null;
+    let path;
+    if (goalLine) { const [a, b] = T.goalLineEnds(task); path = P([project(a), project(b)]); s += `<path d="${path}" stroke="${TASK}" stroke-width="4" fill="none" stroke-linecap="round"/>`; return; }
+    if (axis != null) path = P([project(p.wp)].concat(ring(p.wp, p.radius, axis - 45, axis + 45, 3), [project(p.wp)])) + "Z";
+    else path = P(ring(p.wp, p.radius, 0, 360, 4)) + "Z";
+    const sss = p.type === "SSS";
+    s += `<path d="${path}" fill="${TASK}" fill-opacity="${sss ? 0.05 : 0.10}" stroke="${TASK}" stroke-width="${sss ? 1.6 : 2}"${sss ? ' stroke-dasharray="6 4"' : ""}/>`;
+  });
+  // optimised route
+  if (task.points.length > 1) {
+    const ro = T.optimize(task), r = ro.map(project);
+    s += `<path d="${P(r)}" fill="none" stroke="${TASK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    r.forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="${TASK}"/>`; });
+    legLabels(ro).forEach((g) => { const [x, y] = project(g);
+      s += `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="12" font-weight="700" font-family="Barlow, sans-serif" fill="${TASK}" paint-order="stroke" stroke="${col("--chart")}" stroke-width="3.5">${g.t}</text>`; });
+  }
+  // the FAI triangle in use: light orange dots
+  const ftri = faiOn ? faiTriangle() : null;
+  if (ftri) s += `<path d="${P(ftri.idx.concat([ftri.idx[0]]).map((i) => project(task.points[i].wp)))}" fill="none" stroke="#f5a04a" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7"/>`;
+  // waypoints
+  const inTask = new Set(task.points.map((p) => p.wp.name));
+  const showLabels = view.mpp < 160;
+  waypoints.forEach((wpt, i) => {
+    const [x, y] = project(wpt); if (x < -40 || y < -40 || x > w + 40 || y > h + 40) return;
+    const on = inTask.has(wpt.name);
+    s += `<g class="wp" data-i="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/>` +
+      `<path d="M${x},${y - 6}L${x + 5.5},${y + 4}L${x - 5.5},${y + 4}Z" fill="${on ? TASK : WPT}"/>` +
+      (showLabels || on ? `<text x="${x + 8}" y="${y + 4}" font-size="12" font-family="Barlow, sans-serif" font-weight="${on ? 700 : 500}" fill="${on ? TASK : INK}" paint-order="stroke" stroke="${col("--chart")}" stroke-width="3">${esc(wpt.name)}</text>` : "") + `</g>`;
+  });
+  // task numbers
+  task.points.forEach((p, i) => { const [x, y] = project(p.wp);
+    s += `<text x="${x - 8}" y="${y - 9}" text-anchor="end" font-size="13" font-weight="700" font-family="Barlow Condensed, sans-serif" fill="${TASK}" paint-order="stroke" stroke="${col("--chart")}" stroke-width="3">${i + 1}</text>`; });
+  // Move mode: a handle on every task point (drag it; tap to select)
+  if (mapMode === "move") task.points.forEach((p, i) => { const [x, y] = project(p.wp), sl = i === selTp;
+    s += `<circle class="tph" data-i="${i}" cx="${x}" cy="${y}" r="${sl ? 10 : 8}" fill="#fff" stroke="${TASK}" stroke-width="${sl ? 4 : 2.5}" style="cursor:grab"/>`; });
+  svg.innerHTML = s;
+  const sb = view.mpp * 100; $("scale").textContent = `100 px ≈ ${sb >= 1000 ? (sb / 1000).toFixed(sb >= 10000 ? 0 : 1) + " km" : Math.round(sb) + " m"} · grid ${gridM / 1000} km`;
+}
+// the chart holds the pointer while panning, so its clicks arrive on the chart: look at what is under the pointer
+chartEl.addEventListener("click", (e) => {
+  if (ml || moved || e.target.closest(".tools") || e.target.closest(".mapbar") || e.target.closest("#chartnote")) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), g = el && el.closest("g.wp");
+  if (Date.now() - justDragged < 400) return;
+  if (mapMode === "move") { const h = el && el.closest(".tph"); selectTp(h ? +h.dataset.i : -1); return; }
+  if (g) { tapWaypoint(waypoints[+g.dataset.i]); return; }
+  const r = chartEl.getBoundingClientRect(), q = unproject(e.clientX - r.left, e.clientY - r.top); addMapPoint(q.lat, q.lon); });
+// pan & zoom
+const ptrs = new Map(); let moved = false, pinch0 = null;
+let svgDrag = null;
+chartEl.addEventListener("pointerdown", (e) => { if (ml || e.target.closest(".tools") || e.target.closest(".mapbar") || e.target.closest("#chartnote")) return;
+  const h = mapMode === "move" && e.target.closest && e.target.closest(".tph");
+  if (h) { svgDrag = { i: +h.dataset.i, moved: false }; selTp = svgDrag.i; renderFaiSel(); draw(); chartEl.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = false; chartEl.setPointerCapture(e.pointerId); chartEl.style.cursor = "grabbing"; });
+chartEl.addEventListener("pointermove", (e) => {
+  if (svgDrag) { const r = chartEl.getBoundingClientRect(), q = unproject(e.clientX - r.left, e.clientY - r.top); svgDrag.moved = true; dragTo(svgDrag.i, q.lat, q.lon); draw(); renderFaiSel(); return; }
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch0) { view.mpp = Math.min(5000, Math.max(3, (view.mpp * pinch0) / d)); draw(); } pinch0 = d; moved = true; return;
+  }
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+  if (Math.abs(dx) + Math.abs(dy) > 0) { if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+    const k = Math.cos(view.lat * Math.PI / 180); view.lon -= (dx * view.mpp) / (111320 * k); view.lat += (dy * view.mpp) / 110540; draw(); }
+});
+const up = (e) => { if (svgDrag) { const d = svgDrag; svgDrag = null; if (d.moved) movedPoint(d.i); else draw(); return; }
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; chartEl.style.cursor = ""; setTimeout(() => (moved = false), 0); };
+chartEl.addEventListener("pointerup", up); chartEl.addEventListener("pointercancel", up);
+chartEl.addEventListener("wheel", (e) => {
+  if (ml) return;
+  e.preventDefault(); const r = chartEl.getBoundingClientRect(), at = unproject(e.clientX - r.left, e.clientY - r.top);
+  const f = Math.exp(e.deltaY * 0.0015); view.mpp = Math.min(5000, Math.max(3, view.mpp * f));
+  const after = unproject(e.clientX - r.left, e.clientY - r.top); view.lat += at.lat - after.lat; view.lon += at.lon - after.lon; draw();
+}, { passive: false });
+$("zin").addEventListener("click", () => { view.mpp = Math.max(3, view.mpp / 1.6); draw(); });
+$("zout").addEventListener("click", () => { view.mpp = Math.min(5000, view.mpp * 1.6); draw(); });
+$("zfit").addEventListener("click", fitTask);
+new ResizeObserver(() => draw()).observe(chartEl);
+// ---------- sizes: drag the border between the two sides, and the map's bottom edge; both remembered ----------
+(function sizes() {
+  const root = document.documentElement, mainEl = document.querySelector("main"), gut = $("gutter"), hg = $("hgrip");
+  let lw = parseFloat(store.get("skynav-tb-lw")), ch = parseFloat(store.get("skynav-tb-ch"));
+  const applyLw = () => { if (lw > 0) root.style.setProperty("--lw", lw + "fr"); };
+  const applyCh = () => { if (ch > 0) root.style.setProperty("--ch", ch + "px"); };
+  applyLw(); applyCh();
+  function drag(el, move, done) {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on");
+      const mv = (m) => move(m), upf = () => { el.classList.remove("on"); el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", upf); el.removeEventListener("pointercancel", upf); done(); };
+      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", upf); el.addEventListener("pointercancel", upf);
+    });
+  }
+  // left side as a share of the width (the right side is 1fr): 25 % to 75 %
+  drag(gut, (m) => {
+    const r = mainEl.getBoundingClientRect(), inner = r.width - 40 - 16, x = m.clientX - r.left - 20;
+    const f = Math.min(0.75, Math.max(0.25, x / inner)); lw = f / (1 - f); applyLw();
+  }, () => store.set("skynav-tb-lw", String(lw)));
+  drag(hg, (m) => {
+    ch = Math.round(Math.min(window.innerHeight * 0.92, Math.max(220, m.clientY - chartEl.getBoundingClientRect().top))); applyCh();
+  }, () => store.set("skynav-tb-ch", String(ch)));
+})();
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+
+// ---------- misc ----------
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+let toastT; function toast(msg, err) { const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => (t.textContent = ""), 6000); }
+function save() { store.set("skynav-taskbuilder", JSON.stringify({ name: taskName, task: T.toXctsk(task), tz: tzMin, wpts: waypoints === EXAMPLE_WPTS ? null : waypoints })); }
+
+function loadExample() {
+  setWaypoints(EXAMPLE_WPTS, "example: Panchgani");
+  const W = (n) => EXAMPLE_WPTS.find((w) => w.name === n);
+  const t = T.emptyTask();
+  t.points = [
+    { wp: { ...W("P06") }, type: "TAKEOFF", radius: 400, shape: "CYLINDER" },
+    { wp: { ...W("P06") }, type: "SSS", radius: 3000, shape: "CYLINDER" },
+    { wp: { ...W("A06") }, type: "TURNPOINT", radius: 1000, shape: "CYLINDER" },
+    { wp: { ...W("W03") }, type: "TURNPOINT", radius: 1000, shape: "SECTOR" },
+    { wp: { ...W("W02") }, type: "ESS", radius: 2000, shape: "CYLINDER" },
+    { wp: { ...W("L06") }, type: "TURNPOINT", radius: 200, shape: "CYLINDER" },
+  ];
+  tzMin = 330; $("tz").value = "330";
+  t.gates = [toUtc("12:00"), toUtc("12:20")]; t.deadline = toUtc("17:30"); t.goalType = "LINE";
+  setTask(t, "Panchgani example");
+}
+
+if (SERVER && window.maplibregl) initML();
+// start: restore the last draft, else the example
+(function init() {
+  $("tz").value = String(tzMin);
+  let d = null; try { d = JSON.parse(store.get("skynav-taskbuilder") || "null"); } catch (e) {}
+  if (d && d.task) {
+    try {
+      tzMin = d.tz ?? tzMin; $("tz").value = String(tzMin);
+      setWaypoints(d.wpts && d.wpts.length ? d.wpts : EXAMPLE_WPTS, d.wpts && d.wpts.length ? "your last file" : "example: Panchgani");
+      const t = T.parseTask(d.task); if (t.points.length) { setTask(t, d.name || ""); return; }
+    } catch (e) {}
+  }
+  loadExample();
+})();
+
+// downloads (offered only where this view can save files)
+(async () => {
+  if (SERVER) {
+    downloads = { save: ({ filename, data }) => {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: "application/octet-stream" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      return Promise.resolve({ status: "saved" });
+    } };
+  } else try {
+    downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+  } catch (e) { downloads = null; }
+  $("savepng").hidden = !downloads; $("savetask").hidden = !downloads;
+  $("savenote").textContent = SERVER ? "Saves a real .xctsk file: SkyNav and XCTrack open it." :
+    downloads ? "The task file is an .xctsk saved as .json: SkyNav opens it as it is." : "Saving files isn't available in this view: copy the text, or screenshot the code.";
+})();
+})();
+</script>
+<script>
+// iPhone/iPad: the file picker greys out types it doesn't know (.igc, .cup, .xctsk…), so drop the type filter
+// there just before it opens; the page checks every file it gets anyway.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  document.addEventListener("click", function (e) { var i = e.target && e.target.closest && e.target.closest("input[type=file]"); if (i && (i.accept || "").indexOf("image") !== 0) i.removeAttribute("accept"); }, true);
+</script>
+<aside id="help" aria-label="How to use the Task Builder">
+  <div class="hh"><b>How to use the Task Builder</b><button id="helpclose" title="Close" aria-label="Close">×</button></div>
+  <nav id="helpnav"></nav>
+  <div id="helpbody"><!--__MANUAL__--></div>
+</aside>
+<script>
+// "How to use": the manual (taskbuilder/guide.md) in a side panel; a ? beside each step opens it at that step
+(function () {
+  const panel = document.getElementById("help"), body = document.getElementById("helpbody"), nav = document.getElementById("helpnav");
+  body.querySelectorAll("h2[id]").forEach((h) => { const a = document.createElement("a"); a.href = "#" + h.id; a.textContent = h.textContent;
+    a.onclick = (e) => { e.preventDefault(); show(h.id); }; nav.appendChild(a); });
+  function show(id) {
+    panel.classList.add("on");
+    const h = id && document.getElementById(id);
+    if (h) { body.scrollTop = h.offsetTop - body.offsetTop - 4; h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash"); }
+  }
+  document.getElementById("helpopen").onclick = () => panel.classList.contains("on") ? panel.classList.remove("on") : show();
+  document.getElementById("helpclose").onclick = () => panel.classList.remove("on");
+  document.addEventListener("click", (e) => { const q = e.target.closest(".qhelp"); if (q) { e.preventDefault(); e.stopPropagation(); show(q.dataset.help); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") panel.classList.remove("on"); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+package com.skynav.core
+
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Side view: the terrain along a line ahead of the glider (your track, or the line to the next
+ * turnpoint / Go-to point), your glide line down that line, and the airspace crossing it.
+ *
+ * The glide line uses the pilot's "arrival glide" (Settings → Competition / Task, default L/D 7)
+ * corrected for the wind along the line: a headwind makes the ground glide flatter, a tailwind
+ * longer. Terrain still loading is null and simply not drawn.
+ */
+object SideProfile {
+    /** Typical trim airspeed of a paraglider, m/s (36 km/h), to turn wind into ground glide. */
+    const val TRIM_AIRSPEED = 10.0
+
+    data class Band(val fromM: Double, val toM: Double, val floor: Double, val ceiling: Double, val name: String)
+
+    class Result(
+        val rangeM: Double,
+        /** Distance of each sample from the glider, m. */
+        val dist: DoubleArray,
+        /** Terrain height MSL at each sample, null while that tile is still loading. */
+        val ground: Array<Double?>,
+        val startAlt: Double,
+        /** Glide ratio over the ground used for the line. */
+        val groundGlide: Double,
+        /** Where the glide line first meets the terrain, m from the glider (null: clears everything shown). */
+        val impactM: Double?,
+        /**
+         * Smallest height of the glide line above the terrain along the whole line, m
+         * (negative = the line goes into the ground by that much), and where it is.
+         */
+        val clearance: Double?,
+        val clearanceAtM: Double?,
+        val bands: List<Band>,
+        val targetM: Double?,
+        val targetName: String?,
+    ) {
+        fun glideAt(m: Double) = startAlt - m / groundGlide
+    }
+
+    /** Ground glide ratio for an air glide ratio [airGlide] flying [bearing] in [wind] (m/s components it blows towards). */
+    fun groundGlide(airGlide: Double, bearing: Double, wind: Wind?): Double {
+        if (wind == null) return airGlide
+        val b = KMath.toRadians(bearing)
+        val tail = wind.east * sin(b) + wind.north * cos(b)
+        val gs = (TRIM_AIRSPEED + tail).coerceAtLeast(TRIM_AIRSPEED * 0.15)
+        return airGlide * gs / TRIM_AIRSPEED
+    }
+
+    /** Point [meters] from (lat, lon) towards [bearing]. */
+    fun destination(lat: Double, lon: Double, bearing: Double, meters: Double): Pair<Double, Double> {
+        val r = 6_371_000.0
+        val d = meters / r; val b = KMath.toRadians(bearing)
+        val la1 = KMath.toRadians(lat); val lo1 = KMath.toRadians(lon)
+        val la2 = asin(sin(la1) * cos(d) + cos(la1) * sin(d) * cos(b))
+        val lo2 = lo1 + atan2(sin(b) * sin(d) * cos(la1), cos(d) - sin(la1) * sin(la2))
+        return KMath.toDegrees(la2) to ((KMath.toDegrees(lo2) + 540.0) % 360.0 - 180.0)
+    }
+
+    fun compute(
+        lat: Double, lon: Double, bearing: Double, rangeM: Double, altitude: Double, groundGlide: Double,
+        ground: GroundElevation?, airspace: List<Airspace>, samples: Int = 80,
+        targetM: Double? = null, targetName: String? = null,
+    ): Result {
+        val n = samples.coerceAtLeast(2)
+        val dist = DoubleArray(n) { rangeM * it / (n - 1) }
+        val pts = Array(n) { destination(lat, lon, bearing, dist[it]) }
+        val gnd = Array(n) { i -> ground?.at(pts[i].first, pts[i].second) }
+        val gg = groundGlide.coerceAtLeast(0.5)
+        var impact: Double? = null
+        var minClear: Double? = null; var minAt: Double? = null
+        for (i in 0 until n) {
+            val g = gnd[i] ?: continue
+            val c = altitude - dist[i] / gg - g
+            if (minClear == null || c < minClear) { minClear = c; minAt = dist[i] }
+            if (impact == null && c < 0 && i > 0) {
+                // interpolate between the last clear sample and this one
+                val pg = gnd[i - 1]
+                impact = if (pg != null) {
+                    val pc = altitude - dist[i - 1] / gg - pg
+                    dist[i - 1] + (dist[i] - dist[i - 1]) * (pc / (pc - c)).coerceIn(0.0, 1.0)
+                } else dist[i]
+            }
+        }
+        // airspace crossing the line: contiguous runs of samples inside each airspace
+        val bands = ArrayList<Band>()
+        val near = airspace.filter { a ->
+            pts.any { (pl, po) -> pl >= a.minLat - 0.01 && pl <= a.maxLat + 0.01 && po >= a.minLon - 0.01 && po <= a.maxLon + 0.01 }
+        }
+        for (a in near) {
+            var start = -1
+            for (i in 0..n) {
+                val inside = i < n && a.containsHorizontally(pts[i].first, pts[i].second)
+                if (inside && start < 0) start = i
+                if (!inside && start >= 0) {
+                    val gMid = gnd[(start + i - 1) / 2] ?: 0.0
+                    bands += Band(dist[start], dist[i - 1], a.floor.meters(gMid), a.ceiling.meters(gMid), a.name)
+                    start = -1
+                }
+            }
+        }
+        return Result(rangeM, dist, gnd, altitude, gg, impact, minClear, minAt, bands, targetM, targetName)
+    }
+
+    /** Range to show: 4 km low down, growing with height above ground, up to 20 km. Rounded to a nice number. */
+    /**
+     * A hill in the way: the first point (m from the glider) where terrain that rises at least [rise] m
+     * above the ground under you now comes within [margin] m of your glide line (or above it). Flat ground
+     * where you'd simply land at the end of the glide doesn't count. Null: nothing in the way.
+     */
+    fun hillAhead(r: Result, margin: Double = 200.0, rise: Double = 150.0): Double? {
+        val here = r.ground.firstOrNull { it != null } ?: return null
+        for (i in r.dist.indices) {
+            val g = r.ground[i] ?: continue
+            if (r.dist[i] < 100) continue
+            if (g >= here + rise && g >= r.glideAt(r.dist[i]) - margin) return r.dist[i]
+        }
+        return null
+    }
+
+    fun autoRange(agl: Double?, groundGlide: Double): Double {
+        val reach = (agl ?: 800.0).coerceAtLeast(150.0) * groundGlide.coerceIn(2.0, 15.0) * 1.3
+        val steps = doubleArrayOf(2000.0, 3000.0, 4000.0, 6000.0, 8000.0, 10000.0, 15000.0, 20000.0)
+        return steps.firstOrNull { it >= reach } ?: 20000.0
+    }
+
+}

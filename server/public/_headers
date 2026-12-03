@@ -1,0 +1,4 @@
+# Library files never change at a given version: browsers keep them for a year.
+/lib/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *

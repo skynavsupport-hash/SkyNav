@@ -1,0 +1,57 @@
+# Xcode project for the SkyNav iPhone app, generated with XcodeGen (keeps the project file out of git and readable):
+#   brew install xcodegen
+#   cd ios && xcodegen        → SkyNav.xcodeproj
+# See ios/README.md.
+name: SkyNav
+options:
+  bundleIdPrefix: com.skynav4all
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  # MapLibre Native for iOS: 6.24 or newer is needed for SkyNav's map (color-relief layer, multidirectional hillshade)
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    from: 6.24.0
+
+settings:
+  base:
+    MARKETING_VERSION: "0.9.58"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Set your Apple team here (or in Xcode → Signing & Capabilities). A free personal team works for your own iPhone.
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  SkyNav:
+    type: application
+    platform: iOS
+    sources:
+      - path: SkyNav
+    dependencies:
+      - package: MapLibre
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.skynav4all.skynav
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: SkyNav/Info.plist
+        # SkyNavCore.framework, built from ../shared by the Gradle step below
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework SkyNavCore"
+        # the Gradle step writes outside the sandbox
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Secrets from local.properties
+        basedOnDependencyAnalysis: false
+        script: |
+          "$SRCROOT/make-secrets.sh"
+      - name: Build SkyNavCore (Kotlin shared module)
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \"YES\""
+            exit 0
+          fi
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode

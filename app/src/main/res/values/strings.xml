@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SkyNav</string>
+    <string name="notif_channel">Flight recording</string>
+    <string name="notif_ready">Ready – waiting for takeoff</string>
+    <string name="notif_flying">Flying – recording track</string>
+</resources>

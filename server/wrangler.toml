@@ -1,0 +1,60 @@
+# SkyNav live server – Cloudflare Worker + one Durable Object (free plan).
+# Deploy:  npm install -g wrangler && wrangler login && wrangler deploy
+name = "skynav-live"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+# keep skynav-live.skynav4all.workers.dev on: installed apps and shared live links use it
+workers_dev = true
+
+# Static files (map libraries in public/lib): served by Cloudflare straight from its edge, free and
+# not counted as Worker requests. Everything else goes to the Worker.
+[assets]
+directory = "./public"
+
+# The server's own address (domain on this Cloudflare account): every page and the API answer here too. The old
+# skynav-live.skynav4all.workers.dev keeps working for apps and live links already out there.
+[[routes]]
+pattern = "skynav.co.in"
+custom_domain = true
+
+[[routes]]
+pattern = "www.skynav.co.in"
+custom_domain = true
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[durable_objects.bindings]]
+name = "COMPS"
+class_name = "Comps"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# Competition scoring (comps, tasks, pilots' tracks, results)
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Comps"]
+
+# Offline map packs published by the "Build map packs" GitHub Action, relayed at /gh/<file>
+[vars]
+GH_PACKS = "skynavsupport-hash/skynav-maps"
+# Shown on the privacy policy page (/privacy). Use an address you're happy to publish.
+CONTACT_EMAIL = "skynav.support@gmail.com"
+
+# Offline map packs (optional – see ../maps/README.md). Create the bucket first with
+#   npx wrangler r2 bucket create skynav-maps
+# then remove the '#' from the three lines below and run  npx wrangler deploy  again.
+# [[r2_buckets]]
+# binding = "MAPS"
+# bucket_name = "skynav-maps"
+
+# Flight archive (My flights, Air buddies): works without this, keeping the flight files in the Durable Object's own
+# storage. For many pilots, move new files to R2 (10 GB free): create the bucket with
+#   npx wrangler r2 bucket create skynav-flights
+# then remove the '#' from the three lines below and run  npx wrangler deploy  again (older files stay readable).
+# [[r2_buckets]]
+# binding = "FLIGHTS"
+# bucket_name = "skynav-flights"

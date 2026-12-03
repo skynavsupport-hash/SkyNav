@@ -1,0 +1,402 @@
+import Foundation
+import Combine
+import UIKit
+import SkyNavCore
+
+/// SkyNav's task (Swift has its own `Task` for concurrency).
+typealias SkyTask = SkyNavCore.Task
+
+/// The iPhone counterpart of Android's FlightService: feeds the phone's sensors (and a Bluetooth vario) into the
+/// shared FlightComputer (SkyNavCore, the same Kotlin code the Android app runs), records and signs the IGC, drives
+/// the vario sound and live tracking, and publishes FlightData and the map overlays for the screens.
+///
+/// All FlightComputer calls happen on one serial queue (`flightQueue`), as on Android's flight thread.
+final class FlightEngine: ObservableObject {
+    @Published private(set) var data: FlightData
+    @Published private(set) var gpsOk = false
+    @Published private(set) var baroAvailable = false
+    @Published private(set) var lastSavedFlight: URL?
+    @Published var status = ""
+    /// Make the vario audible before takeoff (ground test). Switch off before flying.
+    @Published var varioOnGround = false {
+        didSet { let g = varioOnGround; flightQueue.async { self.varioOnGroundFlag = g } }
+    }
+    /// Set by voice commands ("north up"): the map should follow the glider again.
+    @Published var followRequested = false
+
+    // what's loaded (main thread)
+    @Published private(set) var task: SkyTask?
+    @Published private(set) var waypointList: [Waypoint] = []
+    @Published private(set) var airspaceList: [Airspace] = []
+    @Published private(set) var livePilots: [LivePilot] = []
+    @Published private(set) var goToPoint: Waypoint?
+
+    let computer: FlightComputer
+    let settings = AppSettings.shared
+    let bluetooth = BluetoothVario()
+    let voice = Voice()
+    private let flightQueue = DispatchQueue(label: "skynav.flight", qos: .userInteractive)
+    private let location = LocationSource()
+    private let baro = BaroSource()
+    private let motion = MotionSource()
+    private let audio = VarioPlayer()
+    private let live = LiveTracking()
+    private let track = MapOverlays.TrackLine()
+    private var igc: IgcWriter?
+    private var igcURL: URL?
+    private var clock: Timer?
+    private var lastPublishMs: Int64 = 0
+    private var started = false
+    private var settingsSub: AnyCancellable?
+
+    // flight-queue state
+    private var lastExternalMs: Int64 = 0        // last pressure from a Bluetooth vario
+    private var lastVarioGpsMs: Int64 = 0        // last position from a vario's own GPS
+    private var liveConfig: LiveConfig
+    private var varioOnGroundFlag = false
+
+    // overlay versions (main thread): the map redraws a source only when its version changes
+    private var taskVersion = 0, wptVersion = 0, airVersion = 0, pilotsVersion = 0, goToVersion = 0, fixCount = 0
+    private var lastTaskState: TaskState?
+
+    init() {
+        // Kotlin default arguments aren't visible from Swift, so the first FlightData comes from the computer itself
+        let c = FlightComputer()
+        computer = c
+        data = c.data
+        liveConfig = AppSettings.shared.liveConfig(appVersion: appVersion(), deviceModel: deviceModel())
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        UIApplication.shared.isIdleTimerDisabled = true   // keep the screen on while the app is open
+        voice.engine = self
+        loadNavFiles()
+        applySettings()
+        settingsSub = settings.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.applySettings() }   // objectWillChange fires before the new value is set
+        }
+
+        computer.onPhaseChange = { [weak self] phase, d in self?.phaseChanged(phase, d) }   // on flightQueue
+
+        location.onFix = { [weak self] fix in
+            guard let self else { return }
+            self.flightQueue.async {
+                // a vario with its own GPS (XC Tracer, Skytraxx…) is used instead of the phone's while it sends
+                if nowMs() - self.lastVarioGpsMs < 3000 { return }
+                self.handleFix(fix)
+            }
+        }
+        location.onStatus = { [weak self] ok in DispatchQueue.main.async { self?.gpsOk = ok } }
+        location.start()
+
+        baroAvailable = baro.start { [weak self] hPa, timeMs in
+            guard let self else { return }
+            self.flightQueue.async {
+                if timeMs - self.lastExternalMs < 2000 { return }   // a Bluetooth vario's barometer is in charge
+                self.feedPressure(hPa, timeMs)
+            }
+        }
+        motion.start { [weak self] up, timeMs in
+            guard let self else { return }
+            self.flightQueue.async {
+                if timeMs - self.lastExternalMs < 2000 { return }
+                self.updateSound(self.computer.onAccel(a: up, timeMs: timeMs))
+            }
+        }
+
+        bluetooth.onReading = { [weak self] r, t in self?.flightQueue.async { self?.onExternal(r, t) } }
+        bluetooth.onGps = { [weak self] f in
+            guard let self, f.accuracy <= 30 else { return }
+            self.flightQueue.async { self.lastVarioGpsMs = nowMs(); self.handleFix(f) }
+        }
+        if !settings.btId.isEmpty { bluetooth.reconnect(id: settings.btId, name: settings.btName) }
+
+        live.session.onPilots = { [weak self] list in
+            DispatchQueue.main.async { self?.livePilots = list; self?.pilotsVersion += 1 }
+        }
+
+        audio.start()
+        applySettings()
+
+        // flight time from the phone clock, once a second (GPS fixes can pause)
+        clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.flightQueue.async { if self.computer.tick(nowMs: nowMs()) { self.publish(force: true) } }
+        }
+    }
+
+    /// Settings → the parts that use them (main thread).
+    private func applySettings() {
+        let s = settings
+        audio.tone.enabled = s.audioEnabled
+        audio.tone.volume = Float(s.audioVolume)
+        audio.tone.climbThreshold = s.climbThreshold
+        audio.tone.sinkThreshold = s.sinkThreshold
+        let cfg = s.liveConfig(appVersion: appVersion(), deviceModel: deviceModel())
+        let ground = varioOnGround
+        flightQueue.async { self.liveConfig = cfg; self.varioOnGroundFlag = ground }
+    }
+
+    // MARK: - sensors (flightQueue)
+
+    private func handleFix(_ raw: Fix) {
+        computer.onFix(raw: raw)
+        igc?.writeFix(fix: computer.enrich(raw: raw))
+        let d = computer.data
+        live.onFix(d, config: liveConfig)
+        let flying = d.phase == FlightPhase.flying
+        DispatchQueue.main.async {
+            self.fixCount += 1
+            if flying { self.track.add(lat: d.lat, lon: d.lon, climb: d.avgVario) }
+        }
+        publish(force: true)
+    }
+
+    private func feedPressure(_ hPa: Double, _ timeMs: Int64) {
+        computer.onPressure(hPa: hPa, timeMs: timeMs)
+        updateSound(computer.data.vario)
+        publish(force: false)
+    }
+
+    /// A Bluetooth vario's reading, as Android's FlightService.onExternal.
+    private func onExternal(_ r: ExternalReading, _ timeMs: Int64) {
+        if r.isAir {
+            computer.onExternalAir(r: r, timeMs: timeMs)
+            publish(force: true)
+            return
+        }
+        if let p = r.pressureHpa?.doubleValue {
+            lastExternalMs = timeMs
+            feedPressure(p, timeMs)
+        } else if let v = r.vario?.doubleValue, timeMs - lastExternalMs > 2000 {
+            computer.onExternalVario(v: v, timeMs: timeMs)
+            updateSound(computer.data.vario)
+        }
+    }
+
+    private func updateSound(_ v: Double) {
+        let flying = computer.data.phase == FlightPhase.flying
+        audio.tone.vario = (flying || varioOnGroundFlag) ? v : 0.0
+    }
+
+    private func publish(force: Bool) {
+        let d = computer.data
+        let now = nowMs()
+        if !force && now - lastPublishMs < 100 { return }   // 10 Hz screen updates are plenty
+        lastPublishMs = now
+        DispatchQueue.main.async {
+            self.data = d
+            self.announce(d.task)
+        }
+    }
+
+    // MARK: - task announcements (main)
+
+    private func announce(_ t: TaskState) {
+        defer { lastTaskState = t }
+        guard settings.announcements, let before = lastTaskState, t.active else { return }
+        if t.goalReached && !before.goalReached { voice.say("Goal!"); UINotificationFeedbackGenerator().notificationOccurred(.success); return }
+        if t.nextIndex > before.nextIndex && before.active {
+            voice.say("\(before.nextName) tagged. Next, \(t.nextName)")
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    // MARK: - flight recording
+
+    private func phaseChanged(_ phase: FlightPhase, _ d: FlightData) {
+        if phase == FlightPhase.flying {
+            openIgc()
+            DispatchQueue.main.async { self.track.clear() }
+        } else if phase == FlightPhase.landed {
+            closeIgc()
+            computer.resetForNextFlight()
+        }
+    }
+
+    private func openIgc() {
+        guard igc == nil else { return }
+        do {
+            let dir = try documents("igc")
+            let f = DateFormatter()
+            f.dateFormat = "yyyy-MM-dd-HHmmss"
+            f.timeZone = TimeZone(identifier: "UTC")
+            let url = dir.appendingPathComponent(f.string(from: Date()) + ".igc")
+            let header = IgcHeader(
+                pilot: settings.pilotName.isEmpty ? "Unknown" : settings.pilotName,
+                gliderType: settings.gliderType, gliderId: "",
+                appVersion: appVersion(), device: deviceModel(),
+                hasBarometer: baroAvailable || bluetooth.status == .connected, platform: "iOS"
+            )
+            // G record with SkyNav's key (from local.properties at build time, as on Android); unsigned without it
+            let signer = IgcEcdsaSigner.Companion.shared.fromBase64(b64: Secrets.igcSignKey)
+            igc = IgcWriter(out: PlatformIosKt.fileTextSink(path: url.path, append: false), header: header, signer: signer)
+            igcURL = url
+        } catch {
+            DispatchQueue.main.async { self.status = "Can't create the IGC file: \(error.localizedDescription)" }
+        }
+    }
+
+    private func closeIgc() {
+        guard let w = igc else { return }
+        w.close()
+        igc = nil
+        let url = igcURL
+        DispatchQueue.main.async { self.lastSavedFlight = url; self.status = "Flight saved" }
+    }
+
+    // MARK: - navigation (main)
+
+    func goTo(_ w: Waypoint?) {
+        goToPoint = w; goToVersion += 1
+        flightQueue.async { self.computer.goTo = w }
+    }
+
+    /// Skips the current target (or on to point [to]) by hand, as Android's TaskSkip.
+    func skip(to: Int?) {
+        flightQueue.async {
+            _ = self.computer.taskNavigator?.skip(nowMs: nowMs(), to: to.map { KotlinInt(value: Int32($0)) })
+            self.computer.refreshTask(); self.publish(force: true)
+        }
+    }
+
+    func back() {
+        flightQueue.async { _ = self.computer.taskNavigator?.back(); self.computer.refreshTask(); self.publish(force: true) }
+    }
+
+    func setTask(_ t: SkyTask?, save: Bool = true) {
+        task = t; taskVersion += 1
+        flightQueue.async {
+            self.computer.taskNavigator = t.map { TaskNavigator(task: $0) }
+            self.computer.refreshTask(); self.publish(force: true)
+        }
+        if save, let t { try? Xctsk.shared.write(task: t).write(to: navFile("task.xctsk"), atomically: true, encoding: .utf8) }
+        if save, t == nil { try? FileManager.default.removeItem(at: navFile("task.xctsk")) }
+    }
+
+    // MARK: - files (tasks, waypoints, airspace)
+
+    /// "Open in SkyNav" from Files / WhatsApp, or the file picker.
+    func importFile(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let text: String
+        if let t = try? String(contentsOf: url, encoding: .utf8) { text = t }
+        else if let t = try? String(contentsOf: url, encoding: .isoLatin1) { text = t }   // older .cup / .wpt files
+        else { status = "Can't read \(url.lastPathComponent)"; return }
+        status = importText(text, name: url.lastPathComponent)
+    }
+
+    /// A task QR code (XCTSK: / XCTSKZ:), from the scanner.
+    func importQr(_ text: String) {
+        guard let t = NavFiles.shared.qrTask(text: text) else { status = "Not a task QR code"; return }
+        setTask(t)
+        status = "Task loaded: \(t.points.count) points"
+    }
+
+    /// The task as an XCTrack QR string (for the QR screen).
+    func taskQr() -> String? { task.flatMap { NavFiles.shared.taskQr(task: $0) } }
+
+    private func importText(_ text: String, name: String) -> String {
+        let ext = (name as NSString).pathExtension.lowercased()
+        switch ext {
+        case "xctsk":
+            guard let t = NavFiles.shared.task(text: text) else { return "Can't read the task in \(name)" }
+            setTask(t)
+            return "Task loaded: \(t.points.count) points"
+        case "cup", "wpt", "gpx":
+            guard let wps = NavFiles.shared.waypoints(fileName: name, text: text), !wps.isEmpty else { return "No waypoints found in \(name)" }
+            // merged into one list; a waypoint with the same name is replaced (as on Android)
+            var byName = Dictionary(waypointList.map { ($0.name, $0) }, uniquingKeysWith: { _, b in b })
+            for w in wps { byName[w.name] = w }
+            waypointList = Array(byName.values).sorted { $0.name < $1.name }
+            wptVersion += 1
+            try? text.write(to: navFile("waypoints-\(name)"), atomically: true, encoding: .utf8)
+            return "\(wps.count) waypoints read"
+        default:
+            if text.contains("AC ") || text.contains("DP ") {
+                guard let air = NavFiles.shared.airspace(text: text) else { return "Can't read the airspace in \(name)" }
+                airspaceList = air; airVersion += 1
+                flightQueue.async { self.computer.airspace = air }
+                try? text.write(to: navFile("airspace.txt"), atomically: true, encoding: .utf8)
+                return "\(air.count) airspaces loaded"
+            }
+            return "Unknown file: \(name)"
+        }
+    }
+
+    /// Task, waypoints and airspace from the last session.
+    private func loadNavFiles() {
+        guard let dir = try? documents("nav"), let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
+        for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            guard let text = try? String(contentsOf: f, encoding: .utf8) else { continue }
+            let name = f.lastPathComponent
+            if name == "task.xctsk" { if let t = NavFiles.shared.task(text: text) { setTask(t, save: false) } }
+            else if name.hasPrefix("waypoints-") { _ = importText(text, name: String(name.dropFirst("waypoints-".count))) }
+            else if name == "airspace.txt" { _ = importText(text, name: name) }
+        }
+        status = ""
+    }
+
+    private func navFile(_ name: String) -> URL { ((try? documents("nav")) ?? FileManager.default.temporaryDirectory).appendingPathComponent(name) }
+
+    private func documents(_ sub: String) throws -> URL {
+        let dir = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            .appendingPathComponent(sub, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    // MARK: - map overlays (main)
+
+    /// Each overlay source with its version and how to make its GeoJSON (only called when the version changed).
+    func overlays() -> [(String, Int, () -> String)] {
+        let m = MapOverlays.shared
+        let d = data
+        let st = d.task
+        // airspace and waypoints are drawn within 150 / 100 km: redrawn after moving ~20 km
+        let area = d.hasFix ? Int((d.lat * 5).rounded()) * 10_000 + Int((d.lon * 5).rounded()) : 0
+        let lat = d.lat, lon = d.lon
+        var out: [(String, Int, () -> String)] = [
+            (m.SRC_TRACK, Int(track.size), { self.track.json() }),
+            (m.SRC_AIR, airVersion * 1_000_003 + area, { m.airspaceJson(list: self.airspaceList, lat: lat, lon: lon, radiusM: 150_000) }),
+            (m.SRC_WPT, wptVersion * 1_000_003 + area, { m.waypointsJson(list: self.waypointList, lat: lat, lon: lon, radiusM: 100_000) }),
+            (m.SRC_CYL, taskVersion * 100_000 + Int(st.nextIndex) * 100 + (st.active ? 10 : 0) + (st.goalReached ? 5 : 0) + st.skipped.count,
+                { m.cylindersJson(task: self.task, state: st) }),
+            (m.SRC_ROUTE, taskVersion * 1000 + Int(st.nextIndex) + (st.active ? 500 : 0),
+                { m.routeJson(task: self.task, ahead: st.active ? st.route : nil) }),
+            (m.SRC_NEXT, st.active ? fixCount : -1,
+                { m.nextLegJson(state: st, lat: d.hasFix ? KotlinDouble(value: lat) : nil, lon: d.hasFix ? KotlinDouble(value: lon) : nil) }),
+            (m.SRC_FAI, d.fai.active ? fixCount / 5 : -1, { m.faiJson(f: d.fai) }),
+            (m.SRC_PILOTS, pilotsVersion, { m.pilotsJson(list: self.livePilots.map { p in
+                MapOverlays.PilotDot(id: p.id, label: "\(p.mapName) \(p.alt) \(String(format: "%+.1f", p.vario))",
+                                     lat: p.lat, lon: p.lon, ageS: Int32(clamping: p.ageS)) }) }),
+            (m.SRC_GOTO, goToPoint == nil ? -1 : goToVersion * 1_000_003 + fixCount, {
+                guard let g = self.goToPoint else { return m.EMPTY }
+                return m.gotoJson(name: g.name, lat: g.lat, lon: g.lon, fromLat: lat, fromLon: lon, hasFix: d.hasFix) }),
+        ]
+        if d.phase == FlightPhase.flying, let tl = d.takeoffLat?.doubleValue, let to = d.takeoffLon?.doubleValue, d.distanceFromTakeoff > 300 {
+            let ok = (d.takeoffArrival?.doubleValue ?? -1) > 0
+            out.append((m.SRC_HOME, fixCount, { m.homeJson(toLat: tl, toLon: to, lat: lat, lon: lon, reachable: ok) }))
+        } else {
+            out.append((m.SRC_HOME, -1, { m.EMPTY }))
+        }
+        return out
+    }
+}
+
+/// Wall clock in milliseconds since 1970 (what the shared code expects).
+func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+func appVersion() -> String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1" }
+
+func deviceModel() -> String {
+    var sys = utsname()
+    uname(&sys)
+    let model = withUnsafeBytes(of: &sys.machine) { buf in
+        String(decoding: buf.prefix(while: { $0 != 0 }), as: UTF8.self)
+    }
+    return "Apple \(model)"   // e.g. "Apple iPhone15,3"
+}

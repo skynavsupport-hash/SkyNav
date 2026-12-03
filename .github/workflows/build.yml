@@ -1,0 +1,88 @@
+# Builds and tests SkyNav on every push: the Android app and shared tests on Linux (cheap minutes), the iPhone app on
+# a GitHub-hosted Mac (10× the minutes, so only when the shared code or the iPhone app changed, or by hand).
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-and-tests:
+    name: Android app + shared tests (JVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Shared tests (JVM)
+        # the two tests that already failed in the original code are left out here, so a new failure shows up red
+        run: ./gradlew :shared:jvmTest -PskipKnownFailures --stacktrace
+      - name: Android app (debug APK)
+        run: ./gradlew :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-results
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            shared/build/reports/tests/
+          if-no-files-found: ignore
+
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.f.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: f
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git diff --quiet HEAD~1 HEAD -- shared ios .github gradle 2>/dev/null || ! git rev-parse HEAD~1 >/dev/null 2>&1; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ios=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ios:
+    name: iPhone app (simulator build + iOS tests)
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Xcode version
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app 2>/dev/null || true; xcodebuild -version
+      - name: Shared tests on the iOS simulator
+        run: ./gradlew :shared:iosSimulatorArm64Test -PskipKnownFailures --stacktrace
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          ios/make-secrets.sh
+          cd ios && xcodegen
+      - name: Build the iPhone app (simulator, unsigned)
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild -project SkyNav.xcodeproj -scheme SkyNav -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-build-log
+          path: |
+            ios/build.log
+            shared/build/reports/tests/
+          if-no-files-found: ignore

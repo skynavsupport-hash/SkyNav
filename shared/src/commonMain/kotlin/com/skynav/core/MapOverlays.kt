@@ -1,0 +1,348 @@
+package com.skynav.core
+
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * What SkyNav draws over the map (task, airspace, waypoints, FAI areas, pilots, track, glider), as GeoJSON for the
+ * map's sources, plus the layer definitions as style JSON. Shared by both apps:
+ *  - Android adds the layers through MapLibre's Android API (ui/fly/NavLayers.kt) and fills the sources with these
+ *    GeoJSON builders;
+ *  - iOS merges [withOverlays] into the base style and fills the same sources.
+ * The colours and widths match NavLayers / FlightMap on Android.
+ */
+object MapOverlays {
+    const val SRC_AIR = "airspace"
+    const val SRC_CYL = "task-cyl"
+    const val SRC_ROUTE = "task-route"
+    const val SRC_WPT = "waypoints"
+    const val SRC_NEXT = "task-next"
+    const val SRC_FAI = "fai"
+    const val SRC_PILOTS = "buddies"
+    const val SRC_GOTO = "goto"
+    const val SRC_START = "task-start"
+    const val SRC_HOME = "to-takeoff"
+    const val SRC_TRACK = "track"
+    const val SRC_GLIDER = "glider"
+
+    /** Image the app must add to the style under this name (the blue glider arrow). */
+    const val IMG_GLIDER = "glider"
+
+    const val BLUE = "#1f4fd1"
+    const val PURPLE = "#b4119b"
+    /** Track / thermal colours from strong sink to strong climb (−3, −1.5, 0, 1, 2, 3.5 m/s). */
+    val LIFT_COLORS = listOf("#1E50FF", "#2EB4FF", "#2FCB5C", "#FFE135", "#FF9A1F", "#E8231A")
+    private val BUDDY_COLORS = listOf("#e6194b", "#4363d8", "#2e9e4f", "#911eb4", "#0097a7", "#f032e6", "#800000", "#000075", "#469990", "#c2185b")
+
+    const val EMPTY = """{"type":"FeatureCollection","features":[]}"""
+
+    // ---------------- layers (style JSON) ----------------
+
+    private const val AIR_COLOR = """["match",["get","c"],["R","P","Q"],"#ff4d4f",["A","B","C","D","CTR","TMA"],"#4d7cff",["TMZ","RMZ"],"#9aa4b2","#b07cff"]"""
+    private const val FONT = """["Noto Sans Regular"]"""
+    private const val FONT_BOLD = """["Noto Sans Bold"]"""
+    private fun kind(k: String) = """["==",["get","k"],"$k"]"""
+
+    /** Sources (empty to begin with); task geometry is drawn exactly (tolerance 0) so lines meet the cylinder edges. */
+    fun sourcesJson(): String {
+        val exact = setOf(SRC_CYL, SRC_ROUTE, SRC_NEXT, SRC_START, SRC_HOME)
+        return listOf(SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_PILOTS, SRC_HOME, SRC_GOTO, SRC_WPT, SRC_TRACK, SRC_GLIDER)
+            .joinToString(",", "{", "}") { id ->
+                """"$id":{"type":"geojson","data":$EMPTY${if (id in exact) ""","tolerance":0""" else ""}}"""
+            }
+    }
+
+    /** The overlay layers, bottom to top, as a JSON array. */
+    fun layersJson(): String {
+        val liftColor = """["interpolate",["linear"],["get","v"],-3,"${LIFT_COLORS[0]}",-1.5,"${LIFT_COLORS[1]}",0,"${LIFT_COLORS[2]}",1,"${LIFT_COLORS[3]}",2,"${LIFT_COLORS[4]}",3.5,"${LIFT_COLORS[5]}"]"""
+        val old60 = """["case",[">",["get","age"],60],0.45,1.0]"""
+        return """[
+{"id":"fai-fill","type":"fill","source":"$SRC_FAI","filter":${kind("sector")},"paint":{"fill-color":"#ff8a1f","fill-opacity":0.14}},
+{"id":"fai-line","type":"line","source":"$SRC_FAI","filter":${kind("sector")},"paint":{"line-color":"#e06800","line-width":2,"line-dasharray":[3,2]}},
+{"id":"fai-ring","type":"line","source":"$SRC_FAI","filter":${kind("ring")},"paint":{"line-color":"#e06800","line-width":1,"line-opacity":0.6}},
+{"id":"fai-ring-label","type":"symbol","source":"$SRC_FAI","filter":${kind("ring")},
+ "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":11,"symbol-placement":"line-center","text-keep-upright":true,"text-optional":true},
+ "paint":{"text-color":"#b34f00","text-halo-color":"#ffffff","text-halo-width":1.6}},
+{"id":"fai-best","type":"line","source":"$SRC_FAI","filter":${kind("best")},"layout":{"line-join":"round"},"paint":{"line-color":"#c45500","line-width":1.5,"line-opacity":0.5}},
+{"id":"fai-cand","type":"line","source":"$SRC_FAI","filter":${kind("cand")},"paint":{"line-color":"#ff8a1f","line-width":1.2,"line-opacity":0.45,"line-dasharray":[2,1.5]}},
+{"id":"fai-close","type":"circle","source":"$SRC_FAI","filter":${kind("close")},"paint":{"circle-radius":5,"circle-color":"#ff8a1f","circle-opacity":0.5,"circle-stroke-color":"#ffffff","circle-stroke-width":1.5,"circle-stroke-opacity":0.5}},
+{"id":"air-fill","type":"fill","source":"$SRC_AIR","paint":{"fill-color":$AIR_COLOR,"fill-opacity":0.10}},
+{"id":"air-line","type":"line","source":"$SRC_AIR","paint":{"line-color":$AIR_COLOR,"line-width":2,"line-opacity":0.9}},
+{"id":"cyl-fill","type":"fill","source":"$SRC_CYL","filter":["==",["geometry-type"],"Polygon"],
+ "paint":{"fill-color":["case",["==",["get","n"],1],"$PURPLE","#000000"],"fill-opacity":["case",["==",["get","n"],1],0.08,0.0]}},
+{"id":"cyl-line","type":"line","source":"$SRC_CYL","paint":{"line-color":["match",["get","n"],1,"$PURPLE",2,"#9E9E9E","#111111"],"line-width":["match",["get","n"],1,3.5,2,1.5,2]}},
+{"id":"start-band","type":"line","source":"$SRC_START","layout":{"line-join":"round"},
+ "paint":{"line-color":["case",["==",["get","open"],1],"#2e9d4a","#e53935"],"line-width":18,"line-opacity":0.6}},
+{"id":"start-label","type":"symbol","source":"$SRC_START",
+ "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":13,"text-letter-spacing":0.08,"symbol-placement":"line","symbol-spacing":220,
+           "text-keep-upright":true,"text-allow-overlap":true,"text-ignore-placement":true},
+ "paint":{"text-color":"#ffffff"}},
+{"id":"route-line","type":"line","source":"$SRC_ROUTE","layout":{"line-join":"round"},"paint":{"line-color":"$BLUE","line-width":2.2,"line-opacity":0.85,"line-dasharray":[3,2]}},
+{"id":"next-line","type":"line","source":"$SRC_NEXT","layout":{"line-cap":"round"},"paint":{"line-color":"$PURPLE","line-width":4}},
+{"id":"buddy-dot","type":"circle","source":"$SRC_PILOTS","paint":{"circle-radius":9,"circle-color":["get","c"],"circle-stroke-color":"#ffffff","circle-stroke-width":3,"circle-opacity":$old60}},
+{"id":"buddy-label","type":"symbol","source":"$SRC_PILOTS",
+ "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":13,"text-offset":[0,1.2],"text-anchor":"top","text-optional":true},
+ "paint":{"text-color":["get","c"],"text-halo-color":"#ffffff","text-halo-width":2}},
+{"id":"home-line","type":"line","source":"$SRC_HOME","filter":${kind("ln")},
+ "paint":{"line-color":["case",["==",["get","ok"],1],"#19a64a","#e53935"],"line-width":3,"line-opacity":0.9,"line-dasharray":[3,2]}},
+{"id":"home-dot","type":"circle","source":"$SRC_HOME","filter":${kind("pt")},
+ "paint":{"circle-radius":6,"circle-color":"#ffffff","circle-stroke-color":["case",["==",["get","ok"],1],"#19a64a","#e53935"],"circle-stroke-width":3}},
+{"id":"goto-line","type":"line","source":"$SRC_GOTO","filter":${kind("ln")},"paint":{"line-color":"#0a9d58","line-width":4,"line-dasharray":[2,1.2]}},
+{"id":"goto-ring","type":"circle","source":"$SRC_GOTO","filter":${kind("pt")},
+ "paint":{"circle-radius":13,"circle-color":"#0a9d58","circle-opacity":0.18,"circle-stroke-color":"#0a9d58","circle-stroke-width":4}},
+{"id":"goto-label","type":"symbol","source":"$SRC_GOTO","filter":${kind("pt")},
+ "layout":{"text-field":["get","name"],"text-font":$FONT_BOLD,"text-size":14,"text-offset":[0,-1.6],"text-anchor":"bottom","text-allow-overlap":true},
+ "paint":{"text-color":"#075e35","text-halo-color":"#ffffff","text-halo-width":2.5}},
+{"id":"wpt-dot","type":"circle","source":"$SRC_WPT","paint":{"circle-radius":6,"circle-color":"$BLUE","circle-stroke-color":"#ffffff","circle-stroke-width":2.5}},
+{"id":"wpt-label","type":"symbol","source":"$SRC_WPT",
+ "layout":{"text-field":["get","name"],"text-font":$FONT_BOLD,"text-size":13,"text-offset":[0,0.9],"text-anchor":"top","text-optional":true},
+ "paint":{"text-color":"#0b2a6f","text-halo-color":"#ffffff","text-halo-width":2}},
+{"id":"track","type":"line","source":"$SRC_TRACK","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-width":5,"line-color":$liftColor}},
+{"id":"glider","type":"symbol","source":"$SRC_GLIDER",
+ "layout":{"icon-image":"$IMG_GLIDER","icon-rotate":["get","b"],"icon-rotation-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true}}
+]"""
+    }
+
+    /** [baseStyle] (style JSON, e.g. [SkyNavMapStyle.build] or [rasterStyle]) with SkyNav's overlay sources and layers on top. */
+    @Suppress("UNCHECKED_CAST")
+    fun withOverlays(baseStyle: String): String {
+        val style = (Json.parse(baseStyle) as Map<String, Any?>).toMutableMap()
+        val sources = LinkedHashMap(style["sources"].obj())
+        sources.putAll(Json.parse(sourcesJson()).obj())
+        style["sources"] = sources
+        style["layers"] = style["layers"].arr() + Json.parse(layersJson()).arr()
+        if (style["glyphs"] == null) style["glyphs"] = "${SkyNavMapStyle.OFM}/fonts/{fontstack}/{range}.pbf"   // for the labels
+        return Json.stringify(style)
+    }
+
+    /** A plain raster base map (OpenTopoMap, satellite…) as style JSON, so the overlays can go on top of it too. */
+    fun rasterStyle(name: String, tiles: List<String>, attribution: String, maxZoom: Int = 17, tileSize: Int = 256): String =
+        """{"version":8,"name":${q(name)},"sources":{"base":{"type":"raster","tiles":${tiles.joinToString(",", "[", "]") { q(it) }},
+           "tileSize":$tileSize,"maxzoom":$maxZoom,"attribution":${q(attribution)}}},
+           "layers":[{"id":"base","type":"raster","source":"base"}]}"""
+
+    // ---------------- GeoJSON ----------------
+
+    /** Climb-coloured track: one segment per feature, each with its climb [v] (m/s). Points: (lat, lon, climb). */
+    fun trackJson(lats: DoubleArray, lons: DoubleArray, climbs: DoubleArray, count: Int = lats.size): String {
+        val sb = StringBuilder(count * 90 + 64).append("""{"type":"FeatureCollection","features":[""")
+        for (i in 1 until count) {
+            if (i > 1) sb.append(',')
+            sb.append("""{"type":"Feature","properties":{"v":""").append(fmt("%.1f", climbs[i]))
+                .append("""},"geometry":{"type":"LineString","coordinates":[""")
+            coord(sb, lats[i - 1], lons[i - 1]).append(','); coord(sb, lats[i], lons[i])
+            sb.append("]}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    /** The flown track, kept here so the iPhone app can add one fix at a time and ask for the GeoJSON. */
+    class TrackLine {
+        private var lats = DoubleArray(1024); private var lons = DoubleArray(1024); private var climbs = DoubleArray(1024)
+        var size = 0
+            private set
+        fun add(lat: Double, lon: Double, climb: Double) {
+            if (size == lats.size) { lats = lats.copyOf(size * 2); lons = lons.copyOf(size * 2); climbs = climbs.copyOf(size * 2) }
+            lats[size] = lat; lons[size] = lon; climbs[size] = climb; size++
+        }
+        fun clear() { size = 0 }
+        fun json(): String = trackJson(lats, lons, climbs, size)
+    }
+
+    /** The glider at (lat, lon), pointing along [bearing] (degrees, map-relative). */
+    fun gliderJson(lat: Double, lon: Double, bearing: Double): String {
+        val sb = StringBuilder("""{"type":"Feature","properties":{"b":""").append(fmt("%.1f", bearing))
+            .append("""},"geometry":{"type":"Point","coordinates":""")
+        return coord(sb, lat, lon).append("}}").toString()
+    }
+
+    fun airspaceJson(list: List<Airspace>, lat: Double, lon: Double, radiusM: Double = 150_000.0): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        var first = true
+        for (a in list) {
+            if (!a.isNear(lat, lon, radiusM)) continue
+            if (!first) sb.append(','); first = false
+            sb.append("""{"type":"Feature","properties":{"c":""").append(q(a.cls))
+                .append(""","name":""").append(q(a.name)).append("""},"geometry":{"type":"Polygon","coordinates":[[""")
+            a.polygon.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
+            coord(sb.append(','), a.polygon[0].first, a.polygon[0].second)
+            sb.append("]]}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    fun cylindersJson(task: Task?, state: TaskState): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        task?.points?.forEachIndexed { i, tp ->
+            if (i > 0) sb.append(',')
+            val isNext = state.active && i == state.nextIndex && !state.goalReached
+            val c = tp.waypoint
+            val isGoalLine = i == task.goalIndex && task.goalType == GoalType.LINE && i > 0
+            // The goal line is a real line (a flat polygon gets dropped by the map's tiler); the
+            // cylinders' line layer draws it, the fill layer ignores it.
+            val n = if (isNext) 1 else if (i in state.skipped) 2 else 0
+            sb.append("""{"type":"Feature","properties":{"n":$n},"geometry":{"type":""")
+                .append(if (isGoalLine) "\"LineString\",\"coordinates\":[" else "\"Polygon\",\"coordinates\":[[")
+            val r = tp.radius.coerceAtLeast(50.0)
+            // point at distance d (m) and bearing b (deg) from the turnpoint
+            fun at(d: Double, b: Double) {
+                val br = KMath.toRadians(b)
+                val la = c.lat + KMath.toDegrees(d * cos(br) / Geo.EARTH_RADIUS_M)
+                val lo = c.lon + KMath.toDegrees(d * sin(br) / (Geo.EARTH_RADIUS_M * cos(KMath.toRadians(c.lat))))
+                coord(sb, la, lo)
+            }
+            val axis = if (tp.shape == TpShape.SECTOR) task.sectorAxis(i) else null
+            when {
+                isGoalLine -> {
+                    // Goal line: exactly the finish line, through the goal point at right angles to the
+                    // last leg, 2 × radius long (a flat ring, so its outline draws as one single line)
+                    val prev = task.goalLineFrom()   // skips an ESS at the goal itself
+                    val leg = Geo.bearing(prev.lat, prev.lon, c.lat, c.lon)
+                    at(r, leg - 90); sb.append(','); at(0.0, 0.0); sb.append(','); at(r, leg + 90)
+                }
+                axis != null -> {
+                    // FAI 90° sector: from the turnpoint out to the radius, ±45° about its axis
+                    at(0.0, 0.0)
+                    for (k in 0..45) { sb.append(','); at(r, axis - 45 + 2.0 * k) }
+                    sb.append(','); at(0.0, 0.0)
+                }
+                else -> for (k in 0..180) { if (k > 0) sb.append(','); at(r, 360.0 * k / 180) }
+            }
+            sb.append(if (isGoalLine) "]}}" else "]]}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    /** The optimised route: with [ahead] (in flight: from the next cylinder on, as optimised from where you are now,
+     *  so it follows the turnpoints as you actually tagged them), else the whole task from its first point. */
+    fun routeJson(task: Task?, ahead: List<TaskGeometry.P>? = null): String {
+        val pts = ArrayList<Pair<Double, Double>>()
+        if (!ahead.isNullOrEmpty()) ahead.forEach { pts += it.lat to it.lon }
+        else if (task != null && task.points.size >= 2) {
+            TaskGeometry.optimize(task, null, null, 0).forEach { pts += it.lat to it.lon }
+        }
+        if (pts.size < 2) return EMPTY
+        val sb = StringBuilder("""{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[""")
+        pts.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }
+        return sb.append("]}}").toString()
+    }
+
+    /** FAI areas plus the A–B leg as GeoJSON. */
+    fun faiJson(f: FaiState): String {
+        if (!f.active) return EMPTY
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        val parts = ArrayList<String>()
+        for (poly in f.sectors) {
+            val p = StringBuilder("""{"type":"Feature","properties":{"k":"sector"},"geometry":{"type":"Polygon","coordinates":[[""")
+            poly.forEachIndexed { k, (la, lo) -> if (k > 0) p.append(','); coord(p, la, lo) }
+            p.append(','); coord(p, poly[0].first, poly[0].second)
+            parts += p.append("]]}}").toString()
+        }
+        fun ring(kind: String, pts: List<Pair<Double, Double>>, closed: Boolean) {
+            if (pts.size < 2) return
+            val p = StringBuilder("""{"type":"Feature","properties":{"k":"$kind"},"geometry":{"type":"LineString","coordinates":[""")
+            pts.forEachIndexed { k, (la, lo) -> if (k > 0) p.append(','); coord(p, la, lo) }
+            if (closed) { p.append(','); coord(p, pts[0].first, pts[0].second) }
+            parts += p.append("]}}").toString()
+        }
+        for ((km, pts) in f.rings) if (pts.size >= 2) {
+            val p = StringBuilder("""{"type":"Feature","properties":{"k":"ring","label":"$km km"},"geometry":{"type":"LineString","coordinates":[""")
+            pts.forEachIndexed { k, (la, lo) -> if (k > 0) p.append(','); coord(p, la, lo) }
+            parts += p.append("]}}").toString()
+        }
+        ring("best", f.best, closed = true)
+        ring("cand", f.candidate, closed = true)
+        if (f.candidate.isNotEmpty()) {
+            val p = StringBuilder("""{"type":"Feature","properties":{"k":"close"},"geometry":{"type":"Point","coordinates":""")
+            coord(p, f.closeLat, f.closeLon)
+            parts += p.append("}}").toString()
+        }
+        return sb.append(parts.joinToString(",")).append("]}").toString()
+    }
+
+    /** Purple leg from the glider to the next cylinder's optimised touch point. */
+    fun nextLegJson(state: TaskState, lat: Double?, lon: Double?): String {
+        val first = state.route.firstOrNull()
+        if (!state.active || state.goalReached || first == null || lat == null || lon == null) return EMPTY
+        val sb = StringBuilder("""{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[""")
+        coord(sb, lat, lon).append(','); coord(sb, first.lat, first.lon)
+        return sb.append("]}}").toString()
+    }
+
+    /** Ring of the start cylinder with its gate state, or an empty collection when not needed. */
+    fun startJson(task: Task?, open: Boolean?): String {
+        val sss = task?.sssIndex ?: -1
+        if (task == null || sss < 0 || open == null) return EMPTY
+        val tp = task.points[sss]
+        val sb = StringBuilder("""{"type":"Feature","properties":{"open":${if (open) 1 else 0},"label":"${if (open) "OPEN" else "CLOSED"}"},""")
+            .append(""""geometry":{"type":"LineString","coordinates":[""")
+        val c = tp.waypoint
+        val r = tp.radius.coerceAtLeast(50.0)
+        for (k in 0..180) {
+            val a = 2 * KMath.PI * k / 180
+            val la = c.lat + KMath.toDegrees(r * cos(a) / Geo.EARTH_RADIUS_M)
+            val lo = c.lon + KMath.toDegrees(r * sin(a) / (Geo.EARTH_RADIUS_M * cos(KMath.toRadians(c.lat))))
+            if (k > 0) sb.append(','); coord(sb, la, lo)
+        }
+        return sb.append("]}}").toString()
+    }
+
+    fun homeJson(toLat: Double, toLon: Double, lat: Double, lon: Double, reachable: Boolean): String {
+        val ok = if (reachable) 1 else 0
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"k":"pt","ok":$ok},"geometry":{"type":"Point","coordinates":""")
+        coord(sb, toLat, toLon)
+        sb.append("""}},{"type":"Feature","properties":{"k":"ln","ok":$ok},"geometry":{"type":"LineString","coordinates":[""")
+        coord(sb, lat, lon); sb.append(','); coord(sb, toLat, toLon)
+        return sb.append("]}}]}").toString()
+    }
+
+    fun gotoJson(name: String, lat: Double, lon: Double, fromLat: Double, fromLon: Double, hasFix: Boolean): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"k":"pt","name":""")
+            .append(q(name)).append("""},"geometry":{"type":"Point","coordinates":""")
+        coord(sb, lat, lon)
+        sb.append("}}")
+        if (hasFix) {
+            sb.append(""",{"type":"Feature","properties":{"k":"ln"},"geometry":{"type":"LineString","coordinates":[""")
+            coord(sb, fromLat, fromLon); sb.append(','); coord(sb, lat, lon)
+            sb.append("]}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    fun waypointsJson(list: List<Waypoint>, lat: Double, lon: Double, radiusM: Double = 100_000.0): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        var first = true
+        for (w in list) {
+            if (lat != 0.0 && Geo.distance(lat, lon, w.lat, w.lon) > radiusM) continue
+            if (!first) sb.append(','); first = false
+            sb.append("""{"type":"Feature","properties":{"name":""").append(q(w.name))
+                .append(""","land":${w.isLanding}},"geometry":{"type":"Point","coordinates":""")
+            coord(sb, w.lat, w.lon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    /** A pilot on the map: dot in the pilot's own colour, with [label] ("ROH 1450 +1.2"); faded when [ageS] > 60. */
+    data class PilotDot(val id: String, val label: String, val lat: Double, val lon: Double, val ageS: Int)
+
+    /** Each pilot's own colour, the same on every phone. */
+    fun pilotColor(id: String): String = BUDDY_COLORS[id.hashCode().mod(BUDDY_COLORS.size)]
+
+    fun pilotsJson(list: List<PilotDot>): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        list.forEachIndexed { i, b ->
+            if (i > 0) sb.append(',')
+            sb.append("""{"type":"Feature","properties":{"label":""").append(q(b.label))
+                .append(""","id":${q(b.id)},"c":"${pilotColor(b.id)}","age":${b.ageS}},"geometry":{"type":"Point","coordinates":""")
+            coord(sb, b.lat, b.lon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    internal fun coord(sb: StringBuilder, lat: Double, lon: Double): StringBuilder =
+        sb.append('[').append(fmt("%.6f,%.6f", lon, lat)).append(']')
+
+    internal fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+}

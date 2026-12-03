@@ -1,0 +1,39 @@
+# SkyNav live server (free, about 10 minutes, one time)
+
+This small server passes positions between SkyNav phones:
+- you see all SkyNav pilots flying within 60 km on your map;
+- your retrieve driver or friends follow you on a web page (your "live link").
+
+It runs on Cloudflare Workers. The free plan is plenty for a club or comp: about 100,000 requests a day,
+and one pilot sends one request every 10 seconds.
+
+## Deploy
+
+1. Create a free account at https://dash.cloudflare.com/sign-up
+2. Install Node.js (LTS) from https://nodejs.org on your computer.
+3. Open a terminal in this `server` folder and run:
+   ```
+   npm install -g wrangler
+   wrangler login          # opens the browser – allow access
+   wrangler deploy
+   ```
+4. Wrangler prints the address, e.g. `https://skynav-live.<your-name>.workers.dev`.
+   Opening it in a browser should show "SkyNav live server is running."
+5. In the app: Settings → Live tracking & nearby pilots → paste that address.
+   Every pilot who should see the others uses the same address (share it with your club).
+
+## Sharp satellite map on the live pages (optional)
+
+Without a key the live pages' Satellite button uses Sentinel-2 imagery (free, about 10 m per pixel).
+For sharp imagery, give the server a MapTiler key:
+```
+npx wrangler secret put MAPTILER_KEY
+```
+In your MapTiler account restrict the key to your server's address (Allowed HTTP origins), because
+the key is visible in the page. If MapTiler refuses (monthly limit used up), the page switches back to Sentinel-2.
+
+## Privacy
+
+- A pilot is only shown while their app has "Share my position while flying" switched on **and** they are flying.
+- Positions older than 3 minutes are hidden. Tracks are kept only in the server's memory, for at most 12 hours.
+- Other pilots only see a short id, so they can't open your live link. Only people you send the link to can follow you.

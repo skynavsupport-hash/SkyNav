@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkyNav competition scoring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same chart-paper look as the Task Builder: navy ink, SkyNav purple for tasks, tabular numbers for results. */
+:root { --paper:#f3f6f8; --panel:#fff; --ink:#142235; --muted:#5a6b7f; --line:#d6dee6; --task:#7b2fb5; --task-soft:rgba(123,47,181,.10);
+  --sky:#2a6fb0; --ok:#1f8a4c; --warn:#b5470b; --gold:#b88a00;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root { --paper:#0e151d; --panel:#16212c; --ink:#e6edf4; --muted:#93a4b6; --line:#2a3a4a;
+  --task:#c17cf2; --task-soft:rgba(193,124,242,.14); --sky:#6fb0ec; --ok:#4cc27f; --warn:#f0905a; --gold:#e0b84a; color-scheme:dark; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 var(--body); }
+header { padding:18px 22px 10px; border-bottom:1px solid var(--line); background:var(--panel); }
+header .brand { font:600 13px var(--display); letter-spacing:.08em; text-transform:uppercase; color:var(--task); text-decoration:none; }
+h1 { font:700 30px/1.1 var(--display); margin:4px 0 2px; }
+h2 { font:600 22px/1.2 var(--display); margin:22px 0 8px; }
+h3 { font:600 17px var(--display); margin:16px 0 6px; }
+.sub { color:var(--muted); }
+main { max-width:1180px; margin:0 auto; padding:14px 22px 60px; }
+nav.tabs { display:flex; gap:4px; flex-wrap:wrap; margin:14px 0 4px; }
+nav.tabs button { font:600 15px var(--display); letter-spacing:.02em; border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:6px 14px; border-radius:7px; cursor:pointer; }
+nav.tabs button.on { background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:12px 0; }
+label { display:inline-flex; flex-direction:column; gap:3px; font-size:13px; color:var(--muted); margin:0 12px 10px 0; }
+input, select, textarea { font:15px var(--body); color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:7px; padding:7px 9px; }
+textarea { width:100%; min-height:90px; font:13px ui-monospace,Menlo,monospace; }
+button.btn { font:600 15px var(--display); letter-spacing:.03em; border:0; border-radius:8px; padding:8px 16px; cursor:pointer; background:var(--task); color:#fff; }
+button.btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+button.btn.small { padding:4px 10px; font-size:13px; }
+button.btn:disabled { opacity:.5; cursor:default; }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+th { text-align:left; font:600 13px var(--display); letter-spacing:.04em; text-transform:uppercase; color:var(--muted); border-bottom:2px solid var(--line); padding:6px 8px; white-space:nowrap; }
+td { border-bottom:1px solid var(--line); padding:6px 8px; vertical-align:top; }
+td.num, th.num { text-align:right; }
+tr.goal td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
+.pill { display:inline-block; font:600 12px var(--display); letter-spacing:.05em; padding:1px 8px; border-radius:20px; background:var(--task-soft); color:var(--task); }
+.pill.ok { background:rgba(31,138,76,.12); color:var(--ok); } .pill.warn { background:rgba(181,71,11,.12); color:var(--warn); }
+.msg { margin:8px 0; padding:8px 12px; border-radius:8px; background:var(--task-soft); }
+.msg.err { background:rgba(181,71,11,.12); color:var(--warn); }
+.msg.ok { background:rgba(31,138,76,.12); color:var(--ok); }
+.mono { font-family:ui-monospace,Menlo,monospace; }
+.big { font:700 34px var(--display); letter-spacing:.06em; }
+.row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+.muted { color:var(--muted); } .small { font-size:13px; }
+.scroll { overflow-x:auto; }
+details summary { cursor:pointer; color:var(--sky); }
+a { color:var(--sky); }
+</style></head>
+<body>
+<header><a class="brand" href="/">SkyNav</a> <span class="sub">· competition scoring</span>
+<h1 id="title">Competition scoring</h1><div class="sub" id="subtitle"></div>
+<nav class="tabs" id="tabs"></nav></header>
+<main id="main"></main>
+<script>
+/*__SCORELIB__*/
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (path, opts = {}) => {
+  const r = await fetch("/api/comp" + path, { ...opts, headers: { "content-type": "application/json", ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({ error: "Server error " + r.status }));
+  if (!r.ok) throw new Error(j.error || "Server error " + r.status);
+  return j;
+};
+const parts = location.pathname.split("/").filter(Boolean);   // comp, CODE, admin
+const CODE = (parts[1] || "").toUpperCase();
+const ADMIN = parts[2] === "admin";
+const hms = (s) => { if (s == null) return ""; s = Math.round(s); return Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const clock = (date, sUtc) => { if (sUtc == null || !date) return ""; const d = new Date(Date.parse(date + "T00:00:00Z") + sUtc * 1000); return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+const km = (m) => (m / 1000).toFixed(2);
+// local HH:MM on the task date <-> seconds of day UTC (task times are UTC)
+const localHm = (date, sUtc) => { const d = new Date(Date.parse(date + "T00:00:00Z") + sUtc * 1000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const utcSecs = (date, hm) => Math.round((new Date(date + "T" + hm + ":00").getTime() - Date.parse(date + "T00:00:00Z")) / 1000);
+let C = null, RESULTS = {}, PIN = "";
+
+function tabs(list, current, onPick) {
+  $("tabs").innerHTML = list.map(([k, t]) => `<button data-k="${k}" class="${k === current ? "on" : ""}">${esc(t)}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach((b) => b.onclick = () => onPick(b.dataset.k));
+}
+function msg(el, text, kind) { el.innerHTML = text ? `<div class="msg ${kind || ""}">${esc(text)}</div>` : ""; }
+
+// ======================= /comp : create or open =======================
+function startPage() {
+  $("title").textContent = "Competition scoring";
+  $("subtitle").textContent = "CIVL GAP scoring for paragliding comps: pilots send their tracks from SkyNav or upload IGC files, you check them and publish the results.";
+  $("main").innerHTML = `
+  <div class="card"><h2>New competition</h2>
+    <div class="row"><label>Name<input id="cname" placeholder="Kamshet Open 2026" size="30"></label>
+    <label>Place<input id="cplace" placeholder="Kamshet, India" size="22"></label>
+    <label>Organiser PIN (optional, 6+ characters)<input id="cpin" placeholder="made for you if empty" size="20"></label>
+    <button class="btn" id="create">Create competition</button></div><div id="cmsg"></div></div>
+  <div class="card"><h2>Open a competition</h2>
+    <div class="row"><label>Comp code<input id="ocode" placeholder="ABC123" size="10" class="mono"></label>
+    <button class="btn ghost" id="open">Results and track upload</button><button class="btn ghost" id="openadmin">Organiser</button></div></div>`;
+  $("create").onclick = async () => {
+    try {
+      const r = await api("", { method: "POST", body: JSON.stringify({ name: $("cname").value, place: $("cplace").value, pin: $("cpin").value }) });
+      try { sessionStorage.setItem("pin:" + r.code, r.pin); } catch (e) {}
+      $("cmsg").innerHTML = `<div class="msg ok">Created. <b>Comp code:</b> <span class="big mono">${esc(r.code)}</span> (pilots enter this in SkyNav or on the results page)<br>
+        <b>Organiser PIN:</b> <span class="mono">${esc(r.pin)}</span>. Write it down now: it can't be shown again.<br>
+        <a href="/comp/${esc(r.code)}/admin">Open the organiser page</a> · <a href="/comp/${esc(r.code)}">Public results page</a></div>`;
+    } catch (e) { msg($("cmsg"), e.message, "err"); }
+  };
+  const go = (adm) => { const c = $("ocode").value.trim().toUpperCase(); if (c) location.href = "/comp/" + c + (adm ? "/admin" : ""); };
+  $("open").onclick = () => go(false); $("openadmin").onclick = () => go(true);
+}
+
+// ======================= public page =======================
+async function publicPage(view) {
+  try { C = await api("/" + CODE); RESULTS = (await api("/" + CODE + "/results")).results || {}; }
+  catch (e) { $("main").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  $("title").textContent = C.name; document.title = C.name + " · SkyNav";
+  $("subtitle").innerHTML = `${esc(C.place || "")} · comp code <b class="mono">${esc(C.code)}</b> · ${C.tasks.length} task${C.tasks.length === 1 ? "" : "s"} · ${C.pilots.length} pilots`;
+  const pub = C.tasks.filter((t) => t.published && RESULTS[t.n]);
+  const list = [["overall", "Overall"], ...pub.map((t) => ["t" + t.n, t.name]), ["send", "Send my track"]];
+  view = view || (pub.length ? "overall" : "send");
+  tabs(list, view, (k) => publicPage(k));
+  if (view === "send") return sendPage();
+  if (view === "overall") return overallTable(pub);
+  const t = C.tasks.find((x) => "t" + x.n === view);
+  $("main").innerHTML = taskResultHtml(t, RESULTS[t.n], false);
+}
+function overallTable(pub) {
+  if (!pub.length) { $("main").innerHTML = `<div class="card">No results published yet.</div>`; return; }
+  const res = pub.map((t) => RESULTS[t.n]);
+  const ov = Gap.overall(res, C.pilots, C.params);
+  $("main").innerHTML = `<div class="card scroll"><h2>Overall</h2>
+    <p class="sub small">${ov.ftv ? `FTV ${Math.round(ov.ftv * 100)} %: each pilot's best performances count until their task validities add up to ${(ov.ftvTotal * 1000).toFixed(0)} points.` : "Sum of all task scores."}</p>
+    <table><tr><th class="num">#</th><th>Pilot</th><th>Glider</th>${pub.map((t) => `<th class="num">${esc(t.name)}</th>`).join("")}<th class="num">Total</th></tr>
+    ${ov.rows.filter((r) => r.total > 0 || r.perTask.some((x) => x > 0)).map((r) => `<tr><td class="num">${r.rank}</td><td>${esc(r.name)} <span class="muted small">${esc(r.nat || "")}</span></td><td class="small">${esc(r.glider || "")}</td>
+      ${r.perTask.map((v) => `<td class="num">${v ? v.toFixed(1) : "–"}</td>`).join("")}<td class="num"><b>${r.total.toFixed(1)}</b></td></tr>`).join("")}</table></div>`;
+}
+function taskResultHtml(t, R, admin) {
+  if (!R) return `<div class="card">No results for ${esc(t.name)} yet.</div>`;
+  const v = R.validity, s = R.stats, w = R.weights;
+  return `<div class="card scroll"><h2>${esc(t.name)} <span class="sub small">${esc(t.date || "")}</span></h2>
+  <p class="small sub">Task ${s.taskDistance.toFixed(1)} km (speed section ${s.ssLength.toFixed(1)} km) · ${s.flying} of ${s.present} pilots flew · ${s.goal} in goal${s.ess > s.goal ? `, ${s.ess} at ESS` : ""} ·
+   best distance ${s.bestDistance.toFixed(2)} km${s.bestTime != null ? ` · best time ${hms(s.bestTime * 3600)}` : ""}<br>
+   ${R.stopped ? `<span class="pill warn">stopped</span> announced ${clock(t.date, R.stopped.announced)}, scored to ${clock(t.date, R.stopped.stopTime)}${R.stopped.timePointsReduction ? ` · time points reduction ${R.stopped.timePointsReduction.toFixed(1)}` : ""}${R.stopped && v.task < 0.05 ? " · validity under 0.05: not counted in the overall results" : ""}<br>` : ""}
+   Validity: launch ${(v.launch).toFixed(3)} × distance ${(v.distance).toFixed(3)} × time ${(v.time).toFixed(3)}${v.stopped != null ? ` × stopped ${v.stopped.toFixed(3)}` : ""} = <b>${v.task.toFixed(3)}</b> →
+   available ${R.available.total.toFixed(1)} points: distance ${R.available.distance.toFixed(1)}, time ${R.available.time.toFixed(1)}, leading ${R.available.leading.toFixed(1)}
+   ${R.provisional ? ` · <span class="pill warn">provisional</span>` : ""}</p>
+  <table><tr><th class="num">#</th><th>Pilot</th><th>Glider</th><th class="num">Start</th><th class="num">Time</th><th class="num">km/h</th><th class="num">Distance</th>
+   <th class="num">Dist pts</th><th class="num">Time pts</th><th class="num">Lead pts</th><th class="num">Pen</th><th class="num">Total</th></tr>
+  ${R.pilots.map((p) => `<tr class="${p.goal ? "goal" : ""}"><td class="num">${p.rank ?? ""}</td><td>${esc(p.name)} <span class="muted small">${esc(p.nat || "")}</span>${p.goal ? ` <span class="pill ok">goal</span>` : ""}${p.early ? ` <span class="pill warn">early start</span>` : ""}${p.state === "MD" ? ` <span class="pill">MD</span>` : ""}${p.status ? ` <span class="pill warn">${esc(p.status)}</span>` : ""}
+      ${admin && p.notes && p.notes.length ? `<div class="small muted">${esc(p.notes.join("; "))}</div>` : ""}</td>
+    <td class="small">${esc(p.glider || "")}</td><td class="num">${clock(t.date, p.start)}</td><td class="num">${p.time != null ? hms(p.time) : ""}</td>
+    <td class="num">${p.time ? (s.ssLength / (p.time / 3600)).toFixed(1) : ""}</td><td class="num">${p.status ? "" : p.distance.toFixed(2)}</td>
+    <td class="num">${p.distPts.toFixed(1)}</td><td class="num">${p.timePts.toFixed(1)}</td><td class="num">${p.leadPts.toFixed(1)}</td>
+    <td class="num">${p.penalty ? "−" + p.penalty : ""}${p.penaltyPct ? " −" + p.penaltyPct + "%" : ""}</td><td class="num"><b>${p.total.toFixed(1)}</b></td></tr>`).join("")}</table>
+  <p class="small sub">${esc(R.formula)} · ${R.scoredAt ? "scored " + new Date(R.scoredAt).toLocaleString() : ""}</p></div>`;
+}
+function sendPage() {
+  const today = new Date().toISOString().slice(0, 10);
+  const tasks = C.tasks.slice().reverse();
+  $("main").innerHTML = `<div class="card"><h2>Send my track</h2>
+   <p class="sub">SkyNav pilots: enter the comp code <b class="mono">${esc(C.code)}</b> in SkyNav (Settings → Competition) and your track is sent after landing. Everyone else: upload your IGC file here.</p>
+   <div class="row"><label>Task<select id="stask">${tasks.map((t) => `<option value="${t.n}" ${t.date === today ? "selected" : ""}>${esc(t.name)} · ${esc(t.date || "")}</option>`).join("")}</select></label>
+   <label>Your name<select id="sname"><option value="">– choose –</option>${C.pilots.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}<option value="new">Not in the list…</option></select></label>
+   <label id="newname" style="display:none">Name as registered<input id="sname2" size="22"></label>
+   <label>IGC file<input type="file" id="sfile" accept=".igc,.IGC"></label>
+   <button class="btn" id="send">Send</button></div><div id="smsg"></div></div>`;
+  $("sname").onchange = () => { $("newname").style.display = $("sname").value === "new" ? "" : "none"; };
+  $("send").onclick = async () => {
+    const f = $("sfile").files[0]; if (!f) return msg($("smsg"), "Choose your IGC file", "err");
+    if (!$("sname").value) return msg($("smsg"), "Choose your name", "err");
+    const igc = await f.text();
+    try {
+      const body = { task: +$("stask").value, igc, file: f.name, src: "web" };
+      if ($("sname").value === "new") body.name = $("sname2").value; else body.pilotId = $("sname").value;
+      const r = await api("/" + CODE + "/track", { method: "POST", body: JSON.stringify(body) });
+      msg($("smsg"), `Received: ${r.pilot}'s track for ${r.taskName}. Thank you!`, "ok");
+    } catch (e) { msg($("smsg"), e.message, "err"); }
+  };
+}
+
+// ======================= organiser page =======================
+async function adminPage(view) {
+  try { PIN = PIN || sessionStorage.getItem("pin:" + CODE) || ""; } catch (e) {}
+  if (!PIN) return pinForm();
+  try { C = await api("/" + CODE + "/admin", { headers: { "x-comp-pin": PIN } }); RESULTS = (await api("/" + CODE + "/results")).results || {}; }
+  catch (e) { if (/PIN/.test(e.message)) { PIN = ""; try { sessionStorage.removeItem("pin:" + CODE); } catch (x) {} return pinForm(e.message); } $("main").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  $("title").textContent = C.name + " · organiser"; document.title = C.name + " · organiser";
+  $("subtitle").innerHTML = `Comp code <b class="mono">${esc(C.code)}</b> · <a href="/comp/${esc(C.code)}">public results page</a>`;
+  view = view || (C.tasks.length ? "t" + C.tasks[C.tasks.length - 1].n : "tasks");
+  tabs([["tasks", "Tasks"], ["pilots", "Pilots (" + C.pilots.length + ")"], ...C.tasks.map((t) => ["t" + t.n, "Score " + t.name]), ["settings", "Settings"]], view, (k) => adminPage(k));
+  if (view === "tasks") return tasksAdmin();
+  if (view === "pilots") return pilotsAdmin();
+  if (view === "settings") return settingsAdmin();
+  return scoreAdmin(C.tasks.find((t) => "t" + t.n === view));
+}
+function pinForm(err) {
+  $("title").textContent = "Organiser"; $("tabs").innerHTML = "";
+  $("main").innerHTML = `<div class="card"><h2>Organiser PIN for ${esc(CODE)}</h2><div class="row"><label>PIN<input id="pin" type="password" size="14"></label><button class="btn" id="go">Open</button></div><div id="pmsg"></div></div>`;
+  if (err) msg($("pmsg"), err, "err");
+  $("go").onclick = () => { PIN = $("pin").value.trim(); try { sessionStorage.setItem("pin:" + CODE, PIN); } catch (e) {} adminPage(); };
+}
+const act = (body) => api("/" + CODE + "/admin", { method: "POST", headers: { "x-comp-pin": PIN }, body: JSON.stringify(body) });
+
+function tasksAdmin() {
+  $("main").innerHTML = `<div class="card"><h2>Tasks</h2>
+   <table><tr><th>Task</th><th>Date</th><th class="num">Points</th><th class="num">Distance</th><th>Tracks</th><th>Results</th><th></th></tr>
+   ${C.tasks.map((t) => { let d = ""; try { d = (ScoreEval.prepare(t.task, C.params).distance / 1000).toFixed(1) + " km"; } catch (e) {}
+      return `<tr><td>${esc(t.name)}</td><td>${esc(t.date)}</td><td class="num">${t.task.points.length}</td><td class="num">${d}</td><td>${C.inbox[t.n] || 0}</td>
+      <td>${t.published ? `<span class="pill ok">published</span>` : `<span class="pill">not yet</span>`}</td>
+      <td><button class="btn small ghost" data-del="${t.n}">Delete</button></td></tr>`; }).join("")}</table></div>
+  <div class="card"><h2>Add a task</h2>
+   <p class="sub small">Build it in the <a href="/task" target="_blank">Task Builder</a>, then load its .xctsk file or paste its task code (the text in the QR code, starting XCTSK:).</p>
+   <div class="row"><label>Name<input id="tname" value="Task ${C.tasks.length + 1}" size="12"></label><label>Date flown<input id="tdate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+   <label>.xctsk file<input type="file" id="tfile" accept=".xctsk,.json,.txt"></label></div>
+   <textarea id="ttext" placeholder="…or paste XCTSK:{…} / .xctsk JSON here"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn" id="tadd">Add task</button></div><div id="tmsg"></div></div>`;
+  $("tfile").onchange = async () => { const f = $("tfile").files[0]; if (f) $("ttext").value = await f.text(); };
+  $("tadd").onclick = async () => {
+    try {
+      const task = TaskCore.parseTask($("ttext").value);
+      const pr = TaskCore.problems(task); if (pr.length) throw new Error(pr.join(" "));
+      await act({ action: "task-add", name: $("tname").value, date: $("tdate").value, task });
+      adminPage("tasks");
+    } catch (e) { msg($("tmsg"), e.message, "err"); }
+  };
+  $("main").querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Delete this task, its tracks and results? This can't be undone.")) return;
+    await act({ action: "task-delete", n: +b.dataset.del }); adminPage("tasks");
+  });
+}
+
+function pilotsAdmin() {
+  const ps = C.pilots.slice().sort((a, b) => a.name.localeCompare(b.name));
+  $("main").innerHTML = `<div class="card scroll"><h2>Pilots</h2>
+   <table><tr><th>Name</th><th>Glider</th><th>Nation</th><th>CIVL ID</th><th>Sex</th><th>Via</th><th></th></tr>
+   ${ps.map((p) => `<tr data-id="${p.id}"><td><input value="${esc(p.name)}" data-f="name" size="22"></td><td><input value="${esc(p.glider || "")}" data-f="glider" size="18"></td>
+     <td><input value="${esc(p.nat || "")}" data-f="nat" size="4"></td><td><input value="${esc(p.civl || "")}" data-f="civl" size="8"></td>
+     <td><select data-f="sex"><option value=""></option><option ${p.sex === "M" ? "selected" : ""}>M</option><option ${p.sex === "F" ? "selected" : ""}>F</option></select></td>
+     <td class="small">${p.selfAdded ? `<span class="pill warn">added by upload</span>` : ""}${p.appId ? ` <span class="pill">SkyNav</span>` : ""}</td>
+     <td><button class="btn small ghost" data-del="${p.id}">Remove</button></td></tr>`).join("")}</table>
+   <div class="row" style="margin-top:10px"><button class="btn" id="psave">Save changes</button></div><div id="pmsg"></div></div>
+  <div class="card"><h2>Add pilots</h2><p class="sub small">One pilot per line: name, glider, nation, CIVL ID, sex (M/F). Only the name is needed.</p>
+   <textarea id="plist" placeholder="Asha Patil, Ozone Rush 6, IND, 12345, F"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn" id="padd">Add</button></div></div>`;
+  $("psave").onclick = async () => {
+    const pilots = [...$("main").querySelectorAll("tr[data-id]")].map((tr) => { const o = { id: tr.dataset.id }; tr.querySelectorAll("[data-f]").forEach((i) => o[i.dataset.f] = i.value); return o; });
+    try { await act({ action: "pilot-save", pilots }); msg($("pmsg"), "Saved", "ok"); C.pilots = (await api("/" + CODE + "/admin", { headers: { "x-comp-pin": PIN } })).pilots; } catch (e) { msg($("pmsg"), e.message, "err"); }
+  };
+  $("padd").onclick = async () => {
+    const pilots = $("plist").value.split(/\n/).map((l) => l.split(",").map((x) => x.trim())).filter((a) => a[0]).map(([name, glider, nat, civl, sex]) => ({ name, glider, nat, civl, sex: (sex || "").toUpperCase() }));
+    await act({ action: "pilot-save", pilots }); adminPage("pilots");
+  };
+  $("main").querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Remove this pilot and their tracks?")) return;
+    await act({ action: "pilot-delete", id: b.dataset.del }); adminPage("pilots");
+  });
+}
+
+function settingsAdmin() {
+  const P = C.params;
+  const f = (k, label, step) => `<label>${label}<input data-p="${k}" type="number" step="${step}" value="${P[k]}" size="6"></label>`;
+  $("main").innerHTML = `<div class="card"><h2>Competition</h2><div class="row"><label>Name<input id="sname" value="${esc(C.name)}" size="28"></label><label>Place<input id="splace" value="${esc(C.place || "")}" size="22"></label></div></div>
+  <div class="card"><h2>GAP parameters (paragliding)</h2>
+   <p class="sub small">Set these before the first task and keep them for the whole competition, as published in your local regulations.</p>
+   <div class="row">${f("nomDist", "Nominal distance (km)", 1)}${f("minDist", "Minimum distance (km)", 0.5)}${f("nomTime", "Nominal time (hours)", 0.25)}
+   ${f("nomGoal", "Nominal goal (0–1)", 0.05)}${f("ltr", "Leading time ratio (0–0.26)", 0.01)}</div>
+   <div class="row">${f("tolerance", "Cylinder tolerance (fraction, 2026: 0)", 0.0005)}${f("minTolerance", "Absolute tolerance (m, 2026: 5)", 1)}${f("scoreBack", "Stopped task score-back (min)", 1)}
+   <label>Overall total<select data-p="ftv"><option value="0" ${!P.ftv ? "selected" : ""}>Sum of tasks</option><option value="0.2" ${P.ftv == 0.2 ? "selected" : ""}>FTV 20 % (up to 6 tasks)</option><option value="0.25" ${P.ftv == 0.25 ? "selected" : ""}>FTV 25 % (7 or more)</option></select></label></div>
+   <button class="btn" id="ssave">Save</button><div id="smsg"></div></div>
+  <div class="card"><h2>Organiser PIN</h2><div class="row"><label>New PIN<input id="npin" size="14"></label><button class="btn ghost" id="pinsave">Change PIN</button></div><div id="pinmsg"></div></div>`;
+  $("ssave").onclick = async () => {
+    const params = {}; $("main").querySelectorAll("[data-p]").forEach((i) => params[i.dataset.p] = +i.value);
+    try { await act({ action: "meta", name: $("sname").value, place: $("splace").value, params }); msg($("smsg"), "Saved", "ok"); } catch (e) { msg($("smsg"), e.message, "err"); }
+  };
+  $("pinsave").onclick = async () => {
+    try { await act({ action: "pin", newPin: $("npin").value }); PIN = $("npin").value.trim(); try { sessionStorage.setItem("pin:" + CODE, PIN); } catch (e) {} msg($("pinmsg"), "PIN changed", "ok"); } catch (e) { msg($("pinmsg"), e.message, "err"); }
+  };
+}
+
+// ---- scoring one task: tracks, statuses, evaluate, score, publish
+let LAST = null;
+function scoreAdmin(t) {
+  const inbox = (C.inboxDetail && C.inboxDetail[t.n]) || {};
+  const st = (C.status && C.status[t.n]) || {};
+  const ps = C.pilots.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const withTrack = ps.filter((p) => inbox[p.id]).length;
+  $("main").innerHTML = `<div class="card scroll"><h2>${esc(t.name)} <span class="sub small">${esc(t.date)}</span></h2>
+   <p class="sub small">${withTrack} of ${ps.length} pilots have a track. Mark pilots who didn't fly as <b>DNF</b>, pilots not at launch as <b>ABS</b>, and pilots seen launching who have no valid track as <b>MD</b> (minimum distance); pilots with neither a track nor a mark can't be scored.</p>
+   <div class="row"><label>Task stopped? Stop announced at (local time)<input id="stopat" type="time" step="60" value="${t.stopped != null ? localHm(t.date, t.stopped) : ""}"></label>
+    <button class="btn small ghost" id="stopsave">Save stop time</button><span class="small muted">Leave empty for a normal task. Scored up to ${C.params.scoreBack ?? 5} min before the announcement (S7F 13.4).</span></div>
+   <table><tr><th>Pilot</th><th>Track</th><th>Status</th><th>Penalty (pts)</th><th>Penalty (%)</th><th>Upload IGC for this pilot</th><th></th></tr>
+   ${ps.map((p) => { const s = st[p.id] || {}, tr = inbox[p.id]; return `<tr data-id="${p.id}"><td>${esc(p.name)}</td>
+     <td class="small">${tr ? `<span class="pill ok">${tr.src === "app" ? "SkyNav" : "upload"}</span> ${new Date(tr.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : `<span class="muted">none</span>`}</td>
+     <td><select data-s="state"><option value="">–</option><option ${s.state === "DNF" ? "selected" : ""}>DNF</option><option ${s.state === "ABS" ? "selected" : ""}>ABS</option><option value="MD" ${s.state === "MD" ? "selected" : ""} title="Launch seen by officials, no valid track">MD</option></select></td>
+     <td><input data-s="penalty" type="number" step="1" value="${s.penalty || ""}" style="width:80px"></td><td><input data-s="penaltyPct" type="number" step="1" value="${s.penaltyPct || ""}" style="width:70px"></td>
+     <td><input type="file" data-up="${p.id}" accept=".igc,.IGC"></td>
+     <td>${tr ? `<button class="btn small ghost" data-dl="${p.id}">Download</button> <button class="btn small ghost" data-del="${p.id}">Remove track</button>` : ""}</td></tr>`; }).join("")}</table>
+   <div class="row" style="margin-top:10px"><button class="btn ghost" id="stsave">Save statuses and penalties</button><button class="btn" id="score">Score this task</button>
+   ${t.published ? `<button class="btn ghost" id="unpub">Withdraw published results</button>` : ""}</div><div id="scmsg"></div></div>
+   <div id="out">${t.published && RESULTS[t.n] ? `<p class="sub">Published results:</p>` + taskResultHtml(t, RESULTS[t.n], true) : ""}</div>`;
+  // saves changed statuses / penalties; the table is the truth, so scoring saves first too
+  async function saveStatuses() {
+    let changed = 0;
+    for (const tr of $("main").querySelectorAll("tr[data-id]")) {
+      const g = (k) => tr.querySelector(`[data-s="${k}"]`).value;
+      const old = st[tr.dataset.id] || {};
+      if ((old.state || "") !== g("state") || (old.penalty || "") != g("penalty") || (old.penaltyPct || "") != g("penaltyPct")) {
+        await act({ action: "status", n: t.n, id: tr.dataset.id, state: g("state") || null, penalty: +g("penalty") || 0, penaltyPct: +g("penaltyPct") || 0 });
+        st[tr.dataset.id] = { state: g("state") || null, penalty: +g("penalty") || 0, penaltyPct: +g("penaltyPct") || 0 }; changed++;
+      }
+    }
+    if (changed) C = await api("/" + CODE + "/admin", { headers: { "x-comp-pin": PIN } });
+    return changed;
+  }
+  $("stsave").onclick = async () => {
+    try { await saveStatuses(); msg($("scmsg"), "Saved", "ok"); } catch (e) { msg($("scmsg"), e.message, "err"); }
+  };
+  $("main").querySelectorAll("[data-up]").forEach((inp) => inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try { await api("/" + CODE + "/track", { method: "POST", body: JSON.stringify({ task: t.n, pilotId: inp.dataset.up, igc: await f.text(), file: f.name, src: "web" }) });
+      adminPage("t" + t.n); } catch (e) { msg($("scmsg"), e.message, "err"); }
+  });
+  $("main").querySelectorAll("[data-dl]").forEach((b) => b.onclick = async () => {
+    const p = ps.find((x) => x.id === b.dataset.dl);
+    const r = await fetch(`/api/comp/${CODE}/igc/${t.n}/${b.dataset.dl}`, { headers: { "x-comp-pin": PIN } });
+    if (!r.ok) return msg($("scmsg"), "Couldn't load the track", "err");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([await r.text()], { type: "application/octet-stream" }));
+    a.download = `${t.date || "task" + t.n}-${(p ? p.name : b.dataset.dl).replace(/[^A-Za-z0-9]+/g, "_")}.igc`; a.click();
+  });
+  $("main").querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Remove this pilot's track for " + t.name + "?")) return;
+    await act({ action: "track-delete", n: t.n, id: b.dataset.del }); adminPage("t" + t.n);
+  });
+  $("stopsave").onclick = async () => {
+    const v = $("stopat").value;
+    try { await saveStatuses(); await act({ action: "task-update", n: t.n, stopped: v ? utcSecs(t.date, v) : null });
+      await adminPage("t" + t.n); msg($("scmsg"), v ? "Stop time saved. Score the task again." : "Stop time cleared. Score the task again.", "ok"); } catch (e) { msg($("scmsg"), e.message, "err"); }
+  };
+  if ($("unpub")) $("unpub").onclick = async () => { await act({ action: "publish", n: t.n, results: null }); adminPage("t" + t.n); };
+  $("score").onclick = async () => {
+    const btn = $("score"); btn.disabled = true;
+    try {
+      await saveStatuses();
+      const tk = { ...t.task, stopped: t.stopped != null ? t.stopped : undefined };
+      const prep = ScoreEval.prepare(tk, C.params);
+      const stopTime = t.stopped != null ? t.stopped - (C.params.scoreBack ?? 5) * 60 : null;
+      const pilots = [], igcs = {};
+      let k = 0;
+      for (const p of ps) {
+        const s = st[p.id] || {};
+        const row = { id: p.id, name: p.name, glider: p.glider, nat: p.nat, sex: p.sex, state: s.state || null, penalty: s.penalty || 0, penaltyPct: s.penaltyPct || 0, ev: null };
+        if (inbox[p.id] && !row.state) {
+          msg($("scmsg"), `Checking tracks… ${++k} of ${withTrack}`);
+          const r = await fetch(`/api/comp/${CODE}/igc/${t.n}/${p.id}`, { headers: { "x-comp-pin": PIN } });
+          if (r.ok) {
+            const text = await r.text(), sig = await ScoreEval.checkSignature(text);
+            igcs[p.id] = ScoreEval.parseIgc(text); row.ev = ScoreEval.evaluate(prep, igcs[p.id], stopTime != null ? { cutoff: stopTime } : {});
+            row.sig = sig;
+          }
+          await new Promise((z) => setTimeout(z, 0));
+        }
+        pilots.push(row);
+      }
+      if (stopTime != null) {
+        // stopped with several gates / time trial: each pilot is scored over the same time window after his start (13.4.4)
+        const evs = {}; pilots.forEach((p) => { if (p.ev) evs[p.id] = p.ev; });
+        const sc = ScoreEval.stopCutoffs(tk, evs, stopTime);
+        for (const p of pilots) if (p.ev && sc.cutoffs[p.id] < stopTime) { p.ev = ScoreEval.evaluate(prep, igcs[p.id], { cutoff: sc.cutoffs[p.id] }); await new Promise((z) => setTimeout(z, 0)); }
+      }
+      for (const p of pilots) if (p.ev) {
+        if (p.ev.date && t.date && p.ev.date !== t.date) p.ev.notes.push(`Track date ${p.ev.date}`);
+        if (p.sig === "valid") p.ev.notes.push("SkyNav signature ✓");
+        else if (p.sig === "invalid") p.ev.notes.push("⚠ SkyNav signature doesn't match: track edited after the flight");
+        delete p.ev.track;
+      }
+      const R = Gap.scoreTask(prep, pilots, C.params);
+      R.scoredAt = Date.now();
+      R.pilots.forEach((p) => { delete p.lc; });
+      const missing = R.pilots.filter((p) => p.status === "NYP").length;
+      R.provisional = missing > 0;
+      LAST = R;
+      $("out").innerHTML = (missing ? `<div class="msg err">${missing} pilot${missing === 1 ? " has" : "s have"} no track and no DNF/ABS mark: they count as present but not flying. Mark them or add their tracks before the final results.</div>` : "") +
+        taskResultHtml(t, R, true) + `<div class="row"><button class="btn" id="publish">Publish these results</button></div>`;
+      $("publish").onclick = async () => { await act({ action: "publish", n: t.n, results: LAST }); msg($("scmsg"), "Published on the public results page", "ok"); RESULTS[t.n] = LAST; };
+      msg($("scmsg"), `Scored ${R.stats.flying} flights.`, "ok");
+    } catch (e) { msg($("scmsg"), e.message, "err"); console.error(e); }
+    btn.disabled = false;
+  };
+}
+
+if (!CODE) startPage();
+else if (ADMIN) adminPage();
+else publicPage();
+</script>
+<script>
+// iPhone/iPad: the file picker greys out types it doesn't know (.igc, .cup, .xctsk…), so drop the type filter
+// there just before it opens; the page checks every file it gets anyway.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  document.addEventListener("click", function (e) { var i = e.target && e.target.closest && e.target.closest("input[type=file]"); if (i && (i.accept || "").indexOf("image") !== 0) i.removeAttribute("accept"); }, true);
+</script>
+</body></html>
