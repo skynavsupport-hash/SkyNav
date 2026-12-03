@@ -36,6 +36,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.skynav4all.skynav
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: SkyNav/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: SkyNav/SkyNav-Bridging-Header.h
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # SkyNavCore.framework, built from ../shared by the Gradle step below
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"

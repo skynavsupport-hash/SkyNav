@@ -49,6 +49,8 @@ struct SkyMapView: UIViewRepresentable {
         private var layersShown = ""
         private var kk7Shown = ""
         private var leeShown = ""
+        /// This MapLibre refused the lee shading's values: left out rather than crash.
+        private var leeBroken = false
         private var trigShown = "?"
         private var convAskedMs: Int64 = 0
         private var opacityShown = ""
@@ -234,25 +236,39 @@ struct SkyMapView: UIViewRepresentable {
         /// Android's lee shading: a second hillshade on the terrain, lit from the wind, only its shadow shown, in red;
         /// faded in from zoom 10 to 11 (one wind direction lights the whole layer, so only at local zooms).
         private func updateLee(_ style: MLNStyle, _ s: AppSettings, _ d: FlightData) {
-            guard let dem = style.source(withIdentifier: "dem"), let base = style.layer(withIdentifier: "hillshade") else { return }
+            guard !leeBroken, let dem = style.source(withIdentifier: "dem"), let base = style.layer(withIdentifier: "hillshade") else { return }
+            // MapLibre takes some hillshade values as one value or as a list (multidirectional); whichever it refuses
+            // raises an Objective-C exception, so each is tried both ways and the lee shading is left out if neither works
+            func put(_ l: MLNStyleLayer, _ key: String, _ v: Any) -> Bool {
+                for value in [v, [v]] as [Any] {
+                    guard let why = SNTry.run({ l.setValue(NSExpression(forConstantValue: value), forKey: key) }) else { return true }
+                    NSLog("SkyNav lee: %@ refused %@: %@", key, value is [Any] ? "a list" : "one value", why)
+                }
+                return false
+            }
             var layer = style.layer(withIdentifier: "lee-shade") as? MLNHillshadeStyleLayer
             if layer == nil {
                 let l = MLNHillshadeStyleLayer(identifier: "lee-shade", source: dem)
-                l.hillshadeHighlightColor = NSExpression(forConstantValue: UIColor.clear)
-                l.hillshadeAccentColor = NSExpression(forConstantValue: UIColor.clear)
-                l.hillshadeIlluminationAnchor = NSExpression(forConstantValue: "map")
-                l.hillshadeExaggeration = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"], 10, 0, 11, 0.5])
-                l.minimumZoomLevel = 10
+                let ok = put(l, "hillshadeHighlightColor", UIColor.clear) && put(l, "hillshadeAccentColor", UIColor.clear)
+                    && SNTry.run({
+                        l.hillshadeIlluminationAnchor = NSExpression(forConstantValue: "map")
+                        l.hillshadeExaggeration = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"], 10, 0, 11, 0.5])
+                        l.minimumZoomLevel = 10
+                    }) == nil
+                guard ok else { leeBroken = true; return }
                 // "basic" (true light angle, light 35° up) where this MapLibre has it: only faces tilted away get red
-                if l.responds(to: NSSelectorFromString("setHillshadeMethod:")) { l.setValue(NSExpression(forConstantValue: "basic"), forKey: "hillshadeMethod") }
-                if l.responds(to: NSSelectorFromString("setHillshadeIlluminationAltitude:")) { l.setValue(NSExpression(forConstantValue: 35), forKey: "hillshadeIlluminationAltitude") }
-                style.insertLayer(l, above: base)
+                if l.responds(to: NSSelectorFromString("setHillshadeMethod:")) { _ = SNTry.run { l.setValue(NSExpression(forConstantValue: "basic"), forKey: "hillshadeMethod") } }
+                if l.responds(to: NSSelectorFromString("setHillshadeIlluminationAltitude:")) { _ = put(l, "hillshadeIlluminationAltitude", NSNumber(value: 35)) }
+                l.isVisible = false
+                guard SNTry.run({ style.insertLayer(l, above: base) }) == nil else { leeBroken = true; return }
                 layer = l
             }
+            guard let layer else { return }
             let from = leeFrom(s, d)
-            layer?.isVisible = from != nil
-            layer?.hillshadeIlluminationDirection = NSExpression(forConstantValue: from ?? 0)
-            layer?.hillshadeShadowColor = NSExpression(forConstantValue: UIColor(red: 212 / 255, green: 42 / 255, blue: 30 / 255, alpha: min(max(s.leeOpacity, 0.1), 0.9)))
+            let color = UIColor(red: 212 / 255, green: 42 / 255, blue: 30 / 255, alpha: min(max(s.leeOpacity, 0.1), 0.9))
+            if put(layer, "hillshadeIlluminationDirection", NSNumber(value: from ?? 0)) && put(layer, "hillshadeShadowColor", color) {
+                layer.isVisible = from != nil
+            } else { layer.isVisible = false; leeBroken = true }
         }
 
         private func kk7Key(_ s: AppSettings, _ d: FlightData, landing: Bool) -> String {
