@@ -439,5 +439,5 @@ object Pages {
     fun withInstrument(t: TileSpec, inst: Inst): TileSpec = t.copy(inst = inst)
     fun withBackground(t: TileSpec, bg: Float): TileSpec = t.copy(bg = bg.coerceIn(0f, 1f))
     /** A new tile in the middle of the area. */
-    fun newTile(inst: Inst): TileSpec = gridMove(TileSpec(inst, 0.34f, 0.45f, 0.32f, 0.1f, TILE_BG))
+    fun makeTile(inst: Inst): TileSpec = gridMove(TileSpec(inst, 0.34f, 0.45f, 0.32f, 0.1f, TILE_BG))
 }

@@ -48,3 +48,8 @@ tasks.withType<AbstractTestTask>().configureEach {
         }
     }
 }
+
+kotlin {
+    // expect/actual classes (Compression, SimpleLock) are stable enough for this use; don't warn on every build
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+}

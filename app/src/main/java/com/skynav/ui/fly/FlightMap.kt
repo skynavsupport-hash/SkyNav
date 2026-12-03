@@ -537,7 +537,7 @@ fun FlightMap(
             val alt = if (b.windAlt > 0) b.windAlt else b.alt.toDouble()
             obs += com.skynav.core.Convergence.Obs(b.lat, b.lon, alt, b.windE, b.windN, b.windAgeS + b.ageS, agl(b.lat, b.lon, alt)) } }
         liveThermals.forEach { t -> if (t.windE != null && t.windN != null)
-            obs += com.skynav.core.Convergence.Obs(t.lat, t.lon, t.alt.toDouble(), t.windE, t.windN, t.ageS, agl(t.lat, t.lon, t.alt.toDouble())) }
+            obs += com.skynav.core.Convergence.Obs(t.lat, t.lon, t.alt.toDouble(), t.windE!!, t.windN!!, t.ageS, agl(t.lat, t.lon, t.alt.toDouble())) }
         // head-on lines only (the slowing-wind bands were dropped: too often terrain, not convergence)
         src.setGeoJson(NavLayers.convergenceJson(com.skynav.core.Convergence.fromWinds(obs), emptyList()))
     }

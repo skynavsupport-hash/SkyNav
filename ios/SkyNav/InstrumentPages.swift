@@ -127,7 +127,7 @@ struct InstrumentPagesView: View {
         let p = min(page, max(pages.count - 1, 0))
         update { all in
             if let i = selected, p < all.count, i < all[p].count { all[p][i] = Pages.shared.withInstrument(t: all[p][i], inst: inst) }
-            else if p < all.count { all[p].append(Pages.shared.newTile(inst: inst)); selected = all[p].count - 1 }
+            else if p < all.count { all[p].append(Pages.shared.makeTile(inst: inst)); selected = all[p].count - 1 }
         }
     }
 
@@ -147,7 +147,7 @@ struct InstrumentPagesView: View {
                 }
             }
         case .newPage:
-            update { all in all.append([Pages.shared.newTile(inst: Inst.vario)]) }
+            update { all in all.append([Pages.shared.makeTile(inst: Inst.vario)]) }
             page = pages.count - 1
         case .deletePage:
             update { all in if all.count > 1, p < all.count { all.remove(at: p) } }
