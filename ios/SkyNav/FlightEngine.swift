@@ -14,6 +14,9 @@ typealias SkyTask = SkyNavCore.Task
 ///
 /// All FlightComputer calls happen on one serial queue (`flightQueue`), as on Android's flight thread.
 final class FlightEngine: ObservableObject {
+    /// The app's engine, for screens that only act on it or read it now and then (Settings): observing it would redraw
+    /// them with every reading.
+    static weak var current: FlightEngine?
     @Published private(set) var data: FlightData
     @Published private(set) var gpsOk = false
     @Published private(set) var baroAvailable = false
@@ -105,6 +108,7 @@ final class FlightEngine: ObservableObject {
     }
 
     func start() {
+        FlightEngine.current = self
         guard !started else { return }
         started = true
         voice.engine = self
@@ -149,10 +153,11 @@ final class FlightEngine: ObservableObject {
             }
         }
 
-        bluetooth.onReading = { [weak self] r, t in self?.flightQueue.async { self?.onExternal(r, t) } }
+        // a Bluetooth vario: ignored while the simulator flies (its real position and pressure would fight the simulated ones)
+        bluetooth.onReading = { [weak self] r, t in self?.flightQueue.async { if self?.demo == nil { self?.onExternal(r, t) } } }
         bluetooth.onGps = { [weak self] f in
             guard let self, f.accuracy <= 30 else { return }
-            self.flightQueue.async { self.lastVarioGpsMs = nowMs(); self.handleFix(f) }
+            self.flightQueue.async { guard self.demo == nil else { return }; self.lastVarioGpsMs = nowMs(); self.handleFix(f) }
         }
         if !settings.btId.isEmpty { bluetooth.reconnect(id: settings.btId, name: settings.btName) }
 

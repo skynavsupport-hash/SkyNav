@@ -1,4 +1,5 @@
 import SwiftUI
+import MapLibre
 import SkyNavCore
 
 /// The flying screen, laid out as Android's FlyScreen: the map; the compass ring around the glider; the instrument
@@ -22,29 +23,10 @@ struct FlyView: View {
             SkyMapView(engine: engine, settings: settings, follow: $follow, handle: mapHandle)
                 .ignoresSafeArea()
 
-            // distance rings, thermal bubbles and the core: under the compass ring
-            AroundGlider(map: mapHandle.map, d: d, rings: settings.layer(.rings), thermalMode: settings.thermalMode, tick: mapHandle.glider)
-                .ignoresSafeArea()
-
-            // compass ring around the glider (Layers → Compass ring), turning with the map
-            // the wind: measured from your circles while recent and from about your height, else the forecast ("fcst")
-            let shownWind = ForecastStore.shared.windToShow(d)
-            if settings.layer(.compass), let g = mapHandle.glider {
-                CompassRing(center: g, mapBearing: mapHandle.bearing, track: engine.heading, moving: engine.compassHeading || d.groundSpeed > 1.5,
-                            wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false)
-                    .ignoresSafeArea()
-            }
-            if settings.windFixed, d.hasFix, let w = shownWind {
-                FixedWindBadge(wind: w.0, forecast: w.1, mapBearing: mapHandle.bearing)
-                    .movable("wind")
-                    .padding(.top, UIScreen.main.bounds.height * 0.32).padding(.leading, UIScreen.main.bounds.width * 0.2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-
-            // your glider on top of the bubbles, core, ring and heading line
-            if let g = mapHandle.glider, d.hasFix {
-                GliderMark(at: g, rotation: engine.heading - mapHandle.bearing).ignoresSafeArea()
-            }
+            // distance rings, thermal bubbles, core, compass ring with the heading line and wind, your glider: redrawn
+            // every frame with the camera, on their own (the rest of the screen only when the flight data changes)
+            AroundGliderLayer(cam: mapHandle.cam, map: mapHandle.map, d: d, settings: settings,
+                              heading: engine.heading, compassHeading: engine.compassHeading, shownWind: ForecastStore.shared.windToShow(d))
 
             // the instrument pages (shared layouts, as on Android), over the whole screen
             InstrumentPagesView(data: d)
@@ -71,7 +53,7 @@ struct FlyView: View {
                         SpeakerButton(onHold: { sheet = .readout }) {
                             if settings.readoutInsts.isEmpty { sheet = .readout } else if !engine.readOut() { noReadout = true }
                         }
-                        CompassNeedle(mapBearing: mapHandle.bearing, northUp: settings.northUp) {
+                        NeedleLayer(cam: mapHandle.cam, northUp: settings.northUp) {
                             settings.northUp.toggle(); follow = true
                         }
                     }
@@ -129,13 +111,11 @@ struct FlyView: View {
 
     private func topBar(_ d: FlightData) -> some View {
         HStack(spacing: 4) {
-            Menu {
-                mainMenu(d)
-            } label: {
-                Image(systemName: "line.3.horizontal").font(.system(size: 19, weight: .semibold)).foregroundStyle(Sky.glassIcon)
-                    .frame(width: 38, height: 38).background(Sky.glass, in: Circle()).overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
-                    .padding(3)
-            }
+            // ☰ on its own: redrawn only when its items change, not with every reading (an open menu flickered)
+            MainMenu(demo: engine.isDemo, flying: d.phase == FlightPhase.flying, sun: Sky.sun,
+                     liveLink: settings.shareLive ? URL(string: settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) + "/live/" + settings.deviceId) : nil,
+                     act: menuDo)
+                .equatable()
             StatusItems(data: d, gpsOk: engine.gpsOk, baro: engine.baroAvailable,
                         btStatus: engine.bluetooth.status, btBattery: engine.bluetooth.battery)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -147,36 +127,32 @@ struct FlyView: View {
         }
     }
 
-    /// ☰: actions (as Android's MainMenu); preferences are in Settings.
-    @ViewBuilder private func mainMenu(_ d: FlightData) -> some View {
-        if engine.isDemo {
-            Button { engine.stopDemo() } label: { Label("Stop the flight simulator", systemImage: "stop.fill") }
+    private func menuDo(_ a: MainMenu.Action) {
+        switch a {
+        case .stopDemo: engine.stopDemo()
+        case .task: sheet = .task
+        case .gotoList: sheet = .gotoList
+        case .endFlight: engine.endFlightNow()
+        case .startFlight: engine.startFlightManually()
+        case .liveOff: engine.status = "Switch on \"Share my position while flying\" in Settings → Pilots nearby & live tracking"
+        case .sendLocation:
+            let d = engine.data
+            if d.hasFix { shareSheet(locationText(d)) } else { engine.status = "No GPS position yet" }
+        case .tracklogs: sheet = .tracklogs
+        case .editLayout: engine.editLayoutRequested = true
+        case .settings: sheet = .settings
+        case .help: sheet = .help
+        case .exit: confirmExit = true
         }
-        Button { sheet = .task } label: { Label("Select task to fly", systemImage: "list.bullet.rectangle") }
-        Button { sheet = .gotoList } label: { Label("Go to waypoint…", systemImage: "location.north.line") }
-        if engine.isDemo {
-        } else if d.phase == FlightPhase.flying {
-            Button { engine.endFlightNow() } label: { Label("End flight now", systemImage: "airplane.arrival") }
-        } else {
-            Button { engine.startFlightManually() } label: { Label("Start flight manually", systemImage: "airplane.departure") }
-        }
-        if settings.shareLive, let url = URL(string: settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) + "/live/" + settings.deviceId) {
-            ShareLink(item: url, message: Text("Follow my flight live: \(url.absoluteString)")) { Label("Share live tracking link", systemImage: "square.and.arrow.up") }
-        } else {
-            Button { engine.status = "Switch on \"Share my position while flying\" in Settings → Pilots nearby & live tracking" } label: {
-                Label("Share live tracking link", systemImage: "square.and.arrow.up")
-            }
-        }
-        if d.hasFix {
-            ShareLink(item: locationText(d)) { Label("Send my location", systemImage: "location.fill") }
-        } else {
-            Button { engine.status = "No GPS position yet" } label: { Label("Send my location", systemImage: "location.fill") }
-        }
-        Button { sheet = .tracklogs } label: { Label("View tracklogs", systemImage: "clock.arrow.circlepath") }
-        Button { engine.editLayoutRequested = true } label: { Label("Edit instrument layout", systemImage: "square.grid.3x3") }
-        Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
-        Button { sheet = .help } label: { Label("Help", systemImage: "questionmark.circle") }
-        Button(role: .destructive) { confirmExit = true } label: { Label("Exit SkyNav", systemImage: "power") }
+    }
+
+    /// The share sheet for text made now (the location when it's tapped, not when the menu was drawn).
+    private func shareSheet(_ text: String) {
+        let vc = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        var top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+        while let p = top?.presentedViewController { top = p }
+        vc.popoverPresentationController?.sourceView = top?.view
+        top?.present(vc, animated: true)
     }
 
     private func locationText(_ d: FlightData) -> String {
@@ -186,6 +162,86 @@ struct FlyView: View {
         let state = d.phase == FlightPhase.flying ? "Flying" : (d.phase == FlightPhase.landed ? "Landed" : "On the ground")
         return "My location (\(time)): \(ll)\n\(state) · \(Fmt.shared.altStr(m: d.altitude))\nhttps://maps.google.com/?q=\(ll)"
     }
+}
+
+/// ☰: actions (as Android's MainMenu); preferences are in Settings.
+struct MainMenu: View, Equatable {
+    enum Action { case stopDemo, task, gotoList, endFlight, startFlight, liveOff, sendLocation, tracklogs, editLayout, settings, help, exit }
+    let demo: Bool
+    let flying: Bool
+    let sun: Bool
+    let liveLink: URL?
+    let act: (Action) -> Void
+    static func == (a: MainMenu, b: MainMenu) -> Bool { a.demo == b.demo && a.flying == b.flying && a.sun == b.sun && a.liveLink == b.liveLink }
+
+    var body: some View {
+        Menu {
+            if demo { Button { act(.stopDemo) } label: { Label("Stop the flight simulator", systemImage: "stop.fill") } }
+            Button { act(.task) } label: { Label("Select task to fly", systemImage: "list.bullet.rectangle") }
+            Button { act(.gotoList) } label: { Label("Go to waypoint…", systemImage: "location.north.line") }
+            if demo {
+            } else if flying {
+                Button { act(.endFlight) } label: { Label("End flight now", systemImage: "airplane.arrival") }
+            } else {
+                Button { act(.startFlight) } label: { Label("Start flight manually", systemImage: "airplane.departure") }
+            }
+            if let url = liveLink {
+                ShareLink(item: url, message: Text("Follow my flight live: \(url.absoluteString)")) { Label("Share live tracking link", systemImage: "square.and.arrow.up") }
+            } else {
+                Button { act(.liveOff) } label: { Label("Share live tracking link", systemImage: "square.and.arrow.up") }
+            }
+            Button { act(.sendLocation) } label: { Label("Send my location", systemImage: "location.fill") }
+            Button { act(.tracklogs) } label: { Label("View tracklogs", systemImage: "clock.arrow.circlepath") }
+            Button { act(.editLayout) } label: { Label("Edit instrument layout", systemImage: "square.grid.3x3") }
+            Button { act(.settings) } label: { Label("Settings", systemImage: "gearshape") }
+            Button { act(.help) } label: { Label("Help", systemImage: "questionmark.circle") }
+            Button(role: .destructive) { act(.exit) } label: { Label("Exit SkyNav", systemImage: "power") }
+        } label: {
+            Image(systemName: "line.3.horizontal").font(.system(size: 19, weight: .semibold)).foregroundStyle(Sky.glassIcon)
+                .frame(width: 38, height: 38).background(Sky.glass, in: Circle()).overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
+                .padding(3)
+        }
+    }
+}
+
+/// The overlays that move with the map every frame (Android draws them inside its CameraScope).
+private struct AroundGliderLayer: View {
+    @ObservedObject var cam: CameraState
+    let map: MLNMapView?
+    let d: FlightData
+    let settings: AppSettings
+    let heading: Double
+    let compassHeading: Bool
+    let shownWind: (Wind, Bool)?
+
+    var body: some View {
+        ZStack {
+            AroundGlider(map: map, d: d, rings: settings.layer(.rings), thermalMode: settings.thermalMode, tick: cam.glider)
+                .ignoresSafeArea()
+            if settings.layer(.compass), let g = cam.glider {
+                CompassRing(center: g, mapBearing: cam.bearing, track: heading, moving: compassHeading || d.groundSpeed > 1.5,
+                            wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false)
+                    .ignoresSafeArea()
+            }
+            if settings.windFixed, d.hasFix, let w = shownWind {
+                FixedWindBadge(wind: w.0, forecast: w.1, mapBearing: cam.bearing)
+                    .movable("wind")
+                    .padding(.top, UIScreen.main.bounds.height * 0.32).padding(.leading, UIScreen.main.bounds.width * 0.2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            // your glider on top of the bubbles, core, ring and heading line
+            if let g = cam.glider, d.hasFix {
+                GliderMark(at: g, rotation: heading - cam.bearing).ignoresSafeArea()
+            }
+        }
+    }
+}
+
+private struct NeedleLayer: View {
+    @ObservedObject var cam: CameraState
+    let northUp: Bool
+    let onTap: () -> Void
+    var body: some View { CompassNeedle(mapBearing: cam.bearing, northUp: northUp, action: onTap) }
 }
 
 /// After Exit SkyNav: everything is stopped; an iPhone app can't close itself, so this says so.

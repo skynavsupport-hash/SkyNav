@@ -273,13 +273,16 @@ private let HITS: [Hit] = [
 // MARK: - the screen
 
 struct SettingsView: View {
-    @EnvironmentObject var engine: FlightEngine
+    /// read and used, not observed: observing would redraw Settings with every GPS and vario reading (the flicker)
+    private var engine: FlightEngine { FlightEngine.current! }
+    @State private var tick = 0
     @ObservedObject private var s = AppSettings.shared
     @State private var open = ""
     @State private var query = ""
     @State private var navTo: String?
 
     var body: some View {
+        let _ = tick
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
@@ -372,6 +375,7 @@ struct SettingsView: View {
         SettingsFold(title: "Simulator", summary: engine.isDemo ? "Running" : "RealTime Flight Simulator · \(s.demoPilots) other pilots", open: $open, id: "sim") {
             SButton(engine.isDemo ? "Stop the flight simulator" : "RealTime Flight Simulator", filled: true) {
                 if engine.isDemo { engine.stopDemo() } else { engine.startDemo() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { tick += 1 }
             }
             .disabled(!engine.isDemo && engine.data.phase == FlightPhase.flying)
             SNote("Flies a simulated flight with thermals in real time: without a task a small FAI triangle, with a task selected it flies the task (start, turnpoints, ESS, goal); both end with a landing. Nothing is recorded or sent.")
@@ -759,12 +763,15 @@ private struct GlideSection: View {
 // MARK: - GPS & altitude
 
 private struct GpsSection: View {
-    @EnvironmentObject var engine: FlightEngine
+    /// read and used, not observed: observing would redraw Settings with every GPS and vario reading (the flicker)
+    private var engine: FlightEngine { FlightEngine.current! }
+    @State private var tick = 0
     @Binding var open: String
     @State private var calib = false
     @State private var elev = ""
     @State private var done = false
     var body: some View {
+        let _ = tick
         SettingsFold(title: "GPS & altitude", summary: engine.isOff ? "GPS & vario off" : (engine.gpsOk ? "GPS & vario on" : "Waiting for GPS"), open: $open, id: "gps") {
             SButton(done ? "✓ Altitude set" : "Calibrate altitude") { elev = ""; calib = true }
             SButton("Turn off GPS & vario") { engine.turnOff() }
@@ -780,6 +787,8 @@ private struct GpsSection: View {
             Text("Without this the altitude is set from GPS. For the best accuracy, on launch type its known elevation" +
                  (engine.data.hasFix ? " (now \(altText(engine.data.altitude)))." : "."))
         }
+        // the status line again every 2 s (not with every reading)
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in tick += 1 }
     }
 }
 
@@ -852,7 +861,9 @@ private struct LiveSection: View {
 // MARK: - Sound & voice
 
 private struct SoundSection: View {
-    @EnvironmentObject var engine: FlightEngine
+    /// read and used, not observed: observing would redraw Settings with every GPS and vario reading (the flicker)
+    private var engine: FlightEngine { FlightEngine.current! }
+    @State private var tick = 0
     @ObservedObject private var s = AppSettings.shared
     @Binding var open: String
     @State private var playing = false

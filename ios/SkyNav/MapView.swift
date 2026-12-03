@@ -66,9 +66,45 @@ struct SkyMapView: UIViewRepresentable {
             guard let map else { return }
             let pt = g.location(in: map)
             let box = CGRect(x: pt.x - 22, y: pt.y - 22, width: 44, height: 44)
-            let ids: Set<String> = ["buddy-dot", "buddy-label", "other-dot", "other-label", "traffic-icon", "traffic-label"]
-            let f = map.visibleFeatures(in: box, styleLayerIdentifiers: ids)
-            if let id = f.compactMap({ $0.attribute(forKey: "id") as? String }).first { parent.handle.tapped = Tapped(id: id) }
+            // a pilot, an aircraft or a live thermal: whichever is nearest to the finger (a thermal dot often has the
+            // pilots climbing in it right next to it)
+            let ids: Set<String> = ["buddy-dot", "buddy-label", "other-dot", "other-label", "traffic-icon", "traffic-label", "lth-dot"]
+            var best: (d: CGFloat, id: String?, th: Int?)?
+            for f in map.visibleFeatures(in: box, styleLayerIdentifiers: ids) {
+                let q = map.convert(f.coordinate, toPointTo: map)
+                let dist = hypot(q.x - pt.x, q.y - pt.y)
+                let id = f.attribute(forKey: "id") as? String
+                let th = id == nil ? (f.attribute(forKey: "i") as? NSNumber)?.intValue : nil
+                if id == nil && th == nil { continue }
+                if best == nil || dist < best!.d { best = (dist, id, th) }
+            }
+            if let id = best?.id { parent.handle.tapped = Tapped(id: id) }
+            else if let i = best?.th, let p = thermalPick(i) { parent.handle.picked = p }
+        }
+
+        /// A live thermal's details, as Android's: when and by how many it was climbed, its top, and where the core is at
+        /// your height (the column leans with the wind; the dot is drawn there, and Go to aims there).
+        private func thermalPick(_ i: Int) -> PickedPoint? {
+            let e = parent.engine
+            guard i >= 0, i < e.liveThermals.count else { return nil }
+            let t = e.liveThermals[i], d = e.data
+            let ground = e.terrain.cache.at(lat: t.lat, lon: t.lon)
+            let lean = d.hasFix ? LiveThermals.shared.coreAt(t: t, ground: ground, now: d.wind, myAlt: d.altitude) : nil
+            let mins = Int(t.ageS / 60)
+            let ago = mins < 1 ? "just now" : (mins < 60 ? "\(mins) min ago" : "\(mins / 60) h \(mins % 60) min ago")
+            var note = ""
+            let lift = t.kind == 76   // 'L'
+            if lift { note += "Lift, not a thermal: a weak or broken climb, or air going up along a line (a lift band).\n" }
+            note += "Climbed \(ago)" + (t.pilots > 1 ? " by \(t.pilots) pilots" : "") + ", up to \(Fmt.shared.altStr(m: Double(t.top)))."
+            if let l = lean, l.shift > 0 {
+                let dirs = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+                note += "\nAt your height (\(Fmt.shared.altStr(m: d.altitude))) the core is about \(Fmt.shared.distStr(m: l.shift)) " +
+                    "\(dirs[Int(((l.bearing + 22.5).truncatingRemainder(dividingBy: 360)) / 45) % 8]) of where it was reported, because the column " +
+                    "leans with the wind; the dot is drawn there. Go to aims there."
+            }
+            if lean?.turned == true { note += "\nThe wind has turned since it was reported: the thermal may have moved or stopped." }
+            let title = (lift ? "Lift " : "Thermal ") + String(format: "+%.1f ", t.avg) + Fmt.shared.varioU
+            return PickedPoint(lat: lean?.lat ?? t.lat, lon: lean?.lon ?? t.lon, waypoint: nil, title: title, note: note)
         }
 
         @objc func longPress(_ g: UILongPressGestureRecognizer) {
@@ -230,7 +266,8 @@ struct SkyMapView: UIViewRepresentable {
             let base: Double
             if thermal {
                 if savedZoom == nil { savedZoom = cur }
-                base = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4)), 19)
+                // as Android's (zoom 15.6 at 1×), and 1.5× closer on iPhone, as asked after flying both
+                base = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4) * 1.5), 19)
             } else if let z = landZoom { savedZoom = nil; base = z }
             else if let z = taskZoom { savedZoom = nil; base = z }
             else if let z = xcZoom { savedZoom = nil; base = z }
@@ -372,6 +409,8 @@ struct SkyMapView: UIViewRepresentable {
 
         /// The compass needle and ring follow the map as it turns and moves.
         func mapViewRegionIsChanging(_ mapView: MLNMapView) { publishCamera(mapView) }
+        /// every frame the map draws (also during the gliding camera), so the overlays move with it
+        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) { publishCamera(mapView) }
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             publishCamera(mapView)
             // relative height colours: re-sampled once the map has settled (a new call cancels the wait)
@@ -423,9 +462,10 @@ struct SkyMapView: UIViewRepresentable {
             let b = map.direction
             let at = parent.follow && lastCenteredMs > 0 ? map.centerCoordinate : CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon)
             let g: CGPoint? = d.hasFix ? map.convert(at, toPointTo: map) : nil
-            if abs(h.bearing - b) > 0.5 { h.bearing = b }
-            if let g, let old = h.glider, abs(old.x - g.x) < 0.5 && abs(old.y - g.y) < 0.5 { return }
-            h.glider = g
+            let c = h.cam
+            if abs(c.bearing - b) > 0.2 { c.bearing = b }
+            if let g, let old = c.glider, abs(old.x - g.x) < 0.3 && abs(old.y - g.y) < 0.3 { return }
+            c.glider = g
         }
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
@@ -439,11 +479,19 @@ struct SkyMapView: UIViewRepresentable {
 
 /// The map view and its current style file, for the buttons around the map; and where the map points and where
 /// the glider is on screen, for the compass needle and ring.
+/// The camera as the overlays need it, every screen frame: its own object, so only the overlays drawn over the map
+/// (rings, bubbles, compass ring, glider, needle) redraw each frame, not the whole flying screen (as Android's CameraScope).
+final class CameraState: ObservableObject {
+    @Published var bearing: Double = 0
+    @Published var glider: CGPoint?
+}
+
 final class MapHandle: ObservableObject {
     weak var map: MLNMapView?
     var styleURL: URL?
-    @Published var bearing: Double = 0
-    @Published var glider: CGPoint?
+    let cam = CameraState()
+    var bearing: Double { cam.bearing }
+    var glider: CGPoint? { cam.glider }
     /// A point held on the map, for the Go to dialog.
     @Published var picked: PickedPoint?
     /// A pilot, an aircraft or the flight alert tapped: its details (PilotDialogs.swift).
@@ -455,6 +503,9 @@ struct PickedPoint: Identifiable {
     let lat: Double
     let lon: Double
     let waypoint: Waypoint?
+    /// A live thermal tapped: its title ("Thermal +2.1 m/s") and what's known about it (Android's).
+    var title: String? = nil
+    var note: String? = nil
     var id: String { "\(lat),\(lon)" }
 }
 

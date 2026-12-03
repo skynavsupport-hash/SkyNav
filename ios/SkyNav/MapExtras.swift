@@ -245,10 +245,11 @@ struct GoToDialog: View {
         let wp = p.waypoint
         let terrain = engine.terrain.cache.at(lat: p.lat, lon: p.lon)?.doubleValue
         let elev: Double? = (wp?.elevation ?? 0) > 0 ? wp!.elevation : terrain
-        let name = wp?.name ?? String(format: "%.4f, %.4f", p.lat, p.lon)
+        let name = wp?.name ?? p.title ?? String(format: "%.4f, %.4f", p.lat, p.lon)
         NavigationStack {
             VStack(alignment: .leading, spacing: 6) {
                 if let w = wp, !w.description_.isEmpty { Text(w.description_).font(.system(size: 13)).foregroundStyle(Sky.dim) }
+                if let n = p.note { Text(n).font(.system(size: 14)).foregroundStyle(Sky.text).fixedSize(horizontal: false, vertical: true) }
                 Text(String(format: "%.5f, %.5f", p.lat, p.lon)).font(.system(size: 13)).foregroundStyle(Sky.dim)
                 if let e = elev { Text("Elevation \(Fmt.shared.altStr(m: e))").foregroundStyle(Sky.text) }
                 if d.hasFix {
@@ -271,10 +272,10 @@ struct GoToDialog: View {
                 .buttonStyle(.borderedProminent).foregroundStyle(.black)
             }
             .padding()
-            .navigationTitle(wp?.name ?? "Point on the map").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(wp?.name ?? p.title ?? "Point on the map").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
     }
 }

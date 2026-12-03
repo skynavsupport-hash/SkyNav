@@ -2,6 +2,7 @@
 # (release "iphone-latest"). Install it with Sideloadly (or AltStore) and a free Apple ID, which signs it for your
 # own iPhone: see ios/README.md → "Install without a Mac".
 # Run by hand: Actions → "iPhone app (.ipa)" → Run workflow. (A Mac build: ~10 min of the free allowance.)
+# Before publishing it opens the app in the iOS simulator; if it crashes, nothing is published and the crash is shown.
 name: iPhone app (.ipa)
 
 on:
@@ -54,6 +55,46 @@ jobs:
           echo "Architectures: $(lipo -archs Payload/SkyNav.app/SkyNav)"
           echo "Frameworks: $(ls Payload/SkyNav.app/Frameworks 2>/dev/null | tr '\n' ' ')"
           plutil -p Payload/SkyNav.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|MinimumOSVersion'
+      # the same app for the simulator, opened once: it's only published if it stays open (no second Mac run needed)
+      - name: Build for the simulator (Release)
+        run: |
+          cd ios
+          xcodebuild -project SkyNav.xcodeproj -scheme SkyNav -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            -skipPackagePluginValidation ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          grep -E 'error:' build.log | sort -u | head -40 || true
+          tail -3 build.log
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Launch in the simulator
+        run: |
+          APP=$(find ios/build/dd/Build/Products/Release-iphonesimulator -name SkyNav.app -maxdepth 1 | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "Simulator $DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl privacy "$DEV" grant location-always com.skynav4all.skynav || true
+          xcrun simctl privacy "$DEV" grant microphone com.skynav4all.skynav || true
+          xcrun simctl location "$DEV" set 18.52,73.85 || true
+          xcrun simctl spawn "$DEV" defaults write com.skynav4all.skynav mapType -string "skynav" || true
+          rm -rf ~/Library/Logs/DiagnosticReports/SkyNav* 2>/dev/null || true
+          START=$(date "+%Y-%m-%d %H:%M:%S")
+          xcrun simctl launch "$DEV" com.skynav4all.skynav || true
+          sleep 40
+          xcrun simctl io "$DEV" screenshot shot.png || true
+          echo "---- map messages ----"
+          xcrun simctl spawn "$DEV" log show --start "$START" --style compact \
+            --predicate 'process == "SkyNav" AND (eventMessage CONTAINS[c] "tile" OR eventMessage CONTAINS[c] "mbgl" OR eventMessage CONTAINS[c] "MapLibre" OR eventMessage CONTAINS[c] "style")' 2>/dev/null | tail -30 || true
+          echo "---- app's last log lines ----"
+          xcrun simctl spawn "$DEV" log show --start "$START" --style compact \
+            --predicate 'process == "SkyNav"' 2>/dev/null | grep -viE "networkd|CFNetwork|boringssl|nw_|quic" | tail -80 || true
+          echo "---- crash reports ----"
+          CR=$(ls -t ~/Library/Logs/DiagnosticReports/SkyNav* 2>/dev/null | head -1)
+          if [ -n "$CR" ]; then
+            echo "$CR"; head -c 60000 "$CR"
+            echo "::error::SkyNav crashed"; exit 1
+          fi
+          if xcrun simctl spawn "$DEV" launchctl list | grep -q com.skynav4all.skynav; then echo "SkyNav is running after 40 s"; else echo "::error::SkyNav is not running"; exit 1; fi
       - name: Publish on the Releases page (iphone-latest)
         env:
           GH_TOKEN: ${{ github.token }}
