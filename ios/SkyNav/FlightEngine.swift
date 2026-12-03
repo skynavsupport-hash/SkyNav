@@ -43,6 +43,8 @@ final class FlightEngine: ObservableObject {
     private var lastHillMs: Int64 = 0, sideTick = 0
     /// The landing zone is showing (you're low): the map zooms to it and hides the kk7 colours, as Android.
     @Published private(set) var landingShown = false
+    /// SkyNav Buddies → Where?: the pilot you're going to (the Go to follows them as they fly).
+    @Published var followBuddy: String?
     /// Other pilots (OGN) from the live server, when that layer is on.
     @Published private(set) var otherPilots: [LivePilot] = []
     @Published private(set) var goToPoint: Waypoint?
@@ -107,6 +109,8 @@ final class FlightEngine: ObservableObject {
         voice.engine = self
         loadNavFiles()
         applySettings()
+        // flights not sent yet (no signal at the landing): to the archive now
+        if settings.flightArchive != "off" { _Concurrency.Task { _ = await ArchiveClient.sendAll() } }
         settingsSub = settings.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { self?.applySettings() }   // objectWillChange fires before the new value is set
         }
@@ -147,7 +151,14 @@ final class FlightEngine: ObservableObject {
         if !settings.btId.isEmpty { bluetooth.reconnect(id: settings.btId, name: settings.btName) }
 
         live.session.onPilots = { [weak self] list in
-            DispatchQueue.main.async { self?.livePilots = list; self?.pilotsVersion += 1 }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.livePilots = list; self.pilotsVersion += 1
+                // going to a buddy: the Go to point moves with them
+                if let id = self.followBuddy, let b = list.first(where: { $0.id == id }), self.goToPoint != nil {
+                    self.goTo(Waypoint.companion.point(name: b.name.isEmpty ? b.mapName : b.name, lat: b.lat, lon: b.lon, elevation: 0, code: ""), keepFollow: true)
+                }
+            }
         }
         live.session.onOthers = { [weak self] list in
             DispatchQueue.main.async { self?.otherPilots = list; self?.othersVersion += 1 }
@@ -458,11 +469,14 @@ final class FlightEngine: ObservableObject {
         igc = nil
         let url = igcURL
         DispatchQueue.main.async { self.lastSavedFlight = url; self.status = "Flight saved" }
+        // Flight archive on: the flight's own IGC file goes to the server (My flights, Air buddies)
+        if settings.flightArchive != "off" { _Concurrency.Task { _ = await ArchiveClient.sendAll() } }
     }
 
     // MARK: - navigation (main)
 
-    func goTo(_ w: Waypoint?) {
+    func goTo(_ w: Waypoint?, keepFollow: Bool = false) {
+        if !keepFollow { followBuddy = nil }
         goToPoint = w; goToVersion += 1
         flightQueue.async { self.computer.goTo = w }
     }
@@ -583,9 +597,13 @@ final class FlightEngine: ObservableObject {
             (m.SRC_NEXT, st.active ? fixCount : -1,
                 { m.nextLegJson(state: st, lat: d.hasFix ? KotlinDouble(value: lat) : nil, lon: d.hasFix ? KotlinDouble(value: lon) : nil) }),
             (m.SRC_FAI, d.fai.active ? fixCount / 5 : -1, { m.faiJson(f: d.fai) }),
-            (m.SRC_PILOTS, pilotsVersion, { m.pilotsJson(list: self.livePilots.map { p in
-                MapOverlays.PilotDot(id: p.id, label: "\(p.mapName) \(p.alt) \(String(format: "%+.1f", p.vario))",
-                                     lat: p.lat, lon: p.lon, ageS: Int32(clamping: p.ageS)) }) }),
+            (m.SRC_PILOTS, pilotsVersion * 100_000 + (settings.buddyOnlyChosen ? 1 : 0) + (settings.buddyShowAlt ? 2 : 0) + (settings.buddyShowVario ? 4 : 0) + settings.buddyChosen.count * 64, {
+                // only the ticked ones when that is chosen (the one you're going to always shows); code, height, climb as chosen
+                let s = self.settings
+                let chosen = Set(s.buddyChosen)
+                return m.pilotsJson(list: self.livePilots.filter { !s.buddyOnlyChosen || chosen.contains($0.id) || $0.id == self.followBuddy }.map { p in
+                    MapOverlays.PilotDot(id: p.id, label: ([p.mapName] + (s.buddyShowAlt ? [Fmt.shared.alt(m: Double(p.alt))] : []) + (s.buddyShowVario ? [Fmt.shared.vario(v: p.vario)] : [])).joined(separator: " "),
+                                         lat: p.lat, lon: p.lon, ageS: Int32(clamping: p.ageS)) }) }),
             (m.SRC_GOTO, goToPoint == nil ? -1 : goToVersion * 1_000_003 + fixCount, {
                 guard let g = self.goToPoint else { return m.EMPTY }
                 return m.gotoJson(name: g.name, lat: g.lat, lon: g.lon, fromLat: lat, fromLon: lon, hasFix: d.hasFix) }),

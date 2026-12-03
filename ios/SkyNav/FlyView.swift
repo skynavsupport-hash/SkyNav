@@ -42,6 +42,7 @@ struct FlyView: View {
             VStack(spacing: 6) {
                 topBar(d)
                 ZStack(alignment: .topTrailing) {
+                    Color.clear.frame(height: 1)
                     if d.phase == FlightPhase.flying {
                         HStack(spacing: 3) {
                             Circle().fill(Sky.accent).frame(width: 9, height: 9).padding(1.5).background(Color.white, in: Circle())
@@ -59,6 +60,7 @@ struct FlyView: View {
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
                 VoicePanel(voice: engine.voice)
                 StatusBanners()
             }
@@ -89,7 +91,7 @@ struct FlyView: View {
                 case .settings: NavigationStack { SettingsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 case .task: NavigationStack { TaskFilesView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 case .gotoList: GoToList { w in engine.goTo(w); sheet = nil }
-                case .tracklogs: NavigationStack { TracklogsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
+                case .tracklogs: NavigationStack { FlightsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 case .readout: ReadoutPicker()
                 }
             }
@@ -202,35 +204,6 @@ struct GoToList: View {
     }
 }
 
-/// ☰ → View tracklogs: the recorded flights (IGC files), newest first, to share.
-struct TracklogsView: View {
-    @State private var files: [URL] = []
-    var body: some View {
-        List {
-            if files.isEmpty { Text("No flights recorded yet.").foregroundStyle(.secondary) }
-            ForEach(files, id: \.self) { f in
-                ShareLink(item: f) {
-                    VStack(alignment: .leading) {
-                        Text(f.deletingPathExtension().lastPathComponent).foregroundStyle(Sky.text)
-                        Text(((try? f.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }) ?? "")
-                            .font(.caption).foregroundStyle(Sky.dim)
-                    }
-                }
-            }
-            Section { Text("Also in the Files app → On My iPhone → SkyNav → igc.").font(.footnote).foregroundStyle(.secondary) }
-        }
-        .navigationTitle("Tracklogs")
-        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
-        .onAppear {
-            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("igc")
-            files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
-                .filter { $0.pathExtension.lowercased() == "igc" }
-                .sorted { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) >
-                          ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
-        }
-    }
-}
-
 /// What the voice heard, its answer, and a numbered list to choose from.
 struct VoicePanel: View {
     @ObservedObject var voice: Voice
@@ -247,6 +220,12 @@ struct VoicePanel: View {
             .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
             .padding(.horizontal, 12)
             .onTapGesture { voice.message = nil }
+            // as Android: the answer goes away by itself 5 s after the last change (not while listening or choosing)
+            .task(id: "\(voice.message ?? "")|\(voice.listening)|\(voice.choices.count)") {
+                guard !voice.listening, voice.choices.isEmpty, voice.message != nil else { return }
+                try? await _Concurrency.Task.sleep(nanoseconds: 5_000_000_000)
+                if !_Concurrency.Task.isCancelled && !voice.listening && voice.choices.isEmpty { voice.message = nil }
+            }
         }
     }
 }

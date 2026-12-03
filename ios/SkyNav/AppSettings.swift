@@ -96,7 +96,7 @@ final class AppSettings: ObservableObject {
         LiveConfig(
             server: liveServer, deviceId: deviceId, pilotName: pilotName, mapName: mapName, glider: gliderType,
             shareLive: shareLive, showNearby: showNearby, publicMap: publicMap,
-            archive: "off", archiveKey: "", polarClass: "",
+            archive: flightArchive, archiveKey: archiveKey, polarClass: polarClass,
             skylinesEnabled: skylinesEnabled, skylinesKey: skylinesKey,
             lt24Enabled: lt24Enabled, lt24AppKey: Secrets.lt24AppKey, lt24AppSecret: Secrets.lt24AppSecret,
             lt24User: lt24User, lt24Pass: lt24Pass, lt24Privacy: Int32(lt24Privacy),
@@ -195,6 +195,17 @@ final class AppSettings: ObservableObject {
     // Flight archive
     var flightArchive: String { get { rd("flightArchive", "off") } set { put("flightArchive", newValue) } }
 
+    /// This phone's private key for the flight archive and signing in on a computer: random, made once, never shown
+    /// (kept in the keychain). The phone's id isn't secret: it's in the live link.
+    var archiveKey: String {
+        if let k = Keychain.get("archiveKey"), !k.isEmpty { return k }
+        let abc = Array("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        var g = SystemRandomNumberGenerator()
+        let k = String((0..<40).map { _ in abc[Int(g.next() % UInt64(abc.count))] })
+        Keychain.set(k, for: "archiveKey")
+        return k
+    }
+
     // Glide & landing
     var glideAvgSec: Int { get { rd("glideAvg", 20) } set { put("glideAvg", newValue) } }
     var arrivalGlide: Double { get { rd("arrGlide", 7.0) } set { put("arrGlide", newValue) } }
@@ -217,6 +228,12 @@ final class AppSettings: ObservableObject {
 
     // Pilots nearby & live tracking
     var othersAll: Bool { get { rd("othersAll", false) } set { put("othersAll", newValue) } }
+
+    // SkyNav Buddies (Android's BuddyFilter): only the ticked ones on the map, and what their labels show
+    var buddyOnlyChosen: Bool { get { rd("buddyOnlyChosen", false) } set { put("buddyOnlyChosen", newValue) } }
+    var buddyChosen: [String] { get { rd("buddyChosen", [String]()) } set { put("buddyChosen", newValue) } }
+    var buddyShowAlt: Bool { get { rd("buddyShowAlt", true) } set { put("buddyShowAlt", newValue) } }
+    var buddyShowVario: Bool { get { rd("buddyShowVario", false) } set { put("buddyShowVario", newValue) } }
 
     // Simulator
     var demoPilots: Int { get { rd("demoPilots", 5) } set { put("demoPilots", newValue) } }

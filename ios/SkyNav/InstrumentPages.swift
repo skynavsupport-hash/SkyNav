@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 import SkyNavCore
 
 /*
@@ -64,6 +65,13 @@ enum Sky {
 
 /// Barlow Semi Condensed, Android's instrument font.
 enum Condensed {
+    static func name(_ weight: Font.Weight) -> String {
+        switch weight {
+        case .medium: return "BarlowSemiCondensed-Medium"
+        case .semibold: return "BarlowSemiCondensed-SemiBold"
+        default: return "BarlowSemiCondensed-Bold"
+        }
+    }
     static func font(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         let name: String
         switch weight {
@@ -75,7 +83,8 @@ enum Condensed {
     }
 }
 
-/// Text with a black outline so it reads directly on the map (Android's OutlinedText).
+/// Text with a black outline so it reads directly on the map (Android's OutlinedText): the letters' own outlines are
+/// stroked (12 % of the size, round joins) and then filled, so the edge is crisp in both colour modes.
 struct OutlinedText: View {
     let text: String
     let size: CGFloat
@@ -83,16 +92,54 @@ struct OutlinedText: View {
     var color: Color = Sky.text
 
     var body: some View {
-        let r = max(size * 0.06, 0.8)
-        let label = Text(text).font(Condensed.font(size, weight)).lineLimit(1).fixedSize()
-        ZStack {
-            ForEach(0..<12, id: \.self) { k in
-                let a = Double(k) * .pi / 6
-                label.foregroundColor(Sky.outline).offset(x: r * CGFloat(Darwin.cos(a)), y: r * CGFloat(Darwin.sin(a)))
-            }
-            label.foregroundColor(color)
+        let g = GlyphPath.make(text, Condensed.name(weight), size)
+        let stroke = size * 0.12
+        Canvas { ctx, _ in
+            ctx.translateBy(x: stroke / 2, y: stroke / 2)
+            let p = Path(g.path)
+            ctx.stroke(p, with: .color(Sky.outline), style: StrokeStyle(lineWidth: stroke, lineCap: .round, lineJoin: .round))
+            ctx.fill(p, with: .color(color))
         }
-        .frame(height: size * 1.02)
+        .frame(width: g.width + stroke, height: g.height + stroke)
+        .accessibilityLabel(text)
+    }
+}
+
+/// The outlines of a line of text, from Core Text (cached: tiles redraw ten times a second).
+enum GlyphPath {
+    struct Result { let path: CGPath; let width: CGFloat; let height: CGFloat }
+    private static var cache = [String: Result]()
+    private static let lock = NSLock()
+
+    static func make(_ text: String, _ font: String, _ size: CGFloat) -> Result {
+        let key = "\(font)|\(Int(size * 4))|\(text)"
+        lock.lock(); defer { lock.unlock() }
+        if let r = cache[key] { return r }
+        let f = CTFontCreateWithName(font as CFString, size, nil)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): f]))
+        var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+        let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+        let path = CGMutablePath()
+        for run in (CTLineGetGlyphRuns(line) as? [CTRun]) ?? [] {
+            let n = CTRunGetGlyphCount(run)
+            var glyphs = [CGGlyph](repeating: 0, count: n), pos = [CGPoint](repeating: .zero, count: n)
+            CTRunGetGlyphs(run, CFRange(location: 0, length: n), &glyphs)
+            CTRunGetPositions(run, CFRange(location: 0, length: n), &pos)
+            let attrs = CTRunGetAttributes(run) as NSDictionary
+            let rfAny = attrs[kCTFontAttributeName as String]
+            let rf: CTFont = rfAny != nil ? (rfAny as! CTFont) : f
+            for i in 0..<n {
+                guard let gp = CTFontCreatePathForGlyph(rf, glyphs[i], nil) else { continue }
+                // Core Text draws upwards from the baseline; flip it into the view's coordinates
+                let t = CGAffineTransform(translationX: pos[i].x, y: ascent).scaledBy(x: 1, y: -1)
+                path.addPath(gp, transform: t)
+            }
+        }
+        // Android's line height is 1.0 em: the box is the font size tall, the baseline where the ascent puts it
+        let r = Result(path: path, width: max(width, 1), height: max(ascent + descent, size))
+        if cache.count > 4000 { cache.removeAll() }
+        cache[key] = r
+        return r
     }
 }
 

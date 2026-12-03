@@ -364,13 +364,7 @@ struct SettingsView: View {
         QuietSection(open: $open)
         CompSection(open: $open)
         DisplaySection(open: $open)
-        SettingsFold(title: "Flight archive", summary: s.flightArchive == "pub" ? "Public · My flights, Air buddies" : (s.flightArchive == "me" ? "Only me · My flights" : "Off"), open: $open, id: "arc") {
-            SChoice("Keep my flights on the SkyNav server", [("pub", "Public"), ("me", "Only me"), ("off", "Off")], s.flightArchive) { s.flightArchive = $0 }
-            SNote("Public: in My flights on a computer and other pilots' Air buddies lists. Only me: only in your My flights. Kept 2 years.")
-            SoonNote(text: "sending flights to the archive and signing in on the computer come in a next update.")
-        }
-        }
-        Group {
+        ArchiveSection(open: $open)
         GlideSection(open: $open)
         GpsSection(open: $open)
         MapSection(open: $open)
@@ -649,6 +643,89 @@ private struct DisplaySection: View {
     }
 }
 
+// MARK: - Flight archive (Android's FlightArchiveSettings)
+
+private struct ArchiveSection: View {
+    @ObservedObject private var s = AppSettings.shared
+    @Binding var open: String
+    @State private var status: String?
+    @State private var busy = false
+    @State private var sendProg: String?
+    @State private var sessions: Int?
+    @State private var askDelete = false
+    @State private var signIn = false
+    @State private var scanning = false
+    @State private var code = ""
+
+    var body: some View {
+        SettingsFold(title: "Flight archive", summary: s.flightArchive == "pub" ? "Public · My flights, Air buddies" : (s.flightArchive == "me" ? "Only me · My flights" : "Off"),
+                     open: $open, id: "arc") {
+            SChoice("Keep my flights", [("pub", "Public"), ("me", "Only me"), ("off", "Off")], s.flightArchive) { s.flightArchive = $0 }
+            SNote("Public: in My flights on a computer and in other pilots' Air buddies lists. Only me: only in your My flights. Kept for 2 years.")
+            SButton(sendProg ?? "Upload my tracklogs to server") { uploadAll() }.disabled(busy || sendProg != nil || s.flightArchive == "off")
+            SButton("Delete all my flights from the server") { askDelete = true }.disabled(busy)
+            SButton("Sign in on the computer", filled: true) { signIn = true }.disabled(busy)
+            if let st = status { Text(st).font(.system(size: 13)).foregroundStyle(st.hasPrefix("✓") ? Sky.climb : Sky.warn) }
+            if let n = sessions, n > 0 {
+                SButton("Sign out all linked devices (\(n))") { go("/api/link/revoke", ["all": true]) { _ in loadSessions() } }.disabled(busy)
+            }
+        }
+        .onChange(of: open) { o in if o == "arc" && sessions == nil { loadSessions() } }
+        .alert("Delete all your flights from the server?", isPresented: $askDelete) {
+            Button("Delete all", role: .destructive) {
+                go("/api/arc/delall") { _ in ArchiveClient.forgetAll(); status = "✓ All your flights were deleted from the server"; sessions = 0 }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Every flight the SkyNav server kept for you is deleted for good, and all computers are signed out. The IGC files on this iPhone stay.") }
+        .sheet(isPresented: $signIn) {
+            NavigationStack {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("On the computer open skynav.co.in/flights, then scan its QR code or type its 6 digits.").foregroundStyle(Sky.text)
+                    SButton("Scan QR code", filled: true) { scanning = true }
+                    SField(label: "or 6 digits", text: Binding(get: { code }, set: { v in
+                        code = String(v.filter(\.isNumber).prefix(6))
+                        if code.count == 6 { signIn = false; link(code) }
+                    }), keyboard: .numberPad)
+                    Spacer()
+                }
+                .padding()
+                .navigationTitle("Sign in on the computer").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { signIn = false } } }
+                .sheet(isPresented: $scanning) {
+                    QRScannerView { t in scanning = false; signIn = false; link(t) }.ignoresSafeArea()
+                }
+            }
+            .presentationDetents([.medium])
+            .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
+        }
+    }
+
+    private func go(_ path: String, _ extra: [String: Any] = [:], done: @escaping ([String: Any]) -> Void) {
+        busy = true; status = nil
+        _Concurrency.Task {
+            do { let m = try await ArchiveClient.call(path, extra); await MainActor.run { busy = false; done(m) } }
+            catch { await MainActor.run { busy = false; status = "⚠ " + error.localizedDescription } }
+        }
+    }
+    private func loadSessions() { go("/api/link/list") { m in sessions = (m["sessions"] as? [Any])?.count ?? 0 } }
+    private func link(_ c: String) {
+        guard let digits = ArchiveClient.codeOf(c) else { status = "⚠ That isn't a SkyNav sign-in code (6 digits)"; return }
+        go("/api/link/confirm", ["code": digits]) { _ in code = ""; loadSessions(); status = "✓ Your computer is signed in" }
+    }
+    private func uploadAll() {
+        sendProg = "Uploading…"
+        _Concurrency.Task {
+            let r = await ArchiveClient.sendAll(recentDays: 0) { i, t in sendProg = "Uploading \(i) of \(t)…" }
+            let there = await ArchiveClient.countOnServer().map { " · \($0) of your flights are on the server now" } ?? ""
+            await MainActor.run {
+                sendProg = nil
+                status = r.total == 0 && r.error == nil ? "✓ Nothing new to upload\(there)"
+                    : (r.error == nil ? "✓ \(r.sent) flights uploaded\(there)" : "⚠ \(r.sent) of \(r.total) uploaded. Last problem: \(r.error!)\(there)")
+            }
+        }
+    }
+}
+
 // MARK: - Glide & landing
 
 private struct GlideSection: View {
@@ -743,6 +820,7 @@ private struct LiveSection: View {
                      summary: ([s.shareLive ? "Sharing on" : "Sharing off"] + (s.shareLive && s.publicMap ? ["public map"] : []) + (s.showNearby ? ["showing nearby pilots"] : [])
                                + (s.skylinesEnabled ? ["SkyLines"] : []) + (s.lt24Enabled ? ["LiveTrack24"] : [])).joined(separator: " · "),
                      open: $open, id: "live") {
+            SettingsNavRow(icon: "person.3.fill", title: "SkyNav Buddies", summary: "Pilots around you: which ones show on your map") { BuddiesView() }
             SToggle("LiveTrack24: also send my track there", $s.lt24Enabled)
             if s.lt24Enabled {
                 SField(label: "LiveTrack24 username", text: $s.lt24User, caps: .never)
@@ -754,7 +832,6 @@ private struct LiveSection: View {
             SToggle("Other pilots (OGN): show everywhere (testing)", $s.othersAll)
             SNote(s.othersAll ? "Layers → Other pilots (OGN) shows every paraglider and hang glider OGN hears worldwide (up to 300, nearest first, refreshed every minute). Turn off after testing."
                   : "Layers → Other pilots (OGN) shows paragliders and hang gliders on other apps and trackers (OGN) within 30 km.")
-            SoonNote(text: "the Other pilots (OGN) layer and the SkyNav Buddies list come with the next map update.")
             SToggle("Public SkyNav live tracking: show me there too", $s.publicMap)
             SToggle("Share my position while flying", $s.shareLive)
             SToggle("Show nearby SkyNav pilots on my map", $s.showNearby)
