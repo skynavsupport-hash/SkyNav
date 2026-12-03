@@ -75,9 +75,37 @@ jobs:
           set -o pipefail
           cd ios
           xcodebuild -project SkyNav.xcodeproj -scheme SkyNav -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          echo "::group::Summary"
+          echo "Swift files compiled: $(grep -oE 'SwiftCompile normal [a-z0-9_]+ [^ ]*/ios/SkyNav/[A-Za-z]+\.swift' build.log | sed 's#.*/##' | sort -u | tr '\n' ' ')"
+          echo "MapLibre: $(grep -oE 'maplibre-gl-native-distribution[^ ]*( @ [0-9.]+)?' build.log | sort -u | head -2 | tr '\n' ' ')"
+          echo "Warnings in SkyNav sources: $(grep -E '/ios/SkyNav/.*warning:' build.log | sort -u | wc -l)"
+          grep -E '/ios/SkyNav/.*warning:' build.log | sort -u | head -40 || true
+          echo "::endgroup::"
+          grep -E 'error:' build.log | sort -u | head -80 || true
+          tail -3 build.log
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Launch on an iPhone simulator
+        run: |
+          APP=$(find ios/build/dd/Build/Products -name SkyNav.app -maxdepth 3 | head -1)
+          echo "App: $APP ($(du -sh "$APP" | cut -f1))"
+          DEV=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7][^(]*\(([0-9A-F-]{36})\)' | head -1 | grep -oE '[0-9A-F-]{36}')
+          echo "Simulator: $DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl privacy "$DEV" grant location com.skynav4all.skynav || true
+          xcrun simctl location "$DEV" set 18.7586,73.4182 || true
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$DEV" com.skynav4all.skynav
+          sleep 20
+          echo "::group::App output"; cat /tmp/app.out /tmp/app.err | tail -60; echo "::endgroup::"
+          if xcrun simctl spawn "$DEV" launchctl list | grep -q com.skynav4all.skynav; then
+            echo "SkyNav is running after 20 s"
+          else
+            echo "SkyNav is NOT running: crash reports:"
+            find ~/Library/Logs/DiagnosticReports -name 'SkyNav*' -mmin -5 -exec head -80 {} \; || true
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
