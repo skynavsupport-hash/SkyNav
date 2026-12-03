@@ -59,6 +59,7 @@ extension View {
 
 struct StatusBanners: View {
     @EnvironmentObject var engine: FlightEngine
+    @EnvironmentObject var mapHandle: MapHandle
     @ObservedObject private var s = AppSettings.shared
 
     var body: some View {
@@ -66,7 +67,7 @@ struct StatusBanners: View {
         VStack(spacing: 6) {
             GpsHelpBanner(hasFix: d.hasFix)
             if let cue = d.thermalCue?.intValue, d.phase != FlightPhase.flying { ThermalCueBanner(cue: cue, trend: d.tempTrend?.doubleValue) }
-            if let c = engine.conflict { ConflictBanner(c: c) }
+            if let c = engine.conflict { ConflictBanner(c: c).onTapGesture { mapHandle.tapped = Tapped(id: "t:*") } }
             if let n = engine.trafficNear, engine.conflict?.alert.t.id != n.t.id { FlightAlertBar(a: n, data: d) }
             if let g = d.goTo { GoToBanner(g: g, d: d) { engine.goTo(nil) } }
             TaskEventBanner(event: engine.taskEvent)
@@ -187,12 +188,13 @@ private struct ConflictBanner: View {
 /// Flight alert: the nearest aircraft within the chosen distance (✕: not this one again while it stays near).
 private struct FlightAlertBar: View {
     @EnvironmentObject var engine: FlightEngine
+    @EnvironmentObject var mapHandle: MapHandle
     @ObservedObject private var s = AppSettings.shared
     let a: TrafficAlert.Alert
     let data: FlightData
     var body: some View {
         let km = Double(s.flightAlertKm) * 1000
-        let more = engine.traffic.filter { Geo.shared.distance(lat1: data.lat, lon1: data.lon, lat2: $0.lat, lon2: $0.lon) <= km }.count - 1
+        let more = engine.traffic.filter { $0.age(nowMs: nowMs()) <= 60 && TrafficAlert.shared.distanceNow(t: $0, lat: data.lat, lon: data.lon) <= km }.count - 1
         HStack(spacing: 4) {
             TrafficGlyph(kind: a.t.kind, color: .white)
             bannerText([a.t.callsign.isEmpty ? a.t.type : a.t.callsign, Fmt.shared.distStr(m: a.distM),
@@ -208,6 +210,9 @@ private struct FlightAlertBar: View {
         }
         .padding(.leading, 12).padding(.vertical, 4)
         .background(Sky.c(0x1A237E, 0.6), in: RoundedRectangle(cornerRadius: 12))
+        // tap: this aircraft's details, or all of them within the alert distance when there are several
+        .contentShape(Rectangle())
+        .onTapGesture { mapHandle.tapped = Tapped(id: more > 0 ? "t:*" : "t:" + a.t.id) }
     }
 }
 

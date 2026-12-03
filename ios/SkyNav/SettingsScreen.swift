@@ -297,7 +297,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Link(destination: URL(string: "https://skynav.co.in/guide")!) { Image(systemName: "questionmark.circle") }
+                NavigationLink { HelpView() } label: { Image(systemName: "questionmark.circle") }
             }
         }
         .navigationDestination(isPresented: Binding(get: { navTo != nil }, set: { if !$0 { navTo = nil } })) {
@@ -504,7 +504,7 @@ private struct AboutSection: View {
             Text((hasMotion ? "✓" : "✗") + " Motion sensors").foregroundStyle(hasMotion ? Sky.climb : Sky.strongSink)
             if !hasBaro { SNote("Without a barometer the vario is slower – a Bluetooth vario is recommended (see Help).") }
             HStack(spacing: 8) {
-                SButton("Help") { UIApplication.shared.open(URL(string: "https://skynav.co.in/guide")!) }
+                NavigationLink { HelpView() } label: { Text("Help").foregroundStyle(Sky.accent).padding(.horizontal, 18).frame(minHeight: 40).overlay(Capsule().stroke(Sky.dim.opacity(0.6), lineWidth: 1)) }
                 SButton("Privacy policy") { UIApplication.shared.open(URL(string: "https://skynav.co.in/privacy")!) }
             }
             SNote("Maps © OpenStreetMap contributors, OpenFreeMap · Terrain: Mapzen / AWS Terrain Tiles · Forecast: Open-Meteo · Thermals & skyways: thermal.kk7.ch (Michael von Känel) · Live tracking via SkyLines / FlyXC.")
@@ -595,7 +595,7 @@ private struct CompSection: View {
             SField(label: "Comp code from the organiser (empty = not in a comp)", text: Binding(get: { s.compCode }, set: { s.compCode = String($0.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(6)) }), caps: .characters)
             if s.compCode.count == 6 {
                 SToggle("Send my track to the comp after landing", $s.compAutoSend)
-                SoonNote(text: "sending tracks to the comp comes in a next update; send the IGC file from Flights meanwhile.")
+                SNote("Your pilot name (\(s.pilotName.isEmpty ? "not set!" : s.pilotName)) and glider go with the track. You can also send or re-send a flight from Tracklogs.")
             }
             SLabeled("Start countdown \(s.startWindowMin) min before the gate") {
                 Slider(value: Binding(get: { Double(s.startWindowMin) }, set: { s.startWindowMin = Int($0) }), in: 1...30, step: 1)
@@ -748,7 +748,6 @@ private struct GlideSection: View {
             }
             SChoice("Side view (when on in Layers)", [("AUTO", "Only near hills"), ("ALWAYS", "Always")], s.sideViewAuto ? "AUTO" : "ALWAYS") { s.sideViewAuto = $0 == "AUTO" }
             SNote("Only near hills: appears while you glide towards terrain you'd pass less than 200 m above, hides when it's behind you or you circle.")
-            SoonNote(text: "the landing zone rings and the side view come with the next map update; the glide settings above already work.")
         }
     }
 }
@@ -805,7 +804,7 @@ private struct MapSection: View {
             opacity("Landing zone", $s.landingOpacity)
             opacity("Lee side", $s.leeOpacity)
             opacity("Thermal triggers", $s.triggersOpacity)
-            SoonNote(text: "convergence, kk7, lee side, thermal triggers, auto zoom and the fixed wind arrow come with the next map update; the MapTiler key already works.")
+            SoonNote(text: "convergence and thermal triggers come in a next update; the rest here already works.")
         }
     }
 }
@@ -869,7 +868,6 @@ private struct SoundSection: View {
             SButton(picked.isEmpty ? "Choose what to hear…" : "Change what to hear…") { picking = true }
             SNote("Tap 🔊 (top right of the map, above the compass needle) to hear them; hold it to change them. Values not available yet are skipped.")
             SChoice("Also read out in flight every", [0, 1, 2, 5, 10].map { ($0, $0 == 0 ? "Off" : "\($0) min") }, s.readoutEveryMin) { s.readoutEveryMin = $0 }
-            SoonNote(text: "the 🔊 button comes with the next flying-screen update; what you choose here is kept.")
             SSubHead("Vario sound")
             SToggle("Audio vario", $s.audioEnabled)
             SLabeled("Climb beep from \(f1(s.climbThreshold)) m/s") { Slider(value: $s.climbThreshold, in: 0...1, step: 0.1) }
@@ -967,47 +965,7 @@ private struct ThermalSection: View {
                 SChoice("Assistant zoom", [0.75, 1, 1.25, 1.5, 2, 3].map { ($0, x($0)) }, s.thermalZoomScale) { s.thermalZoomScale = $0 }
             }
             SToggle("Thermal ding when it's time to adjust your turn", $s.thermalSound)
-            SoonNote(text: "the thermal assistant on the map comes with the next map update.")
         }
     }
 }
 
-// MARK: - Task, waypoints & airspace (Settings → Setup, as Android)
-
-struct TaskFilesView: View {
-    @EnvironmentObject var engine: FlightEngine
-    @State private var importing = false
-    @State private var scanning = false
-    @State private var showQr = false
-
-    var body: some View {
-        List {
-            Section {
-                if let t = engine.task {
-                    LabeledContent("Task", value: "\(t.points.count) points, \(String(format: "%.1f", engine.data.task.taskDistance / 1000)) km")
-                } else { Text("No task (free flight)").foregroundStyle(.secondary) }
-                LabeledContent("Waypoints", value: "\(engine.waypointList.count)")
-                LabeledContent("Airspaces", value: "\(engine.airspaceList.count)")
-            }
-            Section {
-                Button("Open a file (.xctsk, .cup, .wpt, .gpx, OpenAir)…") { importing = true }
-                Button("Scan a task QR code") { scanning = true }
-                if engine.task != nil {
-                    Button("Show task QR code") { showQr = true }
-                    Button("Clear task", role: .destructive) { engine.setTask(nil) }
-                }
-                if engine.goToPoint != nil { Button("Stop go to") { engine.goTo(nil) } }
-            }
-            if !engine.status.isEmpty { Section { Text(engine.status).font(.footnote) } }
-        }
-        .navigationTitle("Task, waypoints & airspace")
-        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text, .json, .plainText], allowsMultipleSelection: true) { r in
-            if case .success(let urls) = r { urls.forEach { engine.importFile($0) } }
-        }
-        .sheet(isPresented: $scanning) { QRScannerView { code in scanning = false; engine.importQr(code) }.ignoresSafeArea() }
-        .sheet(isPresented: $showQr) {
-            if let s = engine.taskQr() { TaskQRView(text: s) } else { Text("This task can't be shown as a QR code") }
-        }
-    }
-}

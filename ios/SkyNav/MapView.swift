@@ -27,6 +27,10 @@ struct SkyMapView: UIViewRepresentable {
         let lp = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.longPress(_:)))
         lp.minimumPressDuration = 0.6
         map.addGestureRecognizer(lp)
+        // tap on a pilot's dot or an aircraft: who or what it is
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:)))
+        for r in map.gestureRecognizers ?? [] where (r as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 { tap.require(toFail: r) }
+        map.addGestureRecognizer(tap)
         return map
     }
 
@@ -44,11 +48,21 @@ struct SkyMapView: UIViewRepresentable {
         private var lastCenteredMs: Int64 = -1
         private var layersShown = ""
         private var kk7Shown = ""
+        private var leeShown = ""
         private var opacityShown = ""
         private var savedZoom: Double?
         private var preTrafficZoom: Double?
 
         init(_ p: SkyMapView) { parent = p }
+
+        @objc func tap(_ g: UITapGestureRecognizer) {
+            guard let map else { return }
+            let pt = g.location(in: map)
+            let box = CGRect(x: pt.x - 22, y: pt.y - 22, width: 44, height: 44)
+            let ids: Set<String> = ["buddy-dot", "buddy-label", "other-dot", "other-label", "traffic-icon", "traffic-label"]
+            let f = map.visibleFeatures(in: box, styleLayerIdentifiers: ids)
+            if let id = f.compactMap({ $0.attribute(forKey: "id") as? String }).first { parent.handle.tapped = Tapped(id: id) }
+        }
 
         @objc func longPress(_ g: UILongPressGestureRecognizer) {
             guard g.state == .began, let map else { return }
@@ -140,6 +154,9 @@ struct SkyMapView: UIViewRepresentable {
             // kk7 thermals and skyways (raster tiles from thermal.kk7.ch), hidden while the landing zone shows
             let k7 = kk7Key(s, d, landing: e.landingShown)
             if kk7Shown != k7 { kk7Shown = k7; updateKk7(style, s, d, landing: e.landingShown) }
+            // Lee side: slopes facing away from the wind tinted red (the wind as the arrow's, or at the height set)
+            let lee = leeKey(s, d)
+            if leeShown != lee { leeShown = lee; updateLee(style, s, d) }
             // Settings → Map → Layer opacity
             let ok = "\(s.landingOpacity)/\(s.kk7Opacity)"
             if opacityShown != ok { opacityShown = ok; applyOpacity(style, s) }
@@ -190,6 +207,36 @@ struct SkyMapView: UIViewRepresentable {
                 if z < base { if preTrafficZoom == nil { preTrafficZoom = base }; return steady(z, 0.2) }
             } else { preTrafficZoom = nil }
             return base
+        }
+
+        private func leeFrom(_ s: AppSettings, _ d: FlightData) -> Int? {
+            guard s.layer(.lee), let w = ForecastStore.shared.leeWind(d, setting: s.leeWindHeight), w.speed * 3.6 >= 8 else { return nil }
+            return ((Int(w.fromDeg) + 2) / 5 * 5) % 360      // below 8 km/h there's no meaningful lee
+        }
+        private func leeKey(_ s: AppSettings, _ d: FlightData) -> String { "\(leeFrom(s, d) ?? -1)/\(s.leeOpacity)" }
+
+        /// Android's lee shading: a second hillshade on the terrain, lit from the wind, only its shadow shown, in red;
+        /// faded in from zoom 10 to 11 (one wind direction lights the whole layer, so only at local zooms).
+        private func updateLee(_ style: MLNStyle, _ s: AppSettings, _ d: FlightData) {
+            guard let dem = style.source(withIdentifier: "dem"), let base = style.layer(withIdentifier: "hillshade") else { return }
+            var layer = style.layer(withIdentifier: "lee-shade") as? MLNHillshadeStyleLayer
+            if layer == nil {
+                let l = MLNHillshadeStyleLayer(identifier: "lee-shade", source: dem)
+                l.hillshadeHighlightColor = NSExpression(forConstantValue: UIColor.clear)
+                l.hillshadeAccentColor = NSExpression(forConstantValue: UIColor.clear)
+                l.hillshadeIlluminationAnchor = NSExpression(forConstantValue: "map")
+                l.hillshadeExaggeration = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"], 10, 0, 11, 0.5])
+                l.minimumZoomLevel = 10
+                // "basic" (true light angle, light 35° up) where this MapLibre has it: only faces tilted away get red
+                if l.responds(to: NSSelectorFromString("setHillshadeMethod:")) { l.setValue(NSExpression(forConstantValue: "basic"), forKey: "hillshadeMethod") }
+                if l.responds(to: NSSelectorFromString("setHillshadeIlluminationAltitude:")) { l.setValue(NSExpression(forConstantValue: 35), forKey: "hillshadeIlluminationAltitude") }
+                style.insertLayer(l, above: base)
+                layer = l
+            }
+            let from = leeFrom(s, d)
+            layer?.isVisible = from != nil
+            layer?.hillshadeIlluminationDirection = NSExpression(forConstantValue: from ?? 0)
+            layer?.hillshadeShadowColor = NSExpression(forConstantValue: UIColor(red: 212 / 255, green: 42 / 255, blue: 30 / 255, alpha: min(max(s.leeOpacity, 0.1), 0.9)))
         }
 
         private func kk7Key(_ s: AppSettings, _ d: FlightData, landing: Bool) -> String {
@@ -254,7 +301,7 @@ struct SkyMapView: UIViewRepresentable {
             style.setImage(trafficImage(heli: false), forName: m.IMG_PLANE)
             style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
             styleLoaded = true
-            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""
+            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""; leeShown = ""
             refresh(mapView)
         }
 
@@ -290,6 +337,8 @@ final class MapHandle: ObservableObject {
     @Published var glider: CGPoint?
     /// A point held on the map, for the Go to dialog.
     @Published var picked: PickedPoint?
+    /// A pilot, an aircraft or the flight alert tapped: its details (PilotDialogs.swift).
+    @Published var tapped: Tapped?
 }
 
 /// A spot held on the map, or a waypoint (Android's PickedPoint).

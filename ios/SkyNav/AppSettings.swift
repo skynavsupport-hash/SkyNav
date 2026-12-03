@@ -307,7 +307,7 @@ enum MapLayer: CaseIterable {
         }
     }
     /// Not on the iPhone yet (shown greyed in Layers).
-    var soon: Bool { [.offline, .triggers, .convergence, .lee].contains(self) }
+    var soon: Bool { [.offline, .triggers, .convergence].contains(self) }
     /// The map's style layers it shows or hides.
     var styleLayers: [String] {
         switch self {

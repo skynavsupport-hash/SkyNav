@@ -107,11 +107,11 @@ struct OutlinedText: View {
 
 /// The outlines of a line of text, from Core Text (cached: tiles redraw ten times a second).
 enum GlyphPath {
-    struct Result { let path: CGPath; let width: CGFloat; let height: CGFloat }
-    private static var cache = [String: Result]()
+    struct Glyphs { let path: CGPath; let width: CGFloat; let height: CGFloat }
+    private static var cache = [String: Glyphs]()
     private static let lock = NSLock()
 
-    static func make(_ text: String, _ font: String, _ size: CGFloat) -> Result {
+    static func make(_ text: String, _ font: String, _ size: CGFloat) -> Glyphs {
         let key = "\(font)|\(Int(size * 4))|\(text)"
         lock.lock(); defer { lock.unlock() }
         if let r = cache[key] { return r }
@@ -136,7 +136,7 @@ enum GlyphPath {
             }
         }
         // Android's line height is 1.0 em: the box is the font size tall, the baseline where the ascent puts it
-        let r = Result(path: path, width: max(width, 1), height: max(ascent + descent, size))
+        let r = Glyphs(path: path, width: max(width, 1), height: max(ascent + descent, size))
         if cache.count > 4000 { cache.removeAll() }
         cache[key] = r
         return r
@@ -248,7 +248,8 @@ struct InstrumentPagesView: View {
     @ViewBuilder private func tile(_ t: TileSpec, index i: Int, page p: Int, size: CGSize, selCells: GridBlock?) -> some View {
         let W = size.width, H = size.height
         let w = CGFloat(t.w) * W, h = CGFloat(t.h) * H
-        let shown = t.inst.show(d: data, forecast: nil, tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60))
+        let shown = t.inst.show(d: data, forecast: { alt in data.hasFix ? ForecastStore.shared.now(lat: data.lat, lon: data.lon, altitude: alt?.doubleValue) : nil },
+                                tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60))
         let sel = editing && group.contains(i)
         let single = group.count <= 1
         let same: Bool = {

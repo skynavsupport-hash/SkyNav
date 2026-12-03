@@ -72,6 +72,8 @@ struct CompassRing: View {
     let track: Double
     let moving: Bool
     let wind: Wind?
+    /// The wind is the forecast, not measured: dark navy arrow, "fcst" in the label (measured: bright blue).
+    var windIsForecast = false
 
     var body: some View {
         Canvas { ctx, _ in
@@ -102,7 +104,9 @@ struct CompassRing: View {
             }
             // wind: blue arrow on the upwind side of the ring, pointing the way the air moves, and its speed
             guard let w = wind else { return }
-            let blue = Color(red: 0x1F / 255, green: 0x4F / 255, blue: 0xD1 / 255)
+            let blue = windIsForecast ? Sky.c(0x1B3E9E) : Color(red: 0x1F / 255, green: 0x4F / 255, blue: 0xD1 / 255)
+            let tagBg = windIsForecast ? Sky.c(0x16337F) : blue
+            let pre = windIsForecast ? "fcst " : ""
             if w.speed > 0.5 {
                 let from = w.fromDeg - mapBearing
                 let len = CGFloat(26 + min(w.speed, 12) * 3), aw: CGFloat = 13
@@ -117,23 +121,53 @@ struct CompassRing: View {
                 g.stroke(arrow, with: .color(.white), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
                 g.fill(arrow, with: .color(blue))
                 let lp = at(w.fromDeg, r + len * 0.55 + 22)
-                let label = Text(String(format: "%.0f km/h", w.speed * 3.6))
+                let label = Text(pre + Fmt.shared.kmh(ms: w.speed) + " " + Fmt.shared.speedU)
                     .font(.system(size: 22, weight: .bold, design: .rounded)).foregroundColor(.white)
                 let res = ctx.resolve(label)
                 let sz = res.measure(in: CGSize(width: 200, height: 50))
                 ctx.fill(Path(roundedRect: CGRect(x: lp.x - sz.width / 2 - 4, y: lp.y - sz.height / 2 - 2, width: sz.width + 8, height: sz.height + 4),
-                              cornerRadius: 6), with: .color(blue.opacity(0.75)))
+                              cornerRadius: 6), with: .color(tagBg.opacity(0.75)))
                 ctx.draw(res, at: lp)
             } else {
                 let p = CGPoint(x: c.x, y: c.y - r - 18)
-                let res = ctx.resolve(Text("Wind calm").font(.system(size: 16, weight: .bold)).foregroundColor(.white))
+                let res = ctx.resolve(Text(windIsForecast ? "fcst calm" : "Wind calm").font(.system(size: 16, weight: .bold)).foregroundColor(.white))
                 let sz = res.measure(in: CGSize(width: 200, height: 50))
                 ctx.fill(Path(roundedRect: CGRect(x: p.x - sz.width / 2 - 4, y: p.y - sz.height / 2 - 2, width: sz.width + 8, height: sz.height + 4),
-                              cornerRadius: 6), with: .color(blue.opacity(0.75)))
+                              cornerRadius: 6), with: .color(blue.opacity(windIsForecast ? 0.6 : 0.75)))
                 ctx.draw(res, at: p)
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// The wind fixed where the pilot put it (Settings → Map → Wind arrow → Fixed): the arrow turns on the spot to point
+/// where the air moves on screen, with the speed next to it; hold it ½ s and drag to move it.
+struct FixedWindBadge: View {
+    let wind: Wind
+    let forecast: Bool
+    let mapBearing: Double
+    var body: some View {
+        let blue = forecast ? Sky.c(0x1B3E9E) : Sky.c(0x1F4FD1)
+        let len = CGFloat(30 + min(wind.speed, 12) * 2)
+        HStack(spacing: 10) {
+            Canvas { ctx, size in
+                let c = CGPoint(x: size.width / 2, y: size.height / 2), w: CGFloat = 12
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - len / 2 - 6, y: c.y - len / 2 - 6, width: len + 12, height: len + 12)), with: .color(.black.opacity(0.25)))
+                var g = ctx
+                g.translateBy(x: c.x, y: c.y); g.rotate(by: .degrees(wind.fromDeg - mapBearing + 180))
+                let tail = len / 2, tip = -len / 2, head = tip + w * 1.6
+                var a = Path()
+                a.move(to: CGPoint(x: -w * 0.45, y: tail)); a.addLine(to: CGPoint(x: w * 0.45, y: tail)); a.addLine(to: CGPoint(x: w * 0.45, y: head))
+                a.addLine(to: CGPoint(x: w, y: head)); a.addLine(to: CGPoint(x: 0, y: tip)); a.addLine(to: CGPoint(x: -w, y: head)); a.addLine(to: CGPoint(x: -w * 0.45, y: head)); a.closeSubpath()
+                g.stroke(a, with: .color(.white), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
+                g.fill(a, with: .color(blue))
+            }
+            .frame(width: len + 14, height: len + 14)
+            Text((forecast ? "fcst " : "") + (wind.speed > 0.5 ? "\(Fmt.shared.kmh(ms: wind.speed)) \(Fmt.shared.speedU)" : "calm"))
+                .font(.system(size: 22, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                .padding(.horizontal, 4).background((forecast ? Sky.c(0x16337F) : blue).opacity(0.75), in: RoundedRectangle(cornerRadius: 6))
+        }
     }
 }
 
@@ -214,7 +248,7 @@ struct LayersSheet: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if MapLayer.allCases.contains(where: { $0.soon }) {
-                    Text("Greyed: offline area outlines, thermal triggers, convergence and lee side are coming to iPhone in a next update.")
+                    Text("Greyed: offline area outlines, thermal triggers and convergence are coming to iPhone in a next update.")
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
                 }
             }

@@ -105,6 +105,9 @@ class Forecast(
             "https://api.open-meteo.com/v1/forecast?latitude=${"%.3f".fmt(lat)}" +
                 "&longitude=${"%.3f".fmt(lon)}&hourly=$HOURLY&forecast_days=2&timeformat=unixtime&timezone=GMT"
 
+        /** [parse], or null for an answer it can't read (for the iPhone app: a Kotlin exception would stop it). */
+        fun parseOrNull(json: String, fetchedMs: Long): Forecast? = runCatching { parse(json, fetchedMs) }.getOrNull()
+
         /** Parses Open-Meteo's JSON answer. */
         fun parse(json: String, fetchedMs: Long): Forecast {
             val r = Json.parse(json).obj()

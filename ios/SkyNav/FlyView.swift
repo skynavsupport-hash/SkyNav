@@ -6,13 +6,14 @@ import SkyNavCore
 /// the compass needle; the voice panel and the banners (movable); the re-centre button at the right edge.
 struct FlyView: View {
     @EnvironmentObject var engine: FlightEngine
+    @ObservedObject private var forecast = ForecastStore.shared
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var mapHandle = MapHandle()
     @State private var follow = true
     @State private var sheet: Sheet?
     @State private var noReadout = false
 
-    enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout, help; var id: String { rawValue } }
 
     var body: some View {
         let d = engine.data
@@ -25,9 +26,18 @@ struct FlyView: View {
                 .ignoresSafeArea()
 
             // compass ring around the glider (Layers → Compass ring), turning with the map
+            // the wind: measured from your circles while recent and from about your height, else the forecast ("fcst")
+            let shownWind = ForecastStore.shared.windToShow(d)
             if settings.layer(.compass), let g = mapHandle.glider {
-                CompassRing(center: g, mapBearing: mapHandle.bearing, track: d.track, moving: d.groundSpeed > 1.5, wind: d.wind)
+                CompassRing(center: g, mapBearing: mapHandle.bearing, track: d.track, moving: d.groundSpeed > 1.5,
+                            wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false)
                     .ignoresSafeArea()
+            }
+            if settings.windFixed, d.hasFix, let w = shownWind {
+                FixedWindBadge(wind: w.0, forecast: w.1, mapBearing: mapHandle.bearing)
+                    .movable("wind")
+                    .padding(.top, UIScreen.main.bounds.height * 0.32).padding(.leading, UIScreen.main.bounds.width * 0.2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
 
             // the instrument pages (shared layouts, as on Android), over the whole screen
@@ -84,6 +94,7 @@ struct FlyView: View {
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .sheet(item: $mapHandle.picked) { p in GoToDialog(p: p).environmentObject(engine) }
+        .background(EmptyView().sheet(item: $mapHandle.tapped) { t in TappedSheet(what: t).environmentObject(engine).environmentObject(mapHandle) })
         .sheet(item: $sheet) { which in
             Group {
                 switch which {
@@ -93,6 +104,7 @@ struct FlyView: View {
                 case .gotoList: GoToList { w in engine.goTo(w); sheet = nil }
                 case .tracklogs: NavigationStack { FlightsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 case .readout: ReadoutPicker()
+                case .help: NavigationStack { HelpView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 }
             }
             .environmentObject(engine).environmentObject(mapHandle)
@@ -145,7 +157,7 @@ struct FlyView: View {
         Button { sheet = .tracklogs } label: { Label("View tracklogs", systemImage: "clock.arrow.circlepath") }
         Button { engine.editLayoutRequested = true } label: { Label("Edit instrument layout", systemImage: "square.grid.3x3") }
         Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
-        Link(destination: URL(string: "https://skynav.co.in/guide")!) { Label("Help", systemImage: "questionmark.circle") }
+        Button { sheet = .help } label: { Label("Help", systemImage: "questionmark.circle") }
     }
 
     private func locationText(_ d: FlightData) -> String {

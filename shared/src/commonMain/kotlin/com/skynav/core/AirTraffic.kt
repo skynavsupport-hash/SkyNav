@@ -36,6 +36,9 @@ object TrafficAlert {
     const val NEAR_M = 5000.0
 
     /** Where it is now: its last position moved on by its age along its track at its speed. */
+    /** How far the aircraft is from (lat, lon) now, carried on along its track since its position (for lists). */
+    fun distanceNow(t: Traffic, lat: Double, lon: Double): Double = movedOn(t).let { (la, lo) -> Geo.distance(lat, lon, la, lo) }
+
     fun movedOn(t: Traffic): Pair<Double, Double> {
         val v = (t.gs ?: 0) / 3.6 * t.age().coerceAtMost(60)
         val r = KMath.toRadians(t.trk.toDouble())

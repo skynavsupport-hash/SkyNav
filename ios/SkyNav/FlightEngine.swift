@@ -241,6 +241,7 @@ final class FlightEngine: ObservableObject {
         checkCeilingAndAirspace(d)
         let flying = d.phase == FlightPhase.flying
         DispatchQueue.main.async {
+            ForecastStore.shared.maybeFetch(lat: d.lat, lon: d.lon)
             self.fixCount += 1
             if flying { self.track.add(lat: d.lat, lon: d.lon, climb: d.avgVario) }
         }
@@ -471,6 +472,15 @@ final class FlightEngine: ObservableObject {
         DispatchQueue.main.async { self.lastSavedFlight = url; self.status = "Flight saved" }
         // Flight archive on: the flight's own IGC file goes to the server (My flights, Air buddies)
         if settings.flightArchive != "off" { _Concurrency.Task { _ = await ArchiveClient.sendAll() } }
+        // in a comp: the track goes to the organiser after landing (Settings → Competition)
+        let code = CompClient.clean(settings.compCode)
+        if code.count == 6 && settings.compAutoSend, let u = url {
+            _Concurrency.Task {
+                let m: String
+                do { m = try await CompClient.send(code, u) } catch { m = "Not sent to the comp: \(error.localizedDescription)" }
+                await MainActor.run { self.status = m }
+            }
+        }
     }
 
     // MARK: - navigation (main)
@@ -519,7 +529,7 @@ final class FlightEngine: ObservableObject {
     /// A task QR code (XCTSK: / XCTSKZ:), from the scanner.
     func importQr(_ text: String) {
         guard let t = NavFiles.shared.qrTask(text: text) else { status = "Not a task QR code"; return }
-        setTask(t)
+        setTask(t); TaskLibrary.save(t, name: TaskLibrary.autoName("QR task"))
         status = "Task loaded: \(t.points.count) points"
     }
 
@@ -531,7 +541,7 @@ final class FlightEngine: ObservableObject {
         switch ext {
         case "xctsk":
             guard let t = NavFiles.shared.task(text: text) else { return "Can't read the task in \(name)" }
-            setTask(t)
+            setTask(t); TaskLibrary.save(t, name: (name as NSString).deletingPathExtension)
             return "Task loaded: \(t.points.count) points"
         case "cup", "wpt", "gpx":
             guard let wps = NavFiles.shared.waypoints(fileName: name, text: text), !wps.isEmpty else { return "No waypoints found in \(name)" }
@@ -552,6 +562,32 @@ final class FlightEngine: ObservableObject {
             }
             return "Unknown file: \(name)"
         }
+    }
+
+    /// Task screen → Clear waypoints / airspace.
+    func clearWaypoints() {
+        waypointList = []; wptVersion += 1
+        for f in (try? FileManager.default.contentsOfDirectory(at: navFile("x").deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? []
+            where f.lastPathComponent.hasPrefix("waypoints-") { try? FileManager.default.removeItem(at: f) }
+    }
+    func clearAirspace() {
+        airspaceList = []; airVersion += 1
+        flightQueue.async { self.computer.airspace = [] }
+        try? FileManager.default.removeItem(at: navFile("airspace.txt"))
+    }
+    /// Task screen → XContest task code: the task the organiser published under that code.
+    func downloadTaskCode(_ code: String) async -> String {
+        let clean = code.trimmingCharacters(in: .whitespaces).filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        guard !clean.isEmpty, let url = URL(string: "https://tools.xcontest.org/api/xctsk/load/\(clean)") else { return "Enter a task code." }
+        do {
+            let (data, resp) = try await URLSession.shared.data(from: url)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 404 { return "No task found for code \"\(clean)\" (codes expire after a while)." }
+            guard code == 200, let text = String(data: data, encoding: .utf8), let t = NavFiles.shared.task(text: text) ?? NavFiles.shared.qrTask(text: text)
+            else { return "XContest answered \(code). Try again." }
+            await MainActor.run { self.setTask(t); TaskLibrary.save(t, name: "XContest \(clean)") }
+            return "Task loaded: \(t.points.count) points"
+        } catch { return "No connection: \(error.localizedDescription)" }
     }
 
     /// Task, waypoints and airspace from the last session.
