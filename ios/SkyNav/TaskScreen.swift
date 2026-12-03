@@ -222,13 +222,18 @@ struct TaskFilesView: View {
 
     /// Start / deadline: shown and chosen in local time, stored as UTC seconds of the day (as Android's TimeField).
     private func timeField(_ label: String, _ utc: Int32, _ set: @escaping (Int32) -> Void) -> some View {
-        let off = TimeZone.current.secondsFromGMT()
-        let l = utc >= 0 ? local(utc) : nil
+        let off: Int = TimeZone.current.secondsFromGMT()
+        let l: Int? = utc >= 0 ? local(utc) : nil
+        let start: Date = Calendar.current.startOfDay(for: Date())
+        let shownSec: Int = l ?? 12 * 3600
         let date = Binding<Date>(
-            get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(l ?? 12 * 3600)) },
+            get: { start.addingTimeInterval(Double(shownSec)) },
             set: { d in
                 let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-                set(Int32((((c.hour ?? 0) * 3600 + (c.minute ?? 0) * 60 - off) % 86_400 + 86_400) % 86_400))
+                let h: Int = c.hour ?? 0, m: Int = c.minute ?? 0
+                let localSec: Int = h * 3600 + m * 60
+                let u: Int = ((localSec - off) % 86_400 + 86_400) % 86_400
+                set(Int32(u))
             })
         return VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.system(size: 13)).foregroundStyle(Sky.dim)
