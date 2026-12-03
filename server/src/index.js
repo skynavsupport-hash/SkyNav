@@ -1360,7 +1360,7 @@ body.split #ins{padding-bottom:18px}
 .small{color:#1f4fd1;cursor:pointer;margin-left:auto}
 #pilots{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
 .pl{cursor:pointer;white-space:nowrap}.pl b{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:4px;vertical-align:-1px}
-.glab{font:bold 11px system-ui,sans-serif;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}
+.glab{font:700 13px system-ui,sans-serif;color:#142235;background:rgba(255,255,255,.93);border-left:4px solid #1f4fd1;border-radius:6px;padding:1px 6px 1px 5px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap;pointer-events:none}
 .pl i{color:#5a6b7f;font-style:normal;font-variant-numeric:tabular-nums}.pl.main{font-weight:600;cursor:default}
 /* Air buddies: pilots who took off from the same place that day (a flight opened from the archive) */
 #bud{display:none;flex-direction:column;position:absolute;z-index:3;left:10px;top:44px;max-width:min(560px,calc(100% - 70px));max-height:calc(100% - 290px);min-height:0;background:rgba(255,255,255,var(--op,1));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:12px;box-shadow:0 1px 8px #0003;padding:8px 12px;font-size:13px}
@@ -1506,7 +1506,7 @@ function addOverlays(){
   map.addLayer({id:'trails',type:'line',source:'trails',paint:{'line-color':['get','c'],'line-width':3,'line-opacity':.85}});
   map.addSource('pilots',{type:'geojson',data:lastFc?lastFc.pilots:{type:'FeatureCollection',features:[]}});
   // labels first, gliders last: a glider is always drawn on top of tracks and names
-  map.addLayer({id:'labels',type:'symbol',source:'pilots',layout:{'text-field':['get','label'],'text-size':12,'text-offset':[0,1.6],'text-anchor':'top','text-font':['Noto Sans Bold']},paint:{'text-color':'#142235','text-halo-color':'#fff','text-halo-width':1.5}});
+  map.addLayer({id:'labels',type:'symbol',source:'pilots',layout:{'text-field':['get','label'],'text-size':13,'text-offset':[0,1.6],'text-anchor':'top','text-font':['Noto Sans Bold']},paint:{'text-color':'#0b1626','text-halo-color':'#fff','text-halo-width':2.2,'text-halo-blur':0}});
   map.addLayer({id:'pilots',type:'symbol',source:'pilots',layout:{'icon-image':['case',['==',['get','st'],'landed'],'walker','glider'],
     'icon-size':0.7,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'viewport'},
     paint:{'icon-color':['get','c'],'icon-halo-color':'#fff','icon-halo-width':2,'icon-opacity':['case',['==',['get','st'],'nosignal'],0.4,1]}});

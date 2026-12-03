@@ -592,7 +592,7 @@ function deckLayers(pvm){
   }
   return [
     tubeLayer(D,'oth3d',oth,w*0.75,0.9),
-    new D.TextLayer({id:'othlab3d',data:heads,getPosition:function(d){return d.p;},getText:function(d){return d.text;},getSize:12,getPixelOffset:[0,-26],getColor:function(d){return d.color;},outlineWidth:3,outlineColor:[255,255,255],fontSettings:{sdf:true},fontWeight:'bold',characterSet:'auto'}),
+    new D.TextLayer({id:'othlab3d',data:heads,getPosition:function(d){return d.p;},getText:function(d){return d.text;},getSize:13,getPixelOffset:[0,-26],getColor:[20,34,53],background:true,getBackgroundColor:[255,255,255,238],backgroundPadding:[5,2,5,2],getBorderColor:function(d){return d.color;},getBorderWidth:2,fontWeight:'bold',characterSet:'auto'}),
     pvm?null:tubeLayer(D,'trkghost3d',segs,w*0.6,0.28,true),   // faint copy drawn through the terrain: track behind a ridge stays visible
     tubeLayer(D,'trk3d',segs,w),
     pvm?null:tubeLayer(D,'trkhead3d',head3d(),w),
@@ -602,7 +602,7 @@ function deckLayers(pvm){
     new D.TextLayer({id:'thT3d',data:showTh?labs:[],getPosition:function(d){return d.pos;},getText:function(d){return d.kd||'T';},
       getSize:14,getColor:[58,36,0],fontSettings:{sdf:true},fontWeight:'bold',parameters:{depthTest:false}}),
     new D.TextLayer({id:'th3d',data:showTh?labs:[],getPosition:function(d){return d.pos;},getText:function(d){return d.text;},getPixelOffset:[0,-22],
-      getSize:13,getColor:[138,59,0],outlineWidth:3,outlineColor:[255,255,255],fontSettings:{sdf:true},fontWeight:'bold',parameters:{depthTest:false}}),
+      getSize:13,getColor:[110,47,0],background:true,getBackgroundColor:[255,255,255,230],backgroundPadding:[4,1,4,1],fontWeight:'bold',parameters:{depthTest:false}}),
   ].concat(trig3d(D),[
     new D.SimpleMeshLayer({id:'glider3d',data:gliderData(),mesh:gliderMesh(),sizeScale:gliderScale(pvm),
       getPosition:function(d){return d.p;},getColor:function(d){return d.color;},
@@ -661,7 +661,7 @@ function markers(rebuild){
     var mk=function(f,col,name,size){
       var img=new Image(); img.src=gliderCanvas(col).toDataURL(); img.style.width=img.style.height=size+'px'; img.style.pointerEvents='none';
       var o={f:f, icon:new maplibregl.Marker({element:img,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat([f.pts[0].lon,f.pts[0].lat]).addTo(map)};
-      if(name!=null){ var d=document.createElement('div'); d.className='glab'; d.style.color=col; if(!name) d.style.fontSize='13px';
+      if(name!=null){ var d=document.createElement('div'); d.className='glab'; d.style.borderLeftColor=col; if(!name) d.style.fontSize='13px';
         o.lab=new maplibregl.Marker({element:d,anchor:'bottom',offset:[0,-14]}).setLngLat([f.pts[0].lon,f.pts[0].lat]).addTo(map); o.name=name; }
       MK.push(o);
     };
@@ -978,8 +978,8 @@ function addOverlays(){
       'circle-stroke-color':'#4a2f00','circle-stroke-width':2}});
   map.addLayer({id:'thT',type:'symbol',source:'th',layout:{visibility:showTh?'visible':'none','text-field':['get','kd'],'text-size':['case',['==',['get','kd'],'L'],11,13],'text-font':['Noto Sans Bold'],
     'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#3a2400'}});
-  map.addLayer({id:'th',type:'symbol',source:'th',layout:{visibility:showTh?'visible':'none','text-field':['get','label'],'text-size':11,'text-font':['Noto Sans Bold'],'text-anchor':'bottom','text-offset':[0,-1.1]},
-    paint:{'text-color':'#8a3b00','text-halo-color':'#fff','text-halo-width':1.5}});
+  map.addLayer({id:'th',type:'symbol',source:'th',layout:{visibility:showTh?'visible':'none','text-field':['get','label'],'text-size':12,'text-font':['Noto Sans Bold'],'text-anchor':'bottom','text-offset':[0,-1.1]},
+    paint:{'text-color':'#6e2f00','text-halo-color':'#fff','text-halo-width':2.2,'text-halo-blur':0}});
   map.addSource('trigl',{type:'geojson',data:trigFc(true)});
   map.addLayer({id:'trigl',type:'line',source:'trigl',layout:{visibility:anyTrig()?'visible':'none'},
     paint:{'line-color':['match',['get','k'],'s','#8a5a00','#00897b'],'line-width':1.8,'line-dasharray':[1,2],'line-opacity':['case',['==',['get','f'],1],0.4,0.85]}});
