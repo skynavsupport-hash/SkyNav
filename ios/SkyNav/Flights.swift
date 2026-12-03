@@ -122,12 +122,17 @@ struct FlightsView: View {
         if settings.flightArchive == "off" { note = "Flight archive is Off: turn it on in Settings → Flight archive to compare with others"; return }
         opening = f.id
         _Concurrency.Task {
-            var fid = ArchiveClient.fidOf(f.id)
-            if fid == nil { fid = try? await ArchiveClient.upload(f.url) }
-            let url = fid != nil ? try? await ArchiveClient.openUrl("/replay?f=\(fid!)") : nil
+            var url: URL?, why = ""
+            do {
+                var fid = ArchiveClient.fidOf(f.id)
+                if fid == nil { fid = try await ArchiveClient.upload(f.url) }
+                url = try await ArchiveClient.openUrl("/replay?f=\(fid!)")
+            } catch let e as ArchiveClient.Failure { why = e.message }
+            catch let e as URLError { why = e.code == .notConnectedToInternet || e.code == .timedOut ? "No connection to skynav.co.in. Try again with signal." : e.localizedDescription }
+            catch { why = error.localizedDescription }
             await MainActor.run {
                 opening = nil
-                if let url { UIApplication.shared.open(url) } else { note = "Couldn't reach the SkyNav server. Try again with a connection." }
+                if let url { UIApplication.shared.open(url) } else { note = "Air buddies: " + why }
             }
         }
     }

@@ -210,13 +210,24 @@ final class AppSettings: ObservableObject {
     /// This phone's private key for the flight archive and signing in on a computer: random, made once, never shown
     /// (kept in the keychain). The phone's id isn't secret: it's in the live link.
     var archiveKey: String {
-        if let k = Keychain.get("archiveKey"), !k.isEmpty { return k }
+        if let k = Self.keyCache { return k }
+        let (k, status) = Keychain.read("archiveKey")
+        if let k, !k.isEmpty { Self.keyCache = k; if d.string(forKey: "archiveKeyCopy") != k { d.set(k, forKey: "archiveKeyCopy") }; return k }
+        // a copy in the app's own settings (as Android keeps it): the keychain may be unreadable for a moment
+        if let c = d.string(forKey: "archiveKeyCopy"), !c.isEmpty {
+            Self.keyCache = c
+            if status == errSecItemNotFound { Keychain.set(c, for: "archiveKey") }
+            return c
+        }
+        // never replace a key that exists but can't be read right now (the server would refuse this phone for good)
+        guard status == errSecItemNotFound else { return "" }
         let abc = Array("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
         var g = SystemRandomNumberGenerator()
-        let k = String((0..<40).map { _ in abc[Int(g.next() % UInt64(abc.count))] })
-        Keychain.set(k, for: "archiveKey")
-        return k
+        let n = String((0..<40).map { _ in abc[Int(g.next() % UInt64(abc.count))] })
+        Keychain.set(n, for: "archiveKey"); d.set(n, forKey: "archiveKeyCopy"); Self.keyCache = n
+        return n
     }
+    private static var keyCache: String?
 
     // Glide & landing
     var glideAvgSec: Int { get { rd("glideAvg", 20) } set { put("glideAvg", newValue) } }
@@ -365,6 +376,16 @@ enum Keychain {
         add[kSecValueData as String] = Data(value.utf8)
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock   // readable in the background while flying
         SecItemAdd(add as CFDictionary, nil)
+    }
+
+    /// The value and the keychain's answer (errSecItemNotFound: there is none).
+    static func read(_ key: String) -> (String?, OSStatus) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: key,
+                                kSecAttrService as String: "SkyNav", kSecReturnData as String: true,
+                                kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        let st = SecItemCopyMatching(q as CFDictionary, &out)
+        return (st == errSecSuccess ? (out as? Data).flatMap { String(data: $0, encoding: .utf8) } : nil, st)
     }
 
     static func get(_ key: String) -> String? {
