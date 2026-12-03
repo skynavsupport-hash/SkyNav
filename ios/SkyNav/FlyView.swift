@@ -6,9 +6,10 @@ import SkyNavCore
 struct FlyView: View {
     @EnvironmentObject var engine: FlightEngine
     @ObservedObject private var settings = AppSettings.shared
+    @StateObject private var mapHandle = MapHandle()
     @State private var follow = true
     @State private var menu = false
-    @State private var mapHandle = MapHandle()
+    @State private var layers = false
 
     var body: some View {
         let d = engine.data
@@ -16,56 +17,76 @@ struct FlyView: View {
             SkyMapView(engine: engine, settings: settings, follow: $follow, handle: mapHandle)
                 .ignoresSafeArea()
 
+            // compass ring around the glider (Layers → Compass ring), turning with the map
+            if settings.layer(.compass), let g = mapHandle.glider {
+                CompassRing(center: g, mapBearing: mapHandle.bearing, track: d.track, moving: d.groundSpeed > 1.5, wind: d.wind)
+                    .ignoresSafeArea()
+            }
+
             // the instrument pages (shared layouts, as on Android), over the whole screen
             InstrumentPagesView(data: d)
                 .ignoresSafeArea(edges: .bottom)
 
+            // top bar, as on Android: menu · clock and status · mic · layers; below on the right the compass needle
             VStack(spacing: 6) {
-                HStack {
-                    Chip(text: engine.gpsOk ? "GPS" : "GPS…", ok: engine.gpsOk)
-                    Chip(text: engine.bluetooth.status == .connected ? "Vario \(engine.bluetooth.battery.map { "\($0)%" } ?? "")"
-                         : (engine.baroAvailable ? "Baro" : "No baro"), ok: engine.baroAvailable || engine.bluetooth.status == .connected)
-                    Spacer()
-                    Text(phaseText(d.phase) + (d.flightSeconds > 0 ? "  " + flightTime(d.flightSeconds) : ""))
-                        .font(.caption.bold()).padding(6).background(.black.opacity(0.5), in: Capsule())
+                HStack(spacing: 4) {
+                    GlassButton(system: "line.3.horizontal") { menu = true }
+                    StatusItems(data: d, gpsOk: engine.gpsOk, baro: engine.baroAvailable,
+                                btStatus: engine.bluetooth.status, btBattery: engine.bluetooth.battery)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                    Spacer(minLength: 4)
+                    GlassButton(system: engine.voice.listening ? "mic.slash.fill" : "mic.fill",
+                                background: engine.voice.listening ? Color(red: 0.83, green: 0.18, blue: 0.18) : nil) { engine.voice.toggle() }
+                    GlassButton(system: "square.3.layers.3d") { layers = true }
                 }
-                if let c = engine.conflict { TrafficBanner(conflict: c) }
-                if let g = d.goTo { Text("GO TO \(g.name)  \(String(format: "%.1f km", g.distance / 1000))").font(.caption.bold())
-                    .padding(6).background(Color(red: 0.04, green: 0.6, blue: 0.35).opacity(0.85), in: Capsule()) }
-            }
-            .padding(.horizontal, 8)
-
-            VStack {
-                Spacer()
+                ZStack(alignment: .topTrailing) {
+                    if d.phase == FlightPhase.flying {
+                        HStack(spacing: 3) {
+                            Circle().fill(Color(red: 0.75, green: 0.3, blue: 0.9)).frame(width: 9, height: 9).padding(1.5).background(Color.white, in: Circle())
+                            Text(flightTime(d.flightSeconds)).font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundStyle(.white).shadow(color: .black, radius: 1.5)
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 4)
+                    }
+                    CompassNeedle(mapBearing: mapHandle.bearing, northUp: settings.northUp) {
+                        settings.northUp.toggle(); follow = true
+                    }
+                }
                 VoicePanel(voice: engine.voice)
+                if let c = engine.conflict { TrafficBanner(conflict: c) }
+                if let g = d.goTo {
+                    Text("GO TO \(g.name)  \(String(format: "%.1f km", g.distance / 1000))").font(.callout.bold()).foregroundStyle(.white)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color(red: 0.04, green: 0.6, blue: 0.35).opacity(0.85), in: Capsule())
+                }
                 if !engine.status.isEmpty {
-                    Text(engine.status).font(.footnote).padding(8).background(.black.opacity(0.6), in: Capsule())
+                    Text(engine.status).font(.footnote).foregroundStyle(.white).padding(8).background(.black.opacity(0.6), in: Capsule())
                         .onTapGesture { engine.status = "" }
                 }
-                HStack(spacing: 14) {
-                    RoundButton(system: "line.3.horizontal") { menu = true }
+            }
+            .padding(.horizontal, 6)
+
+            // re-centre: appears when you've panned away from the glider (right edge, as on Android)
+            if !follow {
+                HStack {
                     Spacer()
-                    RoundButton(system: settings.northUp ? "location.north.line.fill" : "location.north.line") { settings.northUp.toggle(); follow = true }
-                    if !follow { RoundButton(system: "location.fill") { follow = true } }
-                    RoundButton(system: engine.voice.listening ? "mic.fill" : "mic", tint: engine.voice.listening ? .red : .white) { engine.voice.toggle() }
+                    Button { follow = true } label: {
+                        Image(systemName: "location.north.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 54, height: 54).background(Color(red: 0x1F / 255, green: 0x4F / 255, blue: 0xD1 / 255), in: Circle())
+                    }
+                    .padding(.trailing, 10)
                 }
-                .padding(.horizontal, 16).padding(.bottom, 12)
+                .frame(maxHeight: .infinity).offset(y: -60)
             }
         }
         .preferredColorScheme(.dark)
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .sheet(isPresented: $menu) { MenuView(mapHandle: mapHandle).environmentObject(engine) }
+        .sheet(isPresented: $layers) { LayersSheet() }
     }
 
-    private func phaseText(_ p: FlightPhase) -> String {
-        switch p {
-        case .flying: return "FLYING"
-        case .landed: return "LANDED"
-        default: return "ON GROUND"
-        }
+    private func flightTime(_ s: Int64) -> String {
+        s >= 3600 ? String(format: "%lld:%02lld", s / 3600, (s % 3600) / 60) : String(format: "%lld:%02lld", s / 60, s % 60)
     }
-    private func varioColor(_ v: Double) -> Color { v > 0.2 ? .green : (v < -2.0 ? .cyan : .white) }
-    private func flightTime(_ s: Int64) -> String { String(format: "%lld:%02lld", s / 3600, (s % 3600) / 60) }
 }
 
 /// Red / amber air traffic warning: where the aircraft is and what to do (shared TrafficWatch words).

@@ -37,6 +37,8 @@ struct SkyMapView: UIViewRepresentable {
         private var styleKey = ""
         private var styleLoaded = false
         private var shown = [String: Int]()          // overlay versions already on the map
+        private var lastCenteredMs: Int64 = -1
+        private var layersShown = ""
 
         init(_ p: SkyMapView) { parent = p }
 
@@ -95,11 +97,23 @@ struct SkyMapView: UIViewRepresentable {
             let e = parent.engine
             let d = e.data
             // the glider and the camera: every update
-            if d.hasFix {
+            if d.hasFix && d.timeMs != lastCenteredMs {
+                // once per new fix (not on every screen update: that would fight the camera animation)
                 set(style, MapOverlays.shared.SRC_GLIDER, MapOverlays.shared.gliderJson(lat: d.lat, lon: d.lon, bearing: d.track))
                 if parent.follow {
+                    lastCenteredMs = d.timeMs
                     let dir = s.northUp ? 0 : d.track
                     map.setCenter(CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon), zoomLevel: map.zoomLevel, direction: dir, animated: true)
+                }
+            }
+            if !parent.follow { lastCenteredMs = -1 }
+            publishCamera(map)
+            // layers switched on/off in the layers sheet
+            if layersShown != s.layersOn {
+                layersShown = s.layersOn
+                for l in MapLayer.allCases {
+                    let on = s.layer(l)
+                    for id in l.styleLayers { style.layer(withIdentifier: id)?.isVisible = on }
                 }
             }
             // the rest only when it changed
@@ -125,8 +139,22 @@ struct SkyMapView: UIViewRepresentable {
             style.setImage(trafficImage(heli: false), forName: m.IMG_PLANE)
             style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
             styleLoaded = true
-            shown = [:]
+            shown = [:]; layersShown = ""; lastCenteredMs = -1
             refresh(mapView)
+        }
+
+        /// The compass needle and ring follow the map as it turns and moves.
+        func mapViewRegionIsChanging(_ mapView: MLNMapView) { publishCamera(mapView) }
+        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { publishCamera(mapView) }
+
+        private func publishCamera(_ map: MLNMapView) {
+            let d = parent.engine.data
+            let h = parent.handle
+            let b = map.direction
+            let g: CGPoint? = d.hasFix ? map.convert(CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon), toPointTo: map) : nil
+            if abs(h.bearing - b) > 0.5 { h.bearing = b }
+            if let g, let old = h.glider, abs(old.x - g.x) < 0.5 && abs(old.y - g.y) < 0.5 { return }
+            h.glider = g
         }
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
@@ -138,10 +166,13 @@ struct SkyMapView: UIViewRepresentable {
     }
 }
 
-/// The map view and its current style file, for the buttons around the map.
-final class MapHandle {
+/// The map view and its current style file, for the buttons around the map; and where the map points and where
+/// the glider is on screen, for the compass needle and ring.
+final class MapHandle: ObservableObject {
     weak var map: MLNMapView?
     var styleURL: URL?
+    @Published var bearing: Double = 0
+    @Published var glider: CGPoint?
 }
 
 /// The glider symbol, 30 pt: a blue arrow with a white edge (as Android's, like SeeYou Navigator's).

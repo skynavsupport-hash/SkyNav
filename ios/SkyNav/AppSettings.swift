@@ -43,7 +43,8 @@ final class AppSettings: ObservableObject {
     /// Instrument pages (the shared layout text, as Android saves it).
     @Published var pages: String { didSet { d.set(pages, forKey: "pages") } }
     /// Air traffic (ADS-B) on the map and warnings, as Android's Air traffic layer and settings.
-    @Published var showTraffic: Bool { didSet { d.set(showTraffic, forKey: "showTraffic") } }
+    /// Map layers on/off, in the Android app's format (Settings.layersOn), with its defaults.
+    @Published var layersOn: String { didSet { d.set(layersOn, forKey: "layersOn") } }
     @Published var trafficRed: Bool { didSet { d.set(trafficRed, forKey: "trafficRed") } }
     @Published var trafficAmber: Bool { didSet { d.set(trafficAmber, forKey: "trafficAmber") } }
     @Published var flightAlert: Bool { didSet { d.set(flightAlert, forKey: "flightAlert") } }
@@ -80,7 +81,7 @@ final class AppSettings: ObservableObject {
         sinkThreshold = d.object(forKey: "sinkThreshold") as? Double ?? -2.5
         announcements = d.object(forKey: "announcements") as? Bool ?? true
         pages = d.string(forKey: "pages") ?? Pages.shared.write(p: Pages.shared.standard())
-        showTraffic = d.bool(forKey: "showTraffic")
+        layersOn = d.string(forKey: "layersOn") ?? "track,compass,nofai,nobuddies,nooffline,kk7th,nolth"
         trafficRed = d.object(forKey: "trafficRed") as? Bool ?? true
         trafficAmber = d.object(forKey: "trafficAmber") as? Bool ?? true
         flightAlert = d.object(forKey: "flightAlert") as? Bool ?? true
@@ -105,9 +106,83 @@ final class AppSettings: ObservableObject {
         )
     }
 
+    // MARK: map layers (the same words as Android's LayerVisibility)
+
+    private var layerSet: Set<String> { Set(layersOn.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }) }
+    /// Is this layer on? Positive words ("track") or, for layers on by default, negative ones ("nofai").
+    func layer(_ l: MapLayer) -> Bool {
+        let on = layerSet
+        switch l.kind {
+        case .positive: return on.contains(l.word)
+        case .negative: return !on.contains("no" + l.word)
+        case .fai: return on.contains("fai") || !on.contains("nofai")
+        }
+    }
+    func setLayer(_ l: MapLayer, _ value: Bool) {
+        var on = layerSet
+        on.remove(l.word); on.remove("no" + l.word)
+        switch l.kind {
+        case .positive: if value { on.insert(l.word) }
+        case .negative, .fai: on.insert(value ? l.word : "no" + l.word)
+        }
+        layersOn = on.sorted().joined(separator: ",")
+    }
+    /// Air traffic layer (ADS-B), as Android's "Air traffic" layer.
+    var showTraffic: Bool { get { layer(.traffic) } set { setLayer(.traffic, newValue) } }
+
     /** Air traffic warning settings for the shared TrafficWatch. */
     func trafficSettings() -> TrafficWatch.Settings {
         TrafficWatch.Settings(flightAlert: flightAlert, flightAlertKm: 5, red: trafficRed, amber: trafficAmber, redM: 500, amberM: 1000)
+    }
+}
+
+/// The map layers the iPhone app has, with the words Android saves them under.
+enum MapLayer: CaseIterable {
+    case compass, track, airspace, task, waypoints, traffic, buddies, liveThermals, fai
+    enum Kind { case positive, negative, fai }
+    var word: String {
+        switch self {
+        case .compass: return "compass"; case .track: return "track"; case .airspace: return "airspace"
+        case .task: return "task"; case .waypoints: return "waypoints"; case .traffic: return "airtr"
+        case .buddies: return "buddies"; case .liveThermals: return "lth"; case .fai: return "fai"
+        }
+    }
+    var kind: Kind {
+        switch self {
+        case .buddies, .liveThermals: return .negative
+        case .fai: return .fai
+        default: return .positive
+        }
+    }
+    var title: String {
+        switch self {
+        case .compass: return "Compass ring"; case .track: return "My track"; case .airspace: return "Airspace"
+        case .task: return "Task"; case .waypoints: return "Waypoints"; case .traffic: return "Air traffic"
+        case .buddies: return "SkyNav Buddies"; case .liveThermals: return "Live thermals"; case .fai: return "FAI areas"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .compass: return "safari"; case .track: return "point.topleft.down.curvedto.point.bottomright.up"
+        case .airspace: return "exclamationmark.triangle.fill"; case .task: return "flag.fill"; case .waypoints: return "mappin"
+        case .traffic: return "airplane"; case .buddies: return "person.3.fill"; case .liveThermals: return "sun.max.fill"
+        case .fai: return "triangle"
+        }
+    }
+    /// The map's style layers it shows or hides.
+    var styleLayers: [String] {
+        switch self {
+        case .compass: return []
+        case .track: return ["track"]
+        case .airspace: return ["air-fill", "air-line"]
+        case .task: return ["cyl-fill", "cyl-line", "start-band", "start-label", "route-line", "next-line"]
+        case .waypoints: return ["wpt-dot", "wpt-label"]
+        case .traffic: return ["traffic-icon", "traffic-label", "traffic-line", "conflict-zone", "conflict-zone-line",
+                               "conflict-path", "conflict-cross", "conflict-line", "conflict-ring"]
+        case .buddies: return ["buddy-dot", "buddy-label"]
+        case .liveThermals: return ["lth-dot"]
+        case .fai: return ["fai-fill", "fai-line", "fai-ring", "fai-ring-label", "fai-best", "fai-cand", "fai-close"]
+        }
     }
 }
 
@@ -118,7 +193,7 @@ enum MapType: String, CaseIterable, Identifiable {
         switch self {
         case .skynav: return "SkyNav"
         case .skynavDark: return "SkyNav Dark"
-        case .topo: return "OpenTopoMap"
+        case .topo: return "OpenTopo"
         case .satellite: return "Satellite"
         }
     }
