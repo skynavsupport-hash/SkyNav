@@ -1,0 +1,65 @@
+# Builds the iPhone app for real iPhones (Release, unsigned) and publishes it as SkyNav.ipa on the Releases page
+# (release "iphone-latest"). Install it with Sideloadly (or AltStore) and a free Apple ID, which signs it for your
+# own iPhone: see ios/README.md → "Install without a Mac".
+# Run by hand: Actions → "iPhone app (.ipa)" → Run workflow. (A Mac build: ~10 min of the free allowance.)
+name: iPhone app (.ipa)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Xcode version
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app 2>/dev/null || true; xcodebuild -version
+      - name: Generate the Xcode project
+        env:
+          # optional repository secrets (Settings → Secrets and variables → Actions), as in local.properties
+          IGC_SIGN_KEY: ${{ secrets.IGC_SIGN_KEY }}
+          LT24_APP_KEY: ${{ secrets.LT24_APP_KEY }}
+          LT24_APP_SECRET: ${{ secrets.LT24_APP_SECRET }}
+        run: |
+          brew install xcodegen
+          ios/make-secrets.sh
+          cd ios && xcodegen
+      - name: Build for iPhone (Release, unsigned)
+        env:
+          IGC_SIGN_KEY: ${{ secrets.IGC_SIGN_KEY }}
+          LT24_APP_KEY: ${{ secrets.LT24_APP_KEY }}
+          LT24_APP_SECRET: ${{ secrets.LT24_APP_SECRET }}
+        run: |
+          cd ios
+          xcodebuild -project SkyNav.xcodeproj -scheme SkyNav -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 || true
+          grep -E 'error:' build.log | sort -u | head -60 || true
+          tail -3 build.log
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Package SkyNav.ipa
+        run: |
+          APP=$(find ios/build/dd/Build/Products/Release-iphoneos -name SkyNav.app -maxdepth 1 | head -1)
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry SkyNav.ipa Payload
+          echo "SkyNav.ipa: $(du -h SkyNav.ipa | cut -f1)"
+          echo "Architectures: $(lipo -archs Payload/SkyNav.app/SkyNav)"
+          echo "Frameworks: $(ls Payload/SkyNav.app/Frameworks 2>/dev/null | tr '\n' ' ')"
+          plutil -p Payload/SkyNav.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|MinimumOSVersion'
+      - name: Publish on the Releases page (iphone-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(plutil -extract CFBundleShortVersionString raw Payload/SkyNav.app/Info.plist)
+          gh release delete iphone-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create iphone-latest SkyNav.ipa --prerelease --target "$GITHUB_SHA" \
+            --title "SkyNav for iPhone $VERSION (build ${{ github.run_number }})" \
+            --notes "Unsigned iPhone app built from $GITHUB_SHA. Install with Sideloadly or AltStore and your Apple ID (ios/README.md → Install without a Mac). Free Apple IDs: reinstall every 7 days."
