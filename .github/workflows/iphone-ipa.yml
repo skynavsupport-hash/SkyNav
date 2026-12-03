@@ -79,8 +79,15 @@ jobs:
           xcrun simctl spawn "$DEV" defaults write com.skynav4all.skynav mapType -string "skynav" || true
           rm -rf ~/Library/Logs/DiagnosticReports/SkyNav* 2>/dev/null || true
           START=$(date "+%Y-%m-%d %H:%M:%S")
-          xcrun simctl launch "$DEV" com.skynav4all.skynav || true
-          sleep 40
+          if true; then   # measured every build: smoothness, redraws, zoom
+            xcrun simctl launch "$DEV" com.skynav4all.skynav -skynavDiag || true
+            sleep 150
+            echo "---- diagnostics ----"
+            xcrun simctl spawn "$DEV" log show --start "$START" --style compact --predicate 'process == "SkyNav" AND eventMessage CONTAINS "SKYDIAG"' 2>/dev/null | sed 's/.*SKYDIAG/SKYDIAG/' || true
+          else
+            xcrun simctl launch "$DEV" com.skynav4all.skynav || true
+            sleep 40
+          fi
           xcrun simctl io "$DEV" screenshot shot.png || true
           echo "---- map messages ----"
           xcrun simctl spawn "$DEV" log show --start "$START" --style compact \
