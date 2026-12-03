@@ -34,6 +34,30 @@ is only needed for TestFlight / App Store.
 
 Builds from a free personal team expire after 7 days. Run again from Xcode to renew.
 
+## Install without a Mac (free Apple ID)
+
+GitHub's cloud Macs build the app; your Windows PC (or a Mac) installs it on your iPhone with a free Apple ID.
+
+1. **Build the app file.** On GitHub: *Actions → "iPhone app (.ipa)" → Run workflow* (about 10 minutes). The file
+   then appears under *Releases → SkyNav for iPhone … → SkyNav.ipa*. Download it.
+2. **Install Sideloadly** on your PC from sideloadly.io. On Windows also install **iTunes and iCloud from Apple's
+   website** (not the Microsoft Store versions), so the PC can talk to the iPhone.
+3. **Connect the iPhone by USB**, unlock it and tap *Trust this computer*.
+4. In Sideloadly, drag **SkyNav.ipa** in, type your **Apple ID** and click **Start**. The first time it asks for
+   your Apple ID password and a code sent to your devices. A separate free Apple ID just for sideloading is a good idea.
+5. On the iPhone: **Settings → Privacy & Security → Developer Mode → On** (it restarts), then
+   **Settings → General → VPN & Device Management → your Apple ID → Trust**.
+6. Open SkyNav and allow location ("While using"), motion, Bluetooth and notifications as asked.
+
+Things to know:
+- **Every 7 days** the app has to be refreshed: connect to the PC and sideload again (Sideloadly's automatic
+  refresh can do it over Wi-Fi). Your settings, tasks and flights stay, as long as you use the same Apple ID.
+- A free Apple ID can have **3 sideloaded apps** at a time.
+- Sideloadly gives the app a bundle ID of its own (free accounts can't use the original), which is fine for SkyNav.
+- Keys for IGC signing and LiveTrack24: add `IGC_SIGN_KEY`, `LT24_APP_KEY`, `LT24_APP_SECRET` as repository secrets
+  (*Settings → Secrets and variables → Actions*); without them flights are unsigned and LiveTrack24 is off.
+- For pilots other than you, the proper route is TestFlight / the App Store (Apple Developer Program, $99 a year).
+
 ## What's in the iPhone version
 
 | Feature | iPhone | How |
