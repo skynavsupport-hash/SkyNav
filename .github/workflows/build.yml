@@ -1,5 +1,5 @@
 # Builds and tests SkyNav on every push: the Android app and shared tests on Linux (cheap minutes), the iPhone app on
-# a GitHub-hosted Mac (10× the minutes, so only when the shared code or the iPhone app changed, or by hand).
+# a GitHub-hosted Mac (10× the minutes: only when the commit message has "[ios]", or by hand).
 name: Build
 
 on:
@@ -44,7 +44,8 @@ jobs:
         with: { fetch-depth: 2 }
       - id: f
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git diff --quiet HEAD~1 HEAD -- shared ios .github gradle 2>/dev/null || ! git rev-parse HEAD~1 >/dev/null 2>&1; then
+          # Mac minutes count 10×: the iPhone build runs only when asked ("[ios]" in the commit message, or by hand)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git log -1 --format=%B | grep -q "\[ios\]"; then
             echo "ios=true" >> "$GITHUB_OUTPUT"
           else
             echo "ios=false" >> "$GITHUB_OUTPUT"
