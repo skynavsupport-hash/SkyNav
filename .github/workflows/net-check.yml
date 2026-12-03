@@ -1,0 +1,18 @@
+# Checks a map tile server from GitHub's network (Linux: cheap). Run by hand.
+name: "Net check"
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "Tile URL", default: "https://a.tile.opentopomap.org/13/5775/3667.png" }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          U="${{ inputs.url }}"
+          for ua in "SkyNav/1 CFNetwork/1568 Darwin/24.0.0" "MapLibre Native/6.24.0 (iOS)" "okhttp/4.12.0" "MapLibre-Native/11.8 Android"; do
+            echo "== $ua"; curl -s -o /dev/null -m 20 -A "$ua" -w "http %{http_code} %{http_version} %{time_total}s %{size_download}B\n" "$U" || echo "failed"
+          done
+          echo "== no UA"; curl -s -o /dev/null -m 20 -H "User-Agent:" -w "http %{http_code} %{time_total}s\n" "$U" || echo failed
+          curl -sI -m 20 "$U" | head -20
