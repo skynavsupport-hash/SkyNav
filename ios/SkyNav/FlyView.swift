@@ -14,8 +14,9 @@ struct FlyView: View {
     @State private var sheet: Sheet?
     @State private var noReadout = false
     @State private var confirmExit = false
+    @State private var menuOpen = false
 
-    enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout, help; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout, help, buddies; var id: String { rawValue } }
 
     var body: some View {
         let _ = Diag.on ? (Diag.flyBodies += 1) : ()
@@ -91,8 +92,28 @@ struct FlyView: View {
                  : "GPS, vario and live tracking stop. Open SkyNav again (or tap Start) whenever you need it.")
         }
         .overlay { if engine.isOff { OffScreen { engine.turnOn() } } }
-        .sheet(item: $mapHandle.picked) { p in GoToDialog(p: p).environmentObject(engine) }
-        .background(EmptyView().sheet(item: $mapHandle.tapped) { t in TappedSheet(what: t).environmentObject(engine).environmentObject(mapHandle) })
+        // a pilot, aircraft, thermal or point tapped: Android's card in the middle of the screen (not a sheet)
+        .overlay {
+            if let t = mapHandle.tapped {
+                TappedCard(what: t, onClose: { mapHandle.tapped = nil }, onBuddies: { mapHandle.tapped = nil; sheet = .buddies })
+            } else if let p = mapHandle.picked {
+                PointCard(p: p, onClose: { mapHandle.picked = nil })
+            }
+        }
+        // ☰ open: Android's dropdown, a solid card under the button (the system menu's see-through blur flickered
+        // over the moving map)
+        .overlay(alignment: .topLeading) {
+            if menuOpen {
+                ZStack(alignment: .topLeading) {
+                    Color.black.opacity(0.001).ignoresSafeArea().onTapGesture { menuOpen = false }
+                    MainMenuList(demo: engine.isDemo, flying: engine.data.phase == FlightPhase.flying,
+                                 liveLink: settings.shareLive ? URL(string: settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) + "/live/" + settings.deviceId) : nil,
+                                 act: { a in menuOpen = false; menuDo(a) })
+                        .equatable()
+                        .padding(.leading, 8).padding(.top, 52)
+                }
+            }
+        }
         .sheet(item: $sheet) { which in
             Group {
                 switch which {
@@ -103,6 +124,7 @@ struct FlyView: View {
                 case .tracklogs: NavigationStack { FlightsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 case .readout: ReadoutPicker()
                 case .help: NavigationStack { HelpView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
+                case .buddies: NavigationStack { BuddiesView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
                 }
             }
             .environmentObject(engine).environmentObject(mapHandle)
@@ -114,10 +136,11 @@ struct FlyView: View {
     private func topBar(_ d: FlightData) -> some View {
         HStack(spacing: 4) {
             // ☰ on its own: redrawn only when its items change, not with every reading (an open menu flickered)
-            MainMenu(demo: engine.isDemo, flying: d.phase == FlightPhase.flying, sun: Sky.sun,
-                     liveLink: settings.shareLive ? URL(string: settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) + "/live/" + settings.deviceId) : nil,
-                     act: menuDo)
-                .equatable()
+            Button { menuOpen.toggle() } label: {
+                Image(systemName: "line.3.horizontal").font(.system(size: 19, weight: .semibold)).foregroundStyle(Sky.glassIcon)
+                    .frame(width: 38, height: 38).background(Sky.glass, in: Circle()).overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
+                    .padding(3)
+            }
             StatusItems(data: d, gpsOk: engine.gpsOk, baro: engine.baroAvailable,
                         btStatus: engine.bluetooth.status, btBattery: engine.bluetooth.battery)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -129,7 +152,7 @@ struct FlyView: View {
         }
     }
 
-    private func menuDo(_ a: MainMenu.Action) {
+    private func menuDo(_ a: MainMenuList.Action) {
         switch a {
         case .stopDemo: engine.stopDemo()
         case .task: sheet = .task
@@ -166,43 +189,54 @@ struct FlyView: View {
     }
 }
 
-/// ☰: actions (as Android's MainMenu); preferences are in Settings.
-struct MainMenu: View, Equatable {
+/// ☰: actions (as Android's MainMenu, a dropdown card); preferences are in Settings.
+struct MainMenuList: View, Equatable {
     enum Action { case stopDemo, task, gotoList, endFlight, startFlight, liveOff, sendLocation, tracklogs, editLayout, settings, help, exit }
     let demo: Bool
     let flying: Bool
-    let sun: Bool
     let liveLink: URL?
+    var sun = Sky.sun
     let act: (Action) -> Void
-    static func == (a: MainMenu, b: MainMenu) -> Bool { a.demo == b.demo && a.flying == b.flying && a.sun == b.sun && a.liveLink == b.liveLink }
+    static func == (a: MainMenuList, b: MainMenuList) -> Bool { a.demo == b.demo && a.flying == b.flying && a.liveLink == b.liveLink && a.sun == b.sun }
+
+    private func row(_ title: String, _ icon: String, _ a: Action, red: Bool = false) -> some View {
+        Button { act(a) } label: { label(title, icon, red: red) }.buttonStyle(.plain)
+    }
+    private func label(_ title: String, _ icon: String, red: Bool = false) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.system(size: 18)).frame(width: 24)
+            Text(title).font(.system(size: 16))
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(red ? Sky.strongSink : Sky.text)
+        .padding(.horizontal, 16).frame(height: 46).contentShape(Rectangle())
+    }
 
     var body: some View {
-        Menu {
-            if demo { Button { act(.stopDemo) } label: { Label("Stop the flight simulator", systemImage: "stop.fill") } }
-            Button { act(.task) } label: { Label("Select task to fly", systemImage: "list.bullet.rectangle") }
-            Button { act(.gotoList) } label: { Label("Go to waypoint…", systemImage: "location.north.line") }
-            if demo {
-            } else if flying {
-                Button { act(.endFlight) } label: { Label("End flight now", systemImage: "airplane.arrival") }
-            } else {
-                Button { act(.startFlight) } label: { Label("Start flight manually", systemImage: "airplane.departure") }
+        VStack(alignment: .leading, spacing: 0) {
+            if demo { row("Stop the flight simulator", "stop.fill", .stopDemo) }
+            row("Select task to fly", "list.bullet.rectangle", .task)
+            row("Go to waypoint…", "location.north.line", .gotoList)
+            if !demo {
+                if flying { row("End flight now", "airplane.arrival", .endFlight) }
+                else { row("Start flight manually", "airplane.departure", .startFlight) }
             }
             if let url = liveLink {
-                ShareLink(item: url, message: Text("Follow my flight live: \(url.absoluteString)")) { Label("Share live tracking link", systemImage: "square.and.arrow.up") }
-            } else {
-                Button { act(.liveOff) } label: { Label("Share live tracking link", systemImage: "square.and.arrow.up") }
-            }
-            Button { act(.sendLocation) } label: { Label("Send my location", systemImage: "location.fill") }
-            Button { act(.tracklogs) } label: { Label("View tracklogs", systemImage: "clock.arrow.circlepath") }
-            Button { act(.editLayout) } label: { Label("Edit instrument layout", systemImage: "square.grid.3x3") }
-            Button { act(.settings) } label: { Label("Settings", systemImage: "gearshape") }
-            Button { act(.help) } label: { Label("Help", systemImage: "questionmark.circle") }
-            Button(role: .destructive) { act(.exit) } label: { Label("Exit SkyNav", systemImage: "power") }
-        } label: {
-            Image(systemName: "line.3.horizontal").font(.system(size: 19, weight: .semibold)).foregroundStyle(Sky.glassIcon)
-                .frame(width: 38, height: 38).background(Sky.glass, in: Circle()).overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
-                .padding(3)
+                ShareLink(item: url, message: Text("Follow my flight live: \(url.absoluteString)")) { label("Share live tracking link", "square.and.arrow.up") }
+                    .buttonStyle(.plain)
+            } else { row("Share live tracking link", "square.and.arrow.up", .liveOff) }
+            row("Send my location", "location.fill", .sendLocation)
+            row("View tracklogs", "clock.arrow.circlepath", .tracklogs)
+            row("Edit instrument layout", "square.grid.3x3", .editLayout)
+            row("Settings", "gearshape", .settings)
+            row("Help", "questionmark.circle", .help)
+            Divider().overlay(Sky.dim.opacity(0.4))
+            row("Exit SkyNav", "power", .exit, red: true)
         }
+        .padding(.vertical, 6)
+        .frame(width: 270)
+        .background(RoundedRectangle(cornerRadius: 6).fill(Sky.sun ? Sky.c(0xF3EDF7) : Sky.c(0x2B2930)))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
     }
 }
 

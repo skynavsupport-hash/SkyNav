@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import MapLibre
 import SkyNavCore
 
@@ -33,6 +34,36 @@ struct GliderMark: View {
     }
 }
 
+/// When the last GPS position came (wall clock), how often they come, and the thermal core slid between estimates.
+final class FixClock {
+    static let shared = FixClock()
+    private var lat = 0.0, lon = 0.0, at = 0.0, interval = 1.0
+    private var from: (Double, Double)?, to: (Double, Double)?, shownCore: (Double, Double)?, coreAt = 0.0
+    func update(_ d: FlightData) {
+        guard d.lat != lat || d.lon != lon else { return }
+        let now = CACurrentMediaTime()
+        if at > 0 { let g = now - at; if g > 0.05 && g < 3 { interval = interval * 0.7 + g * 0.3 } }
+        lat = d.lat; lon = d.lon; at = now
+    }
+    var sinceFix: Double { at > 0 ? min(max(CACurrentMediaTime() - at, 0), 3) : 0 }
+    /// The core to draw now for the latest estimate (lat, lon, already drifted).
+    func core(lat: Double, lon: Double) -> (Double, Double) {
+        let now = CACurrentMediaTime()
+        if let t = to, abs(t.0 - lat) + abs(t.1 - lon) > 1e-7 {
+            // a new estimate (more than the wind's drift since the last frame): slide from where it's drawn
+            let moved = abs(t.0 - lat) + abs(t.1 - lon)
+            if moved > 3e-5 { from = shownCore ?? t; coreAt = now }
+        }
+        to = (lat, lon)
+        guard let f = from else { shownCore = to; return to! }
+        let u = min(max((now - coreAt) / max(interval, 0.3), 0), 1)
+        let p = (f.0 + (lat - f.0) * u, f.1 + (lon - f.1) * u)
+        if u >= 1 { from = nil }
+        shownCore = p
+        return p
+    }
+}
+
 struct AroundGlider: View {
     let map: MLNMapView?
     let d: FlightData
@@ -52,8 +83,11 @@ struct AroundGlider: View {
             let ppm = hypot(n.x - g0.x, n.y - g0.y) / 100   // points per metre
             let th = d.thermal
             let cosLat = cos(d.lat * .pi / 180)
-            // the bubbles drift with the wind since the fix (Android): smooth between fixes
-            let dt = min(max(Double(nowMs() - d.timeMs) / 1000, 0), 3)
+            // the bubbles drift with the wind since the GPS fix (Android): smooth between fixes. Timed from the fix
+            // itself, not the data's time (each barometer reading moves that on, which restarted the drift: jitter)
+            let clock = FixClock.shared
+            clock.update(d)
+            let dt = clock.sinceFix
             let we = (d.wind?.east ?? 0) * dt, wn = (d.wind?.north ?? 0) * dt
             func at(_ e: Double, _ nn: Double) -> CGPoint { pt(d.lat + (nn + wn) / 111_320.0, d.lon + (e + we) / (111_320.0 * cosLat)) }
             if rings && ppm > 0 {
@@ -86,7 +120,9 @@ struct AroundGlider: View {
             }
             // estimated core: filled disc, dashed line from the glider, distance
             if thermalMode != "OFF" && th.thermalling, let ce = th.coreEast?.doubleValue, let cn = th.coreNorth?.doubleValue {
-                let o = at(ce, cn)
+                // a new estimate each fix: slid to over one fix interval instead of jumping
+                let c = clock.core(lat: d.lat + (cn + wn) / 111_320.0, lon: d.lon + (ce + we) / (111_320.0 * cosLat))
+                let o = pt(c.0, c.1)
                 let mag = Sky.c(0xB4119B)
                 var line = Path(); line.move(to: g); line.addLine(to: o)
                 ctx.stroke(line, with: .color(mag), style: StrokeStyle(lineWidth: 3, dash: [6, 4.5]))
