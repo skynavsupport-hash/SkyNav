@@ -1,0 +1,61 @@
+# Opens the iPhone app in the iOS simulator and reports whether it stays open; if it crashes, prints the crash report
+# and the app's last log lines. Run by hand (Actions → "iPhone app: launch check") when a build won't open.
+name: "iPhone app: launch check"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  launch:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app 2>/dev/null || true; xcodebuild -version
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          ios/make-secrets.sh
+          cd ios && xcodegen
+      - name: Build for the simulator (Release)
+        run: |
+          cd ios
+          xcodebuild -project SkyNav.xcodeproj -scheme SkyNav -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            -skipPackagePluginValidation ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          grep -E 'error:' build.log | sort -u | head -40 || true
+          tail -3 build.log
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Launch in the simulator
+        run: |
+          APP=$(find ios/build/dd/Build/Products/Release-iphonesimulator -name SkyNav.app -maxdepth 1 | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "Simulator $DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl privacy "$DEV" grant location-always com.skynav4all.skynav || true
+          xcrun simctl privacy "$DEV" grant microphone com.skynav4all.skynav || true
+          xcrun simctl location "$DEV" set 18.52,73.85 || true
+          rm -rf ~/Library/Logs/DiagnosticReports/SkyNav* 2>/dev/null || true
+          START=$(date "+%Y-%m-%d %H:%M:%S")
+          xcrun simctl launch "$DEV" com.skynav4all.skynav || true
+          sleep 40
+          xcrun simctl io "$DEV" screenshot shot.png || true
+          echo "---- app's last log lines ----"
+          xcrun simctl spawn "$DEV" log show --start "$START" --style compact \
+            --predicate 'process == "SkyNav"' 2>/dev/null | grep -viE "networkd|CFNetwork|boringssl|nw_|quic" | tail -80 || true
+          echo "---- crash reports ----"
+          CR=$(ls -t ~/Library/Logs/DiagnosticReports/SkyNav* 2>/dev/null | head -1)
+          if [ -n "$CR" ]; then
+            echo "$CR"; head -c 60000 "$CR"
+            echo "::error::SkyNav crashed"; exit 1
+          fi
+          if xcrun simctl spawn "$DEV" launchctl list | grep -q com.skynav4all.skynav; then echo "SkyNav is running after 40 s"; else echo "::error::SkyNav is not running"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: launch-screenshot, path: shot.png, if-no-files-found: ignore }
