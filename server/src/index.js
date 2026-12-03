@@ -655,7 +655,7 @@ export class Hub {
         try { others = b.op === "all" ? await this.others.everywhere(lat, lon, now, wu, pilots) : await this.others.near(lat, lon, now, wu, pilots); }
         catch (e) { others = []; }
       }
-      // Air traffic layer on ("at", apps from 0.9.52): aircraft with ADS-B within 50 km (adsb.lol / airplanes.live)
+      // Air traffic layer on ("at", apps from 0.9.52): aircraft with ADS-B within 50 km (adsb.lol, airplanes.live and adsb.fi, combined)
       let traffic;
       if (b.at === true) {
         const wu = (p) => { try { this.state.waitUntil(p); } catch (e) {} };

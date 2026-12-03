@@ -3,7 +3,10 @@
 // aircraft in India carry no ADS-B, low-level coverage depends on volunteer receivers, and positions can be
 // seconds to a minute old.
 //
-// Sources (free community ADS-B networks, tried in order): adsb.lol (ODbL), then airplanes.live.
+// Sources (free community ADS-B networks, asked together and combined: each has its own volunteer receivers, so
+// together they see more aircraft): adsb.lol (ODbL), airplanes.live and adsb.fi (personal, non-commercial use,
+// credited with a link: https://adsb.fi). An aircraft seen by several keeps its freshest position. adsb.fi allows one
+// request a second: SkyNav asks once per grid square every REFRESH_S, far below that.
 //
 // How it runs: pilots are grouped by a 0.25° grid; one request per grid square covers every pilot in it (its
 // centre, radius TRAFFIC_KM + half the square's diagonal). A square is fetched again after REFRESH_S, in the
@@ -43,7 +46,7 @@ const HELI_TYPES = new RegExp("^(" + [
 ].join("|") + ")$");
 
 /**
- * One aircraft from an ADS-B Exchange v2–style record (adsb.lol, airplanes.live) → the app's form, or null
+ * One aircraft from an ADS-B Exchange v2–style record (adsb.lol, airplanes.live, adsb.fi) → the app's form, or null
  * (on the ground, no position, or too old). alt: geometric (GPS) height in m, else barometric; vr m/s; gs km/h.
  */
 export function parseAc(a, nowS) {
@@ -72,27 +75,46 @@ export function parseAc(a, nowS) {
 }
 
 async function fetchJson(url) {
-  const r = await fetch(url, { headers: { "user-agent": "SkyNav-live (paragliding; skynav.support@gmail.com)" }, cf: { cacheTtl: 5 } });
+  const r = await fetch(url, { headers: { "user-agent": "SkyNav-live (paragliding; skynav.support@gmail.com)" }, cf: { cacheTtl: 5 },
+    signal: AbortSignal.timeout(8000) });   // a slow network must not hold up the others
   if (!r.ok) throw new Error("http " + r.status);
   return r.json();
 }
 
-/** Aircraft within rKm of (lat, lon) from the first source that answers. */
-export async function fetchTraffic(lat, lon, rKm, nowS, info = {}) {
+/** The networks asked, as URLs for a point and a radius in nautical miles (at most 250). */
+export function trafficUrls(la, lo, nm) {
+  return [
+    `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${nm}`,
+    `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`,
+    `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}`,
+  ];
+}
+
+/** Aircraft within rKm of (lat, lon) from all the networks that answer, combined (freshest position of each). */
+export async function fetchTraffic(lat, lon, rKm, nowS, info = {}, get = fetchJson) {
   const nm = Math.min(250, Math.ceil(rKm / 1.852));
-  const la = lat.toFixed(4), lo = lon.toFixed(4);
-  const urls = [`https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${nm}`, `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`];
-  info.errors = [];
-  for (const u of urls) {
-    const host = new URL(u).host;
-    try {
-      const j = await fetchJson(u);
-      const list = Array.isArray(j.ac) ? j.ac : Array.isArray(j.aircraft) ? j.aircraft : null;
-      if (list) { info.src = host; info.raw = list.length; return list.map((a) => parseAc(a, nowS)).filter(Boolean); }
-      info.errors.push(host + ": no aircraft list");
-    } catch (e) { info.errors.push(host + ": " + (e && e.message || e)); /* next source */ }
-  }
-  throw new Error("no traffic source answered");
+  const urls = trafficUrls(lat.toFixed(4), lon.toFixed(4), nm);
+  info.errors = []; info.src = []; info.raw = 0;
+  const answers = await Promise.allSettled(urls.map((u) => get(u)));
+  const byId = new Map();
+  answers.forEach((r, i) => {
+    const host = new URL(urls[i]).host;
+    if (r.status !== "fulfilled") { info.errors.push(host + ": " + (r.reason && r.reason.message || r.reason)); return; }
+    const j = r.value || {};
+    const list = Array.isArray(j.ac) ? j.ac : Array.isArray(j.aircraft) ? j.aircraft : null;
+    if (!list) { info.errors.push(host + ": no aircraft list"); return; }
+    info.src.push(host + " " + list.length); info.raw += list.length;
+    for (const a of list) {
+      const p = parseAc(a, nowS);
+      if (!p) continue;
+      const key = p.id || (p.cs + "@" + p.lat + "," + p.lon);
+      const had = byId.get(key);
+      if (!had || p.t > had.t) byId.set(key, had && !p.type ? { ...p, type: had.type, cs: p.cs || had.cs } : p);
+    }
+  });
+  if (!info.src.length) throw new Error("no traffic source answered");
+  info.src = info.src.join(", ");
+  return [...byId.values()];
 }
 
 export class AirTraffic {
