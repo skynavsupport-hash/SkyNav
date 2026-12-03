@@ -186,8 +186,12 @@ final class Voice: NSObject, ObservableObject {
             AppSettings.shared.northUp = true; e.followRequested = true; message = "North up"
         case is VoiceCommand.TrackUp:
             AppSettings.shared.northUp = false; e.followRequested = true; message = "Track up"
-        case is VoiceCommand.Page, is VoiceCommand.NextPage, is VoiceCommand.PrevPage:
-            reply("Instrument pages come in a later version")
+        case let p as VoiceCommand.Page:
+            e.pageRequest = (Int(p.n), 0); message = "Page \(p.n)"
+        case is VoiceCommand.NextPage:
+            e.pageRequest = (nil, 1); message = "Next page"
+        case is VoiceCommand.PrevPage:
+            e.pageRequest = (nil, -1); message = "Previous page"
         case is VoiceCommand.Pick:
             reply("Nothing to choose. Say find, or go to.")
         default:

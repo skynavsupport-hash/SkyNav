@@ -31,6 +31,10 @@ struct MenuView: View {
                     if engine.goToPoint != nil { Button("Stop go to") { engine.goTo(nil) } }
                 }
 
+                Section("Instruments") {
+                    Button("Edit instrument layout") { engine.editLayoutRequested = true; dismiss() }
+                }
+
                 Section("Map") {
                     Picker("Map", selection: $settings.mapType) {
                         ForEach(MapType.allCases) { Text($0.title).tag($0) }

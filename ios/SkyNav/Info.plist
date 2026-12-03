@@ -115,5 +115,11 @@
 			<dict><key>public.filename-extension</key><array><string>igc</string></array></dict>
 		</dict>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>barlow_bold.ttf</string>
+		<string>barlow_semibold.ttf</string>
+		<string>barlow_medium.ttf</string>
+	</array>
 </dict>
 </plist>

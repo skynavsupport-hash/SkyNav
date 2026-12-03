@@ -24,6 +24,10 @@ final class FlightEngine: ObservableObject {
     }
     /// Set by voice commands ("north up"): the map should follow the glider again.
     @Published var followRequested = false
+    /// Voice: "show page 2" (n, 0) / "next page" (nil, +1) / "previous page" (nil, -1), for the instrument pages.
+    @Published var pageRequest: (n: Int?, delta: Int)?
+    /// ☰ → Edit instrument layout (also in flight, as Android).
+    @Published var editLayoutRequested = false
 
     // what's loaded (main thread)
     @Published private(set) var task: SkyTask?

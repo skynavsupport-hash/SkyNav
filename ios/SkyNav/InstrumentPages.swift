@@ -1,218 +1,599 @@
 import SwiftUI
 import SkyNavCore
 
-/// Free-floating instrument tiles over the map, in pages, as on Android (the instruments, their values and the
-/// layouts are the shared SkyNavCore code, so a layout looks the same on both phones). ◀ ▶ change the page; hold a
-/// tile for a second on the ground to edit: drag to move, drag the corner to resize, tap to choose what it shows.
+/*
+ * Free-floating instrument tiles over the map, in pages: the same as Android's FreeTiles (ui/fly/InstrumentPages.kt),
+ * with the same look (outlined condensed numbers, stacked units, names under the values), the same layouts (shared
+ * code, so a layout saved on one phone looks the same on the other) and the same editor:
+ *  - hold a tile 1.5 s on the ground (or ☰ → Edit instrument layout) to edit;
+ *  - tap tiles to select them (several can be selected); drag a selected tile near its top-left corner to move it,
+ *    near its bottom-right corner to resize it, on a 12 × 40 grid with a tick at each step; several selected move together;
+ *  - the edit bar: Undo, + Tile (pick several), + Page, Done; Change, Delete, Match size, Background for the selected
+ *    tile; All backgrounds, Delete page, Reset otherwise; drag it up or down, or minimise it.
+ */
+
+/// Android's colours (com.skynav.ui.Sky, dark theme).
+enum Sky {
+    static func c(_ hex: UInt32, _ a: Double = 1) -> Color {
+        Color(red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255, opacity: a)
+    }
+    static let panelSolid = c(0x181D25)
+    static let text = c(0xF4F6F8)
+    static let dim = c(0x9AA4B2)
+    static let accent = c(0xFFB020)
+    static let climb = c(0x3DDC84)
+    static let strongClimb = c(0xFFD43B)
+    static let sink = c(0x4DA3FF)
+    static let strongSink = c(0xFF5A5F)
+    static let warn = c(0xFF8A3D)
+
+    static func varioColor(_ v: Double) -> Color {
+        if v >= 2.5 { return strongClimb }
+        if v >= 0.2 { return climb }
+        if v <= -2.5 { return strongSink }
+        if v <= -0.5 { return sink }
+        return text
+    }
+
+    static func tone(_ s: Inst.Shown) -> Color {
+        switch s.tone {
+        case .vario: return varioColor(s.vario)
+        case .dim: return dim
+        case .warn: return warn
+        case .climb: return climb
+        case .strongSink: return strongSink
+        case .accent: return accent
+        default: return text
+        }
+    }
+}
+
+/// Barlow Semi Condensed, Android's instrument font.
+enum Condensed {
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        let name: String
+        switch weight {
+        case .medium: name = "BarlowSemiCondensed-Medium"
+        case .semibold: name = "BarlowSemiCondensed-SemiBold"
+        default: name = "BarlowSemiCondensed-Bold"
+        }
+        return .custom(name, fixedSize: size)
+    }
+}
+
+/// Text with a black outline so it reads directly on the map (Android's OutlinedText).
+struct OutlinedText: View {
+    let text: String
+    let size: CGFloat
+    var weight: Font.Weight = .bold
+    var color: Color = Sky.text
+
+    var body: some View {
+        let r = max(size * 0.06, 0.8)
+        let label = Text(text).font(Condensed.font(size, weight)).lineLimit(1).fixedSize()
+        ZStack {
+            ForEach(0..<12, id: \.self) { k in
+                let a = Double(k) * .pi / 6
+                label.foregroundColor(.black).offset(x: r * CGFloat(Darwin.cos(a)), y: r * CGFloat(Darwin.sin(a)))
+            }
+            label.foregroundColor(color)
+        }
+        .frame(height: size * 1.02)
+    }
+}
+
+/// Units like "km/h" stacked (km over h) as in SeeYou; others on one line.
+struct StackedUnit: View {
+    let unit: String
+    let size: CGFloat
+
+    var body: some View {
+        let parts = unit.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        if unit.isEmpty { EmptyView() }
+        else if parts.count == 2 {
+            VStack(spacing: 0) {
+                OutlinedText(text: parts[0], size: size, weight: .semibold)
+                Rectangle().fill(Sky.text).frame(width: size * 1.4, height: 2).padding(.vertical, 1).background(Color.black)
+                OutlinedText(text: parts[1], size: size, weight: .semibold)
+            }
+        } else { OutlinedText(text: unit, size: size, weight: .semibold) }
+    }
+}
+
+/// Value + unit + name, the SeeYou tile (Android's InstrumentText).
+struct InstrumentText: View {
+    let value: String
+    let unit: String
+    let label: String
+    let valueSize: CGFloat
+    var valueColor: Color = Sky.text
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .bottom, spacing: 1) {
+                OutlinedText(text: value, size: valueSize, color: valueColor)
+                StackedUnit(unit: unit, size: max(valueSize * 0.30, 10))
+            }
+            OutlinedText(text: label, size: min(max(valueSize * 0.30, 10), 20), weight: .medium)
+        }
+    }
+}
+
 struct InstrumentPagesView: View {
     let data: FlightData
+    @EnvironmentObject var engine: FlightEngine
     @ObservedObject private var settings = AppSettings.shared
     @State private var page = 0
     @State private var editing = false
+    @State private var work: [[TileSpec]] = []
     @State private var selected: Int?
-    @State private var picking = false
-    @State private var drag: CGSize = .zero
-    @State private var resizing = false
+    @State private var extra = Set<Int>()
+    @State private var picking: Int?            // tile index, -1 = add new
+    @State private var history: [[[TileSpec]]] = []
+    @State private var dragging: Int?
+    // the drag being made
+    @State private var raw: TileSpec?
+    @State private var startCells: GridBlock?
+    @State private var lastCells: GridBlock?
+    @State private var resize = false
+    @State private var groupMembers: [Int] = []
+    @State private var groupStart: [GridBlock] = []
 
-    private var pages: [[TileSpec]] { Pages.shared.parse(s: settings.pages) }
+    private let tick = UISelectionFeedbackGenerator()
+    private var layout: [[TileSpec]] { Pages.shared.parse(s: settings.pages) }
+    private var pagesNow: [[TileSpec]] { editing ? work : layout }
+    private var group: Set<Int> { extra.union(selected.map { [$0] } ?? []) }
 
     var body: some View {
         GeometryReader { geo in
-            let all = pages
+            let all = pagesNow
             let p = min(page, max(all.count - 1, 0))
-            let tiles = all.isEmpty ? [] : all[p]
+            let tiles = all.indices.contains(p) ? all[p] : []
+            let selCells: GridBlock? = (extra.isEmpty ? selected : nil).flatMap { tiles.indices.contains($0) ? Pages.shared.cells(t: tiles[$0]) : nil }
             ZStack(alignment: .topLeading) {
-                Color.clear
+                Color.clear.allowsHitTesting(false)
+                if editing { EditGrid().allowsHitTesting(false) }
                 ForEach(Array(tiles.enumerated()), id: \.offset) { i, t in
-                    tile(t, index: i, in: geo.size)
+                    tile(t, index: i, page: p, size: geo.size, selCells: selCells)
                 }
-                if all.count > 1 && !editing {
-                    HStack {
-                        arrow("chevron.left") { page = (p - 1 + all.count) % all.count }
-                        Spacer()
-                        arrow("chevron.right") { page = (p + 1) % all.count }
-                    }
-                    .frame(width: geo.size.width).offset(y: geo.size.height * 0.45)
+                PageArrows(data: data, count: all.count, editing: editing, engine: engine) { delta in
+                    let n = max(all.count, 1)
+                    page = (p + delta + n) % n; clearSel()
                 }
-                if editing { EditBar(page: p, pageCount: all.count, selected: selected, onAction: { act($0, page: p) }) }
+                .frame(width: geo.size.width, height: geo.size.height)
+                if editing {
+                    EditBar(selected: selected.flatMap { tiles.indices.contains($0) ? tiles[$0] : nil },
+                            canUndo: !history.isEmpty, busy: dragging != nil, room: geo.size.height,
+                            onAction: { act($0, page: p) })
+                }
+            }
+            .coordinateSpace(name: "tiles")
+        }
+        .onChange(of: engine.editLayoutRequested) { req in
+            if req { startEditing(nil); engine.editLayoutRequested = false }
+        }
+        .onChange(of: engine.pageRequest?.delta) { _ in voicePage() }
+        .onChange(of: engine.pageRequest?.n) { _ in voicePage() }
+        .sheet(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } })) {
+            InstrumentPicker(adding: (picking ?? -1) < 0,
+                             current: currentPicked, onPage: Set(pageTiles.map { $0.inst.name }), pageOf: pageOfOthers) { insts in
+                pick(insts)
             }
         }
-        .sheet(isPresented: $picking) { InstrumentPicker { inst in replaceSelected(with: inst) } }
     }
 
     // MARK: tiles
 
-    @ViewBuilder private func tile(_ t: TileSpec, index i: Int, in size: CGSize) -> some View {
-        let isSel = editing && selected == i
+    @ViewBuilder private func tile(_ t: TileSpec, index i: Int, page p: Int, size: CGSize, selCells: GridBlock?) -> some View {
+        let W = size.width, H = size.height
+        let w = CGFloat(t.w) * W, h = CGFloat(t.h) * H
         let shown = t.inst.show(d: data, forecast: nil, tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60))
-        let w = CGFloat(t.w) * size.width, h = CGFloat(t.h) * size.height
-        let off = isSel && !resizing ? drag : .zero
-        let grow = isSel && resizing ? drag : .zero
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(shown.value)
-                    .font(.system(size: max(h * 0.55, 12), weight: .heavy, design: .rounded))
-                    .monospacedDigit().minimumScaleFactor(0.3).lineLimit(1)
-                    .foregroundStyle(color(shown))
-                if !shown.unit.isEmpty {
-                    Text(shown.unit).font(.system(size: max(h * 0.18, 8), weight: .bold)).foregroundStyle(.white.opacity(0.85))
-                }
+        let sel = editing && group.contains(i)
+        let single = group.count <= 1
+        let same: Bool = {
+            guard editing, !sel, let sc = selCells else { return false }
+            let c = Pages.shared.cells(t: t); return c.cols == sc.cols && c.rows == sc.rows
+        }()
+        // value size follows the tile: ~56 % of its height, limited by the width for long values
+        let hS = h * 0.56
+        let wS = w / (CGFloat(max(shown.value.count, 2)) * 0.55 + 0.9)
+        let vs = max(min(hS, wS), 6)
+        ZStack {
+            RoundedRectangle(cornerRadius: 10).fill(Sky.panelSolid.opacity(Double(t.bg)))
+            if editing {
+                RoundedRectangle(cornerRadius: 10).stroke(sel ? Sky.accent : (same ? Sky.climb : Sky.text.opacity(0.6)), lineWidth: sel || same ? 2 : 1)
             }
-            .shadow(color: .black, radius: 1.2)
-            Text(t.inst.label).font(.system(size: max(h * 0.15, 8), weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
-                .shadow(color: .black, radius: 1)
-        }
-        .frame(width: max(w + grow.width, 30), height: max(h + grow.height, 20))
-        .background(Color.black.opacity(Double(t.bg)), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(isSel ? Color.yellow : (editing ? Color.white.opacity(0.5) : .clear), lineWidth: isSel ? 2 : 1))
-        .overlay(alignment: .bottomTrailing) {
-            if isSel {
-                Circle().fill(Color.yellow).frame(width: 22, height: 22).offset(x: 8, y: 8)
-                    .gesture(DragGesture()
-                        .onChanged { v in resizing = true; drag = v.translation }
-                        .onEnded { v in commit(i, size: size, resize: v.translation) })
+            InstrumentText(value: shown.value, unit: shown.unit, label: Pages.shared.tileName(inst: t.inst, d: data),
+                           valueSize: vs, valueColor: Sky.tone(shown))
+                .padding(.horizontal, 6).padding(.vertical, 2)
+            if sel && single {
+                let c = Pages.shared.cells(t: t)
+                HandleDot(move: true).position(x: 11, y: 11)
+                HandleDot(move: false).position(x: w - 11, y: h - 11)
+                Text("\(c.cols)×\(c.rows)").font(.system(size: 11, weight: .bold)).foregroundStyle(Sky.accent)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 6)
             }
         }
-        .position(x: CGFloat(t.x) * size.width + w / 2 + off.width, y: CGFloat(t.y) * size.height + h / 2 + off.height)
-        .onLongPressGesture(minimumDuration: 1.0) {
-            guard data.phase != FlightPhase.flying else { return }   // no editing in flight
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            editing = true; selected = i
+        .frame(width: w, height: h)
+        .contentShape(Rectangle())
+        // on the ground: a deliberate 1.5 s hold starts editing (in flight use ☰ → Edit instrument layout)
+        .onLongPressGesture(minimumDuration: 1.5, maximumDistance: 10) {
+            guard !editing, data.phase != FlightPhase.flying else { return }
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            startEditing(i)
         }
-        .simultaneousGesture(TapGesture().onEnded { selected = i }, including: editing ? .all : .none)
-        .simultaneousGesture(DragGesture(minimumDistance: 4)
-            .onChanged { v in resizing = false; drag = v.translation }
-            .onEnded { v in commit(i, size: size, move: v.translation) }, including: isSel ? .all : .none)
+        .simultaneousGesture(TapGesture().onEnded { tapTile(i) }, including: editing ? .all : .none)
+        .simultaneousGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("tiles"))
+            .onChanged { v in dragChanged(i, page: p, v: v, size: size) }
+            .onEnded { _ in raw = nil; dragging = nil }, including: sel ? .all : .none)
+        .position(x: CGFloat(t.x) * W + w / 2, y: CGFloat(t.y) * H + h / 2)
     }
 
-    private func color(_ s: Inst.Shown) -> Color {
-        switch s.tone {
-        case .vario: return s.vario > 0.2 ? .green : (s.vario < -2.0 ? .cyan : .white)
-        case .dim: return .gray
-        case .warn: return .orange
-        case .climb: return .green
-        case .strongSink: return .red
-        case .accent: return Color(red: 0.75, green: 0.3, blue: 0.9)
-        default: return .white
-        }
+    private func tapTile(_ i: Int) {
+        if i == selected { selected = extra.first; if let s = selected { extra.remove(s) } }
+        else if extra.contains(i) { extra.remove(i) }
+        else if selected == nil { selected = i }
+        else { extra.insert(i) }
     }
 
-    private func arrow(_ name: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name).font(.title3.bold()).foregroundStyle(.white)
-                .frame(width: 34, height: 54).background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+    private func dragChanged(_ i: Int, page p: Int, v: DragGesture.Value, size: CGSize) {
+        guard editing, work.indices.contains(p), work[p].indices.contains(i) else { return }
+        let W = Float(size.width), H = Float(size.height)
+        if raw == nil {
+            let cur = work[p][i]
+            raw = cur; let st = Pages.shared.cells(t: cur); startCells = st; lastCells = st; saveUndo()
+            // which corner the touch is nearer to (in proportion to the tile's size)
+            let lx = (Float(v.startLocation.x) / W - cur.x) / cur.w, ly = (Float(v.startLocation.y) / H - cur.y) / cur.h
+            let single = group.count <= 1
+            resize = single && lx + ly > 1
+            if single { groupMembers = []; groupStart = [] }
+            else {
+                groupMembers = group.sorted().filter { work[p].indices.contains($0) }
+                groupStart = groupMembers.map { Pages.shared.cells(t: work[p][$0]) }
+            }
+            dragging = i
+            tick.prepare()
         }
+        guard let r0 = raw, let st = startCells else { return }
+        let dx = Float(v.translation.width) / W, dy = Float(v.translation.height) / H
+        let r = resize ? r0.doCopy(inst: r0.inst, x: r0.x, y: r0.y, w: r0.w + dx, h: r0.h + dy, bg: r0.bg)
+                       : r0.doCopy(inst: r0.inst, x: r0.x + dx, y: r0.y + dy, w: r0.w, h: r0.h, bg: r0.bg)
+        if !groupMembers.isEmpty {
+            let c0 = Pages.shared.cells(t: Pages.shared.snapMove(raw: r))
+            let moved = Pages.shared.groupMove(page: work[p], members: groupMembers.map { KotlinInt(value: Int32($0)) }, start: groupStart,
+                                               wantDc: c0.col - st.col, wantDr: c0.row - st.row)
+            let c = Pages.shared.cells(t: moved[groupMembers[0]])
+            if c != lastCells { lastCells = c; tick.selectionChanged(); work[p] = moved }
+            return
+        }
+        let next = resize ? Pages.shared.snapResize(start: st, raw: r, base: work[p][i]) : Pages.shared.snapMove(raw: r)
+        let c = Pages.shared.cells(t: next)
+        if c != lastCells { lastCells = c; tick.selectionChanged(); work[p][i] = next }
     }
 
     // MARK: editing
 
-    private func update(_ f: (inout [[TileSpec]]) -> Void) {
-        var all = pages
-        f(&all)
-        settings.pages = Pages.shared.write(p: all.filter { !$0.isEmpty }.isEmpty ? Pages.shared.standard() : all.filter { !$0.isEmpty })
+    private var pageTiles: [TileSpec] { work.indices.contains(page) ? work[page] : [] }
+    private var currentPicked: String? {
+        guard let i = picking, i >= 0, pageTiles.indices.contains(i) else { return nil }
+        return pageTiles[i].inst.name
+    }
+    private var pageOfOthers: [String: Int] {
+        var m = [String: Int]()
+        for (pi, pg) in work.enumerated() where pi != page { for t in pg where m[t.inst.name] == nil { m[t.inst.name] = pi + 1 } }
+        return m
     }
 
-    private func commit(_ i: Int, size: CGSize, move: CGSize? = nil, resize: CGSize? = nil) {
-        let p = min(page, max(pages.count - 1, 0))
-        update { all in
-            guard p < all.count, i < all[p].count else { return }
-            let t = all[p][i]
-            if let m = move { all[p][i] = Pages.shared.moved(t: t, dx: Float(m.width / size.width), dy: Float(m.height / size.height)) }
-            if let r = resize { all[p][i] = Pages.shared.resized(t: t, dw: Float(r.width / size.width), dh: Float(r.height / size.height)) }
-        }
-        drag = .zero; resizing = false
+    private func startEditing(_ i: Int?) {
+        work = layout; history = []; clearSel(); editing = true; selected = i
+        page = min(page, max(work.count - 1, 0))
     }
 
-    private func replaceSelected(with inst: Inst) {
-        let p = min(page, max(pages.count - 1, 0))
-        update { all in
-            if let i = selected, p < all.count, i < all[p].count { all[p][i] = Pages.shared.withInstrument(t: all[p][i], inst: inst) }
-            else if p < all.count { all[p].append(Pages.shared.makeTile(inst: inst)); selected = all[p].count - 1 }
-        }
+    private func clearSel() { selected = nil; extra = [] }
+    private func saveUndo() { history = Array((history + [work]).suffix(50)) }
+
+    private func voicePage() {
+        guard let r = engine.pageRequest else { return }
+        let n = max(pagesNow.count, 1)
+        page = r.n.map { min(max($0 - 1, 0), n - 1) } ?? ((page + r.delta + n) % n)
+        engine.pageRequest = nil
+    }
+
+    private func pick(_ insts: [Inst]) {
+        guard let idx = picking, work.indices.contains(page) else { picking = nil; return }
+        saveUndo()
+        if idx < 0 { work[page] += Pages.shared.addTiles(insts: insts) }
+        else if let inst = insts.first, work[page].indices.contains(idx) { work[page][idx] = Pages.shared.withInstrument(t: work[page][idx], inst: inst) }
+        picking = nil
     }
 
     private func act(_ a: EditBar.Action, page p: Int) {
         switch a {
-        case .done: editing = false; selected = nil
-        case .change: picking = true
-        case .add: selected = nil; picking = true
+        case .add: picking = -1
+        case .change: if let s = selected { picking = s }
         case .delete:
-            update { all in if let i = selected, p < all.count, i < all[p].count { all[p].remove(at: i) } }
-            selected = nil
-        case .background:
-            update { all in
-                if let i = selected, p < all.count, i < all[p].count {
-                    let bg = all[p][i].bg
-                    all[p][i] = Pages.shared.withBackground(t: all[p][i], bg: bg >= 0.74 ? 0 : bg + 0.25)
-                }
-            }
-        case .newPage:
-            update { all in all.append([Pages.shared.makeTile(inst: Inst.vario)]) }
-            page = pages.count - 1
+            let del = group
+            guard !del.isEmpty, work.indices.contains(p) else { return }
+            saveUndo()
+            work[p] = work[p].enumerated().filter { !del.contains($0.offset) }.map { $0.element }
+            clearSel()
+            // a page with no tiles left removes itself
+            if work[p].isEmpty && work.count > 1 { work.remove(at: p); page = max(p - 1, 0) }
         case .deletePage:
-            update { all in if all.count > 1, p < all.count { all.remove(at: p) } }
-            page = max(0, p - 1)
+            saveUndo()
+            if work.count > 1 { work.remove(at: p) } else { work = [[]] }
+            page = max(p - 1, 0); clearSel()
+        case .opacity(let a):
+            for s in group where work.indices.contains(p) && work[p].indices.contains(s) {
+                work[p][s] = Pages.shared.withBackground(t: work[p][s], bg: a)
+            }
+        case .opacityAll(let a):
+            work = work.map { $0.map { Pages.shared.withBackground(t: $0, bg: a) } }
+        case .addPage:
+            saveUndo(); work.append([]); page = work.count - 1; clearSel()
         case .reset:
-            settings.pages = Pages.shared.write(p: Pages.shared.standard()); page = 0; selected = nil
+            saveUndo(); work = Pages.shared.standard(); page = 0; clearSel()
+        case .matchSize:
+            if let s = selected, extra.isEmpty, work.indices.contains(p) {
+                saveUndo(); work[p] = Pages.shared.matchSize(page: work[p], sel: Int32(s))
+            }
+        case .undo:
+            if let prev = history.last {
+                work = prev; history.removeLast(); clearSel()
+                if page > work.count - 1 { page = max(work.count - 1, 0) }
+            }
+        case .done:
+            let keep = work.filter { !$0.isEmpty }
+            settings.pages = Pages.shared.write(p: keep.isEmpty ? Pages.shared.standard() : keep)
+            editing = false; clearSel()
         }
     }
 }
 
-private struct EditBar: View {
-    enum Action { case done, change, add, delete, background, newPage, deletePage, reset }
-    let page: Int
-    let pageCount: Int
-    let selected: Int?
-    let onAction: (Action) -> Void
+/// The edit grid: 12 columns × 40 rows, every third column and fourth row a little stronger.
+private struct EditGrid: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let cols = Int(Pages.shared.gridCols), rows = Int(Pages.shared.gridRows)
+            for k in 1..<cols {
+                let x = size.width * CGFloat(k) / CGFloat(cols)
+                var p = Path(); p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
+                ctx.stroke(p, with: .color(Sky.text.opacity(k % 3 == 0 ? 0.22 : 0.10)), lineWidth: 0.5)
+            }
+            for k in 1..<rows {
+                let y = size.height * CGFloat(k) / CGFloat(rows)
+                var p = Path(); p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y))
+                ctx.stroke(p, with: .color(Sky.text.opacity(k % 4 == 0 ? 0.22 : 0.10)), lineWidth: 0.5)
+            }
+        }
+    }
+}
+
+/// Page arrows (like SeeYou) at the left and right edges, middle of the screen. With a task being flown, holding them
+/// skips the target turnpoint (▶) or goes back one (◀), shown by a small dot under the arrow.
+private struct PageArrows: View {
+    let data: FlightData
+    let count: Int
+    let editing: Bool
+    let engine: FlightEngine
+    let onPage: (Int) -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("Page \(page + 1) of \(pageCount) – drag a tile, drag its yellow corner to resize").font(.caption.bold())
+        let tk = data.task
+        let recording = data.phase == FlightPhase.flying
+        let canSkip = !editing && recording && tk.active && !tk.goalReached && tk.nextType != TpType.goal
+        let canBack = !editing && recording && tk.active && tk.backTo != nil
+        if count > 1 || canSkip || canBack {
             HStack {
-                Button("Change") { onAction(.change) }.disabled(selected == nil)
-                Button("Panel") { onAction(.background) }.disabled(selected == nil)
-                Button("Delete", role: .destructive) { onAction(.delete) }.disabled(selected == nil)
-                Button("+ Tile") { onAction(.add) }
-            }
-            HStack {
-                Button("+ Page") { onAction(.newPage) }
-                Button("Delete page", role: .destructive) { onAction(.deletePage) }.disabled(pageCount < 2)
-                Button("Standard") { onAction(.reset) }
-                Button("Done") { onAction(.done) }.bold()
+                arrow("chevron.left", hold: canBack ? { engine.back() } : nil) { if count > 1 { onPage(-1) } }
+                Spacer()
+                arrow("chevron.right", hold: canSkip ? { engine.skip(to: nil) } : nil) { if count > 1 { onPage(1) } }
             }
         }
-        .buttonStyle(.bordered).tint(.white)
-        .padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 14))
-        .padding(.top, 120).padding(.horizontal, 8)
-        .frame(maxWidth: .infinity)
+    }
+
+    private func arrow(_ name: String, hold: (() -> Void)?, tap: @escaping () -> Void) -> some View {
+        ZStack {
+            Image(systemName: name).font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 35, height: 35)
+                .background(Color.black.opacity(0.35), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+            if hold != nil { Circle().fill(Sky.accent).frame(width: 6, height: 6).offset(y: 24) }
+        }
+        .frame(width: 52, height: 80)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: tap)
+        .onLongPressGesture(minimumDuration: 0.5) {
+            if let hold { UIImpactFeedbackGenerator(style: .heavy).impactOccurred(); hold() }
+        }
     }
 }
 
-/// The instrument list, grouped as on Android, with what each one shows.
+/// Edit handle: four arrows = move, a diagonal double arrow = resize.
+private struct HandleDot: View {
+    let move: Bool
+    var body: some View {
+        Canvas { ctx, size in
+            let c = CGPoint(x: size.width / 2, y: size.height / 2)
+            ctx.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .color(Sky.accent))
+            func arrow(_ dx: CGFloat, _ dy: CGFloat, _ len: CGFloat) {
+                let tip = CGPoint(x: c.x + dx * len, y: c.y + dy * len), head: CGFloat = 3
+                let px = -dy, py = dx
+                var p = Path()
+                p.move(to: c); p.addLine(to: tip)
+                p.move(to: tip); p.addLine(to: CGPoint(x: tip.x - dx * head + px * head, y: tip.y - dy * head + py * head))
+                p.move(to: tip); p.addLine(to: CGPoint(x: tip.x - dx * head - px * head, y: tip.y - dy * head - py * head))
+                ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+            }
+            let dirs: [(CGFloat, CGFloat)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            if move { for (x, y) in dirs { arrow(x, y, 6.5) } }
+            else { let d: CGFloat = 0.7071; arrow(d, d, 6.5); arrow(-d, -d, 6.5) }
+        }
+        .frame(width: 22, height: 22)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The edit bar, as Android's: movable (drag the handle strip), can be minimised; both kept for the next edit.
+private struct EditBar: View {
+    enum Action { case add, change, delete, deletePage, addPage, reset, done, undo, matchSize, opacity(Float), opacityAll(Float) }
+    let selected: TileSpec?
+    let canUndo: Bool
+    let busy: Bool
+    let room: CGFloat
+    let onAction: (Action) -> Void
+
+    @AppStorage("editBarY") private var frac: Double = 0
+    @AppStorage("editBarMini") private var mini = false
+    @State private var barHeight: CGFloat = 0
+    @State private var dragStart: Double?
+    @State private var all: Float = 0
+
+    private var free: CGFloat { max(room - barHeight - 16, 0) }
+
+    private var dragBar: some Gesture {
+        DragGesture().onChanged { v in
+            if dragStart == nil { dragStart = frac }
+            if free > 0 { frac = min(max((dragStart ?? 0) + Double(v.translation.height / free), 0), 1) }
+        }.onEnded { _ in dragStart = nil }
+    }
+
+    var body: some View {
+        Group {
+            if mini { miniBar } else { fullBar }
+        }
+        .background(GeometryReader { g in Color.clear.onAppear { barHeight = g.size.height }.onChange(of: g.size.height) { barHeight = $0 } })
+        .opacity(busy ? 0.2 : 1)
+        .padding(.horizontal, 8)
+        .offset(y: 8 + CGFloat(frac) * free)
+        .tint(Sky.accent)
+    }
+
+    private var miniBar: some View {
+        HStack(spacing: 4) {
+            Button("▴ Expand · \(selected?.inst.label ?? "Edit")") { mini = false }.bold()
+            Button("↶") { onAction(.undo) }.disabled(!canUndo)
+            Button("Done") { onAction(.done) }.buttonStyle(.borderedProminent).foregroundStyle(.black)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(Sky.panelSolid.opacity(0.55), in: RoundedRectangle(cornerRadius: 20))
+        .gesture(dragBar)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var fullBar: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // drag handle strip, with Minimise in its top-left corner
+            ZStack {
+                Capsule().fill(Sky.dim).frame(width: 44, height: 5)
+                HStack {
+                    Text("▾ Minimise").font(.system(size: 13, weight: .bold)).foregroundStyle(Sky.accent)
+                        .padding(.horizontal, 10).padding(.vertical, 3)
+                        .background(Sky.accent.opacity(0.18), in: Capsule()).overlay(Capsule().stroke(Sky.accent, lineWidth: 1))
+                        .onTapGesture { mini = true }
+                    Spacer()
+                }
+            }
+            .frame(height: 30).frame(maxWidth: .infinity).contentShape(Rectangle()).gesture(dragBar)
+            HStack(spacing: 10) {
+                Text("Edit").bold().foregroundStyle(Sky.text).frame(maxWidth: .infinity, alignment: .leading)
+                Button("↶ Undo") { onAction(.undo) }.disabled(!canUndo)
+                Button("+ Tile") { onAction(.add) }
+                Button("+ Page") { onAction(.addPage) }
+                Button("Done") { onAction(.done) }.buttonStyle(.borderedProminent).foregroundStyle(.black)
+            }
+            .contentShape(Rectangle()).gesture(dragBar)
+            if let s = selected {
+                HStack {
+                    Text(s.inst.label).bold().foregroundStyle(Sky.accent).frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Change") { onAction(.change) }
+                    Button("Delete") { onAction(.delete) }.foregroundStyle(Sky.strongSink)
+                }
+                Button("Match size: all tiles on this page") { onAction(.matchSize) }.buttonStyle(.bordered)
+                HStack {
+                    Text("Background").font(.system(size: 13)).foregroundStyle(Sky.text)
+                    Slider(value: Binding(get: { Double(s.bg) }, set: { onAction(.opacity(Float($0))) }), in: 0...1)
+                }
+            } else {
+                Text("Tap a tile to select it, then drag near its top-left corner to move it or near its bottom-right corner to resize it · tiles snap to the grid")
+                    .font(.system(size: 12)).foregroundStyle(Sky.dim)
+                HStack {
+                    Text("All backgrounds").font(.system(size: 13)).foregroundStyle(Sky.text)
+                    Slider(value: Binding(get: { Double(all) }, set: { all = Float($0); onAction(.opacityAll(Float($0))) }), in: 0...1)
+                }
+                HStack {
+                    Spacer()
+                    Button("Delete page") { onAction(.deletePage) }.foregroundStyle(Sky.strongSink)
+                    Button("Reset") { onAction(.reset) }
+                }
+            }
+        }
+        .font(.system(size: 15))
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Sky.panelSolid.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+/// "Add tiles" (tick several) or "Show in this tile": grouped, alphabetical in each group, with what each shows,
+/// its short name, and ✓ when it's already on this page (or the page it's on), as Android's picker.
 struct InstrumentPicker: View {
-    let onPick: (Inst) -> Void
+    let adding: Bool
+    let current: String?
+    let onPage: Set<String>
+    let pageOf: [String: Int]
+    let onPick: ([Inst]) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var chosen: [Inst] = []
 
     var body: some View {
         NavigationStack {
             List {
+                if adding {
+                    Text("Tick as many as you like, then Add. ✓ = already on this page.").font(.system(size: 12)).foregroundStyle(Sky.dim)
+                }
                 ForEach(Pages.shared.groups(), id: \.name) { g in
-                    Section(g.title) {
-                        ForEach(Pages.shared.instruments().filter { $0.group == g }, id: \.name) { inst in
-                            Button {
-                                onPick(inst); dismiss()
-                            } label: {
-                                VStack(alignment: .leading) {
-                                    Text(inst.title).foregroundStyle(.primary)
-                                    Text(inst.desc).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
+                    Section {
+                        ForEach(Pages.shared.inGroup(g: g), id: \.name) { inst in row(inst) }
+                    } header: {
+                        Text(g.title.uppercased()).font(.system(size: 12, weight: .bold)).foregroundStyle(Sky.accent)
                     }
                 }
             }
-            .navigationTitle("Instrument")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .listStyle(.plain)
+            .navigationTitle(adding ? "Add tiles" : "Show in this tile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if adding {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(chosen.isEmpty ? "Add" : "Add \(chosen.count)") { onPick(chosen); dismiss() }.disabled(chosen.isEmpty)
+                    }
+                }
+            }
         }
+        .tint(Sky.accent)
+        .preferredColorScheme(.dark)
+    }
+
+    private func row(_ inst: Inst) -> some View {
+        let ticked = chosen.contains { $0.name == inst.name }
+        return Button {
+            if adding { if ticked { chosen.removeAll { $0.name == inst.name } } else { chosen.append(inst) } }
+            else { onPick([inst]); dismiss() }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    if adding { Text(ticked ? "☑" : "☐").font(.system(size: 18)).foregroundStyle(ticked ? Sky.accent : Sky.dim) }
+                    Text(inst.title).font(.system(size: 16)).foregroundStyle(Sky.text).frame(maxWidth: .infinity, alignment: .leading)
+                    if onPage.contains(inst.name) { Text("✓ on this page").font(.system(size: 11, weight: .bold)).foregroundStyle(Sky.accent) }
+                    else if let p = pageOf[inst.name] { Text("page \(p)").font(.system(size: 11)).foregroundStyle(Sky.dim) }
+                    Text(inst.label).font(.system(size: 11)).foregroundStyle(Sky.dim)
+                }
+                Text(inst.desc).font(.system(size: 12)).foregroundStyle(Sky.dim)
+            }
+            .padding(.vertical, 3)
+        }
+        .listRowBackground(inst.name == current || ticked ? Sky.accent.opacity(0.15) : Color.clear)
     }
 }

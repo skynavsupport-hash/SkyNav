@@ -440,4 +440,41 @@ object Pages {
     fun withBackground(t: TileSpec, bg: Float): TileSpec = t.copy(bg = bg.coerceIn(0f, 1f))
     /** A new tile in the middle of the area. */
     fun makeTile(inst: Inst): TileSpec = gridMove(TileSpec(inst, 0.34f, 0.45f, 0.32f, 0.1f, TILE_BG))
+
+    // ---- the grid editor, exactly as Android's FreeTiles
+    val gridCols: Int get() = GRID_COLS
+    val gridRows: Int get() = GRID_ROWS
+    fun cells(t: TileSpec): GridBlock = cellsOf(t)
+    fun onCells(t: TileSpec, c: GridBlock): TileSpec = t.onCells(c)
+    /** Dragging: the raw (unsnapped) tile put on the grid. */
+    fun snapMove(raw: TileSpec): TileSpec = gridMove(raw)
+    /** Resizing from the bottom-right corner, the top-left corner staying at [start]. */
+    fun snapResize(start: GridBlock, raw: TileSpec, base: TileSpec): TileSpec = gridResize(start, raw, base)
+    /** A group of tiles moved together by whole cells: (dCol, dRow) limited so all stay on screen. */
+    fun groupMove(page: List<TileSpec>, members: List<Int>, start: List<GridBlock>, wantDc: Int, wantDr: Int): List<TileSpec> {
+        if (start.isEmpty()) return page
+        val dc = wantDc.coerceIn(-start.minOf { it.col }, GRID_COLS - start.maxOf { it.col + it.cols })
+        val dr = wantDr.coerceIn(-start.minOf { it.row }, GRID_ROWS - start.maxOf { it.row + it.rows })
+        return page.mapIndexed { i, t ->
+            val k = members.indexOf(i)
+            if (k < 0) t else t.onCells(start[k].copy(col = start[k].col + dc, row = start[k].row + dr))
+        }
+    }
+    /** Match size: every tile on the page gets the size of tile [sel]. */
+    fun matchSize(page: List<TileSpec>, sel: Int): List<TileSpec> {
+        val next = TileGrid.matchSize(page.map { cellsOf(it) }, sel, GRID_COLS, GRID_ROWS)
+        return page.mapIndexed { i, t -> t.onCells(next[i]) }
+    }
+    /** Tiles picked in "Add tiles", side by side three to a row (as Android). */
+    fun addTiles(insts: List<Inst>): List<TileSpec> = insts.mapIndexed { k, inst ->
+        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(GridBlock((k % 3) * 4, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 4, 4))
+    }
+    /** The name under a tile's value: "Altitude"-style capitalised label; L/D and netto name their averaging time. */
+    fun tileName(inst: Inst, d: FlightData): String = when (inst) {
+        Inst.LD -> "L/D ${d.glideAvgSec}s"; Inst.VV_LD -> "L/D VV ${d.glideAvgSec}s"
+        Inst.NETTO -> "Netto ${d.nettoAvgSec}s"; Inst.NETTO_EST -> "Netto est ${d.nettoAvgSec}s"
+        else -> inst.label.lowercase().replaceFirstChar { it.uppercase() }
+    }
+    /** Instruments of one group, sorted by title (the picker's order). */
+    fun inGroup(g: InstGroup): List<Inst> = Inst.entries.filter { it.group == g }.sortedBy { it.title }
 }
