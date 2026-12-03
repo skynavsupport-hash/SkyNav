@@ -20,6 +20,10 @@ struct FlyView: View {
             SkyMapView(engine: engine, settings: settings, follow: $follow, handle: mapHandle)
                 .ignoresSafeArea()
 
+            // distance rings, thermal bubbles and the core: under the compass ring
+            AroundGlider(map: mapHandle.map, d: d, rings: settings.layer(.rings), thermalMode: settings.thermalMode, tick: mapHandle.glider)
+                .ignoresSafeArea()
+
             // compass ring around the glider (Layers → Compass ring), turning with the map
             if settings.layer(.compass), let g = mapHandle.glider {
                 CompassRing(center: g, mapBearing: mapHandle.bearing, track: d.track, moving: d.groundSpeed > 1.5, wind: d.wind)
@@ -29,6 +33,11 @@ struct FlyView: View {
             // the instrument pages (shared layouts, as on Android), over the whole screen
             InstrumentPagesView(data: d)
                 .padding(.top, 64).padding(.bottom, 4)
+
+            // the side view floats over the bottom of the screen, half see-through (Layers → Side view)
+            if settings.layer(.sideView), engine.sideNeeded, let sv = engine.sideView {
+                MovableSideView(calc: sv)
+            }
 
             VStack(spacing: 6) {
                 topBar(d)
@@ -72,6 +81,7 @@ struct FlyView: View {
         .environmentObject(mapHandle)
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
+        .sheet(item: $mapHandle.picked) { p in GoToDialog(p: p).environmentObject(engine) }
         .sheet(item: $sheet) { which in
             Group {
                 switch which {

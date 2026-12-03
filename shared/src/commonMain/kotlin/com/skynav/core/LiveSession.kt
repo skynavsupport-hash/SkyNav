@@ -47,6 +47,10 @@ data class LiveConfig(
     val tzOffsetMin: Int = 0,
     /** Air traffic layer on: the server adds aircraft with ADS-B within 50 km to its reply. */
     val wantTraffic: Boolean = false,
+    /** Other pilots (OGN) layer on: the server adds paragliders and hang gliders on other apps within 30 km. */
+    val wantOthers: Boolean = false,
+    /** Settings → Pilots nearby → Other pilots (OGN) everywhere (testing). */
+    val othersAll: Boolean = false,
 )
 
 /**
@@ -70,6 +74,10 @@ class LiveSession(private val transport: LiveTransport) {
     var onThermals: ((List<LiveThermals.Dot>) -> Unit)? = null
     /** Aircraft with ADS-B nearby (only with [LiveConfig.wantTraffic]), after each reply. */
     var onTraffic: ((List<Traffic>) -> Unit)? = null
+    /** Other pilots (OGN), ids "o:…", after each reply (only with [LiveConfig.wantOthers]). */
+    var onOthers: ((List<LivePilot>) -> Unit)? = null
+    private var lastOthers: List<LivePilot> = emptyList()
+    private var lastOthersMs = 0L
     private var lastTraffic: List<Traffic> = emptyList()
     private var lastTrafficMs = 0L
 
@@ -168,7 +176,7 @@ class LiveSession(private val transport: LiveTransport) {
         m["tz"] = c.tzOffsetMin
         m["pub"] = sharing && c.publicMap
         m["arc"] = c.archive; m["ak"] = c.archiveKey; m["cls"] = c.polarClass
-        m["op"] = false; m["at"] = c.wantTraffic
+        m["op"] = if (c.wantOthers && c.othersAll) "all" else c.wantOthers; m["at"] = c.wantTraffic
         m["th"] = ths.map { linkedMapOf("k" to it.key / 1000, "lat" to r5(it.lat), "lon" to r5(it.lon), "avg" to it.avg,
             "lo" to it.bottom, "hi" to it.top, "ca" to it.coreAlt, "age" to ((d.timeMs - it.endMs) / 1000).coerceAtLeast(0),
             "we" to it.windE, "wn" to it.windN, "kd" to it.kind.toString(), "tn" to it.turns) }
@@ -199,7 +207,8 @@ class LiveSession(private val transport: LiveTransport) {
         if (base.isEmpty()) return
         val sharing = c.shareLive && (flying || landed)
         if (!c.wantTraffic) onTraffic?.invoke(emptyList())
-        if (!c.showNearby) { setPilots(emptyList()); onThermals?.invoke(emptyList()); if (!sharing && !c.wantTraffic) return }   // nothing leaves the phone
+        if (!c.wantOthers) onOthers?.invoke(emptyList())
+        if (!c.showNearby) { setPilots(emptyList()); onThermals?.invoke(emptyList()); if (!sharing && !c.wantTraffic && !c.wantOthers) return }   // nothing leaves the phone
         val backlog = if (sharing) pendingLock.withLock { pending.toList() } else emptyList()
         val batch = backlog.take(MAX_BATCH)
         val more = backlog.size > batch.size
@@ -223,6 +232,15 @@ class LiveSession(private val transport: LiveTransport) {
             if (list.isNotEmpty()) { lastTraffic = list; lastTrafficMs = nowMs; onTraffic?.invoke(list) }
             else if (lastTraffic.isNotEmpty() && nowMs - lastTrafficMs < 20_000L) Unit
             else onTraffic?.invoke(list)
+        }
+        if (c.wantOthers) runCatching { parseOthers(o, nowS) }.getOrNull()?.let { list ->
+            // an empty answer right after pilots were seen doesn't wipe them: they stay, getting older, up to a minute
+            val nowMs = currentTimeMillis()
+            if (list.isNotEmpty()) { lastOthers = list; lastOthersMs = nowMs; onOthers?.invoke(list) }
+            else if (lastOthers.isNotEmpty() && nowMs - lastOthersMs < 60_000L) {
+                val gone = (nowMs - lastOthersMs) / 1000
+                onOthers?.invoke(lastOthers.map { it.copy(ageS = it.ageS + gone) }.filter { it.ageS <= 180 })
+            } else onOthers?.invoke(list)
         }
         val list = runCatching { parsePilots(o, nowS) }.getOrNull() ?: return
         setPilots(if (c.showNearby) list else emptyList())
@@ -297,6 +315,15 @@ class LiveSession(private val transport: LiveTransport) {
                     (nowS - ((m["t"].dbl() ?: nowS.toDouble()).toLong())).coerceAtLeast(0))
             }
         }.getOrNull()
+
+        /** The server's "others" (OGN): short = PG / HG type, as Android's Buddy for them. */
+        fun parseOthers(reply: Map<String, Any?>, nowS: Long): List<LivePilot> = reply["others"].arr().map { o ->
+            val m = o.obj()
+            val src = m["src"].str().orEmpty()
+            LivePilot("o:" + m["id"].str().orEmpty(), m["name"].str().orEmpty().ifBlank { src + " " + m["type"].str().orEmpty() }, src,
+                m["lat"].dbl() ?: 0.0, m["lon"].dbl() ?: 0.0, (m["alt"].dbl() ?: 0.0).toInt(), m["vario"].dbl() ?: 0.0,
+                (m["trk"].dbl() ?: 0.0).toInt(), (nowS - ((m["t"].dbl() ?: nowS.toDouble()).toLong())).coerceAtLeast(0), m["type"].str().orEmpty())
+        }
 
         fun parsePilots(reply: Map<String, Any?>, nowS: Long): List<LivePilot> = reply["pilots"].arr().map { o ->
             val m = o.obj()

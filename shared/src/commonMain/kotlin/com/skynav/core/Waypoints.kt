@@ -18,6 +18,8 @@ data class Waypoint(
     companion object {
         /** A plain point to go to (takeoff, a pilot…); for Swift, which can't use Kotlin's default arguments. */
         fun at(name: String, lat: Double, lon: Double, code: String): Waypoint = Waypoint(name, lat, lon, code = code)
+        /** A point to go to, with its ground elevation (metres MSL). */
+        fun point(name: String, lat: Double, lon: Double, elevation: Double, code: String): Waypoint = Waypoint(name, lat, lon, elevation, code)
     }
 }
 

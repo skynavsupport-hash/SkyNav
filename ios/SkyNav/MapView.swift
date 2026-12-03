@@ -23,6 +23,10 @@ struct SkyMapView: UIViewRepresentable {
         map.maximumZoomLevel = 16
         context.coordinator.map = map
         handle.map = map
+        // hold on the map: Go to that point (or the waypoint under your finger), as Android
+        let lp = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.longPress(_:)))
+        lp.minimumPressDuration = 0.6
+        map.addGestureRecognizer(lp)
         return map
     }
 
@@ -39,8 +43,25 @@ struct SkyMapView: UIViewRepresentable {
         private var shown = [String: Int]()          // overlay versions already on the map
         private var lastCenteredMs: Int64 = -1
         private var layersShown = ""
+        private var kk7Shown = ""
+        private var opacityShown = ""
+        private var savedZoom: Double?
+        private var preTrafficZoom: Double?
 
         init(_ p: SkyMapView) { parent = p }
+
+        @objc func longPress(_ g: UILongPressGestureRecognizer) {
+            guard g.state == .began, let map else { return }
+            let pt = g.location(in: map)
+            let c = map.convert(pt, toCoordinateFrom: map)
+            // a waypoint within 30 points of the finger
+            let near = parent.engine.waypointList.map { w -> (Waypoint, CGFloat) in
+                let p = map.convert(CLLocationCoordinate2D(latitude: w.lat, longitude: w.lon), toPointTo: map)
+                return (w, hypot(p.x - pt.x, p.y - pt.y))
+            }.filter { $0.1 < 30 }.min { $0.1 < $1.1 }?.0
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            parent.handle.picked = PickedPoint(lat: near?.lat ?? c.latitude, lon: near?.lon ?? c.longitude, waypoint: near)
+        }
 
         /// Writes the chosen base map + overlays as a style file (MapLibre and the offline downloader read it).
         /// The installed region pack under the map's position (SkyNav maps then come from it, fully offline).
@@ -103,7 +124,7 @@ struct SkyMapView: UIViewRepresentable {
                 if parent.follow {
                     lastCenteredMs = d.timeMs
                     let dir = s.northUp ? 0 : d.track
-                    map.setCenter(CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon), zoomLevel: map.zoomLevel, direction: dir, animated: true)
+                    map.setCenter(CLLocationCoordinate2D(latitude: d.lat, longitude: d.lon), zoomLevel: followZoom(map, s, d), direction: dir, animated: true)
                 }
             }
             if !parent.follow { lastCenteredMs = -1 }
@@ -116,10 +137,104 @@ struct SkyMapView: UIViewRepresentable {
                     for id in l.styleLayers { style.layer(withIdentifier: id)?.isVisible = on }
                 }
             }
+            // kk7 thermals and skyways (raster tiles from thermal.kk7.ch), hidden while the landing zone shows
+            let k7 = kk7Key(s, d, landing: e.landingShown)
+            if kk7Shown != k7 { kk7Shown = k7; updateKk7(style, s, d, landing: e.landingShown) }
+            // Settings → Map → Layer opacity
+            let ok = "\(s.landingOpacity)/\(s.kk7Opacity)"
+            if opacityShown != ok { opacityShown = ok; applyOpacity(style, s) }
             // the rest only when it changed
             for (src, version, json) in e.overlays() where shown[src] != version {
                 set(style, src, json())
                 shown[src] = version
+            }
+        }
+
+        /// The zoom while following, as Android's FlightMap: thermalling (assistant zoom), the landing zone when low,
+        /// the next turnpoint on screen in a task, XC auto zoom by height, out for an aircraft conflict.
+        private func followZoom(_ map: MLNMapView, _ s: AppSettings, _ d: FlightData) -> Double {
+            let cur = map.zoomLevel
+            let flying = d.phase == FlightPhase.flying
+            let w = Double(map.bounds.width), h = Double(map.bounds.height)
+            func fit(_ pts: Double, _ m: Double) -> Double { log2(40_075_016 * cos(d.lat * .pi / 180) * pts / (512 * m)) }
+            func steady(_ z: Double, _ eps: Double = 0.3) -> Double { abs(z - cur) < eps ? cur : z }
+            let thermal = s.thermalMode != "OFF" && d.thermal.thermalling
+            let agl = d.agl?.doubleValue
+            var landZoom: Double?
+            if parent.engine.landingShown, let a = agl, w > 0 {
+                let p = s.polar()
+                let ld = s.landingGlide >= 2 ? s.landingGlide : p.trimKmh / 3.6 / p.trimSink
+                landZoom = steady(min(max(fit(min(w, h) * 0.35, max(max(a, 0) * ld, 150)), 13.5), 16.5))
+            }
+            var taskZoom: Double?
+            if flying && d.task.active && !d.task.goalReached && d.task.distanceToNext > 50 && h > 0 {
+                taskZoom = steady(min(max(fit(h * 0.4, d.task.distanceToNext), 10.5), 15))
+            }
+            var xcZoom: Double?
+            if s.autoZoomXc && taskZoom == nil && !d.task.active && flying, let a = agl {
+                xcZoom = steady(14 - 3 * min(max((a - 200) / 1300, 0), 1))
+            }
+            let base: Double
+            if thermal {
+                if savedZoom == nil { savedZoom = cur }
+                base = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4)), 19)
+            } else if let z = landZoom { savedZoom = nil; base = z }
+            else if let z = taskZoom { savedZoom = nil; base = z }
+            else if let z = xcZoom { savedZoom = nil; base = z }
+            else if let z = savedZoom { savedZoom = nil; base = z }
+            else if cur < 8 { base = 13 }
+            else { base = preTrafficZoom ?? cur }
+            // an aircraft conflict: zoom out (never in) so it stays on screen; back once it's over
+            if let c = parent.engine.conflict, w > 0 {
+                let z = min(max(fit(min(w, h) * 0.42, max(c.alert.distM, 600)), 8.5), 17)
+                if z < base { if preTrafficZoom == nil { preTrafficZoom = base }; return steady(z, 0.2) }
+            } else { preTrafficZoom = nil }
+            return base
+        }
+
+        private func kk7Key(_ s: AppSettings, _ d: FlightData, landing: Bool) -> String {
+            let th = s.layer(.kk7Thermals), sky = s.layer(.kk7Skyways)
+            if !th && !sky { return "" }
+            let r = Kk7.shared.resolve(season: s.kk7Season, time: s.kk7Time, lat: d.hasFix ? d.lat : 20, lon: d.hasFix ? d.lon : 78, nowMs: nowMs())
+            return "\(th)/\(sky)/\(r.first ?? "")/\(r.second ?? "")/\(landing)"
+        }
+
+        /// kk7 raster layers just above the base map, below SkyNav's own layers (as Android).
+        private func updateKk7(_ style: MLNStyle, _ s: AppSettings, _ d: FlightData, landing: Bool) {
+            for l in [Kk7.Layer.thermals, Kk7.Layer.skyways] {
+                let id = "kk7-\(l.id)"
+                if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
+                if let src = style.source(withIdentifier: id) { style.removeSource(src) }
+            }
+            let r = Kk7.shared.resolve(season: s.kk7Season, time: s.kk7Time, lat: d.hasFix ? d.lat : 20, lon: d.hasFix ? d.lon : 78, nowMs: nowMs())
+            let se = (r.first as? String) ?? "all", ti = (r.second as? String) ?? "all"
+            for (l, on) in [(Kk7.Layer.thermals, s.layer(.kk7Thermals)), (Kk7.Layer.skyways, s.layer(.kk7Skyways))] where on {
+                let id = "kk7-\(l.id)"
+                let src = MLNRasterTileSource(identifier: id, tileURLTemplates: [Kk7.shared.tileUrl(layer: l, season: se, time: ti)], options: [
+                    .tileSize: 256, .minimumZoomLevel: 0, .maximumZoomLevel: l.maxZoom,
+                    .tileCoordinateSystem: MLNTileCoordinateSystem.TMS.rawValue,   // kk7 numbers tile rows from the bottom
+                    .attributionInfos: [MLNAttributionInfo(title: NSAttributedString(string: Kk7.shared.ATTRIBUTION), url: nil)],
+                ])
+                style.addSource(src)
+                let layer = MLNRasterStyleLayer(identifier: id, source: src)
+                layer.rasterOpacity = NSExpression(forConstantValue: kk7Alpha(l, s.kk7Opacity))
+                layer.isVisible = !landing
+                if let below = style.layer(withIdentifier: "fai-fill") { style.insertLayer(layer, below: below) } else { style.addLayer(layer) }
+            }
+        }
+
+        private func kk7Alpha(_ l: Kk7.Layer, _ o: Double) -> Double { min(max(l == Kk7.Layer.thermals ? o : o * 0.875, 0.05), 1) }
+
+        private func applyOpacity(_ style: MLNStyle, _ s: AppSettings) {
+            let k = min(max(s.landingOpacity, 0.1), 1)
+            (style.layer(withIdentifier: "reach-fill") as? MLNFillStyleLayer)?.fillOpacity =
+                NSExpression(mglJSONObject: ["case", ["==", ["get", "p"], "core"], 0.2 * k, 0.09 * k])
+            (style.layer(withIdentifier: "reach-max") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.9 * k)
+            (style.layer(withIdentifier: "reach-min") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.9 * k)
+            (style.layer(withIdentifier: "reach-spotline") as? MLNLineStyleLayer)?.lineOpacity = NSExpression(forConstantValue: 0.85 * k)
+            (style.layer(withIdentifier: "reach-spot") as? MLNCircleStyleLayer)?.circleOpacity = NSExpression(forConstantValue: k)
+            for l in [Kk7.Layer.thermals, Kk7.Layer.skyways] {
+                (style.layer(withIdentifier: "kk7-\(l.id)") as? MLNRasterStyleLayer)?.rasterOpacity = NSExpression(forConstantValue: kk7Alpha(l, s.kk7Opacity))
             }
         }
 
@@ -139,7 +254,7 @@ struct SkyMapView: UIViewRepresentable {
             style.setImage(trafficImage(heli: false), forName: m.IMG_PLANE)
             style.setImage(trafficImage(heli: true), forName: m.IMG_HELI)
             styleLoaded = true
-            shown = [:]; layersShown = ""; lastCenteredMs = -1
+            shown = [:]; layersShown = ""; lastCenteredMs = -1; kk7Shown = ""; opacityShown = ""
             refresh(mapView)
         }
 
@@ -173,6 +288,16 @@ final class MapHandle: ObservableObject {
     var styleURL: URL?
     @Published var bearing: Double = 0
     @Published var glider: CGPoint?
+    /// A point held on the map, for the Go to dialog.
+    @Published var picked: PickedPoint?
+}
+
+/// A spot held on the map, or a waypoint (Android's PickedPoint).
+struct PickedPoint: Identifiable {
+    let lat: Double
+    let lon: Double
+    let waypoint: Waypoint?
+    var id: String { "\(lat),\(lon)" }
 }
 
 /// The glider symbol, 30 pt: a blue arrow with a white edge (as Android's, like SeeYou Navigator's).

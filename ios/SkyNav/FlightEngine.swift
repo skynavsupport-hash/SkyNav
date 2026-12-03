@@ -36,6 +36,15 @@ final class FlightEngine: ObservableObject {
     @Published private(set) var waypointList: [Waypoint] = []
     @Published private(set) var airspaceList: [Airspace] = []
     @Published private(set) var livePilots: [LivePilot] = []
+    /// Layers → Side view: the profile ahead (every 2 s) and whether it should show now (Settings → Side view: only
+    /// near hills, or always).
+    @Published private(set) var sideView: SideViewData?
+    @Published private(set) var sideNeeded = false
+    private var lastHillMs: Int64 = 0, sideTick = 0
+    /// The landing zone is showing (you're low): the map zooms to it and hides the kk7 colours, as Android.
+    @Published private(set) var landingShown = false
+    /// Other pilots (OGN) from the live server, when that layer is on.
+    @Published private(set) var otherPilots: [LivePilot] = []
     @Published private(set) var goToPoint: Waypoint?
     @Published private(set) var liveThermals: [LiveThermals.Dot] = []
     @Published private(set) var traffic: [Traffic] = []
@@ -79,7 +88,9 @@ final class FlightEngine: ObservableObject {
 
     // overlay versions (main thread): the map redraws a source only when its version changes
     private var taskVersion = 0, wptVersion = 0, airVersion = 0, pilotsVersion = 0, goToVersion = 0, fixCount = 0
-    private var thermalsVersion = 0, trafficVersion = 0
+    private var thermalsVersion = 0, trafficVersion = 0, othersVersion = 0, landingVersion = 0
+    private var landingJson = MapOverlays.shared.EMPTY
+    private var lastLandingMs: Int64 = 0
     private var lastTaskState: TaskState?
 
     init() {
@@ -138,6 +149,9 @@ final class FlightEngine: ObservableObject {
         live.session.onPilots = { [weak self] list in
             DispatchQueue.main.async { self?.livePilots = list; self?.pilotsVersion += 1 }
         }
+        live.session.onOthers = { [weak self] list in
+            DispatchQueue.main.async { self?.otherPilots = list; self?.othersVersion += 1 }
+        }
         live.session.onThermals = { [weak self] list in
             DispatchQueue.main.async { self?.liveThermals = list; self?.thermalsVersion += 1 }
         }
@@ -158,6 +172,8 @@ final class FlightEngine: ObservableObject {
             guard let self else { return }
             self.flightQueue.async { if self.computer.tick(nowMs: nowMs()) { self.publish(force: true) } }
             self.readoutTick()
+            self.sideTick += 1
+            if self.sideTick % 2 == 0 { self.updateSideView() }
         }
     }
 
@@ -180,6 +196,9 @@ final class FlightEngine: ObservableObject {
         let avg = Int32(s.avgSec), resp = Int32(s.varioResponse), arr = max(s.arrivalGlide, 2)
         let classes = Set(s.airspaceClasses), airH = s.airspaceHorizontal, airV = s.airspaceVertical
         let ceil = s.ceiling, ceilWarn = s.ceilingWarn
+        let trim = polar.trimKmh / 3.6
+        let landing = LandingCfg(on: s.layer(.landing), agl: s.landingAreaAgl, trimSpeed: trim,
+                                 glide: s.landingGlide >= 2 ? s.landingGlide : trim / polar.trimSink)
         flightQueue.async {
             self.liveConfig = cfg; self.varioOnGroundFlag = ground; self.trafficCfg = tc
             let c = self.computer
@@ -194,6 +213,7 @@ final class FlightEngine: ObservableObject {
             c.airspaceHorizontalMargin = airH
             c.airspaceVerticalMargin = airV
             self.ceilingM = ceil; self.ceilingWarnM = ceilWarn
+            self.landingCfg = landing
         }
     }
 
@@ -205,6 +225,7 @@ final class FlightEngine: ObservableObject {
         let d = computer.data
         live.onFix(d, config: liveConfig)
         if let idx = d.task.justTagged?.intValue { onTagged(idx, d) }
+        updateLanding(d)
         checkTraffic(d)
         checkCeilingAndAirspace(d)
         let flying = d.phase == FlightPhase.flying
@@ -231,6 +252,27 @@ final class FlightEngine: ObservableObject {
             if let say { self.voice.say(say) }
         }
     }
+
+    /// Landing zone (Layers → Landing zone), about once a second while low: below Settings → Glide & landing → Landing
+    /// zone height, flying, with the terrain known (flightQueue).
+    private func updateLanding(_ d: FlightData) {
+        let s = landingCfg
+        let on = s.on && s.agl > 0 && d.phase == FlightPhase.flying && d.hasFix && (d.agl?.doubleValue ?? .infinity) <= s.agl
+        if !on {
+            if landingJson != MapOverlays.shared.EMPTY { landingJson = MapOverlays.shared.EMPTY; DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = false } }
+            return
+        }
+        let now = nowMs()
+        guard now - lastLandingMs >= 1000, let g0 = d.groundElevation?.doubleValue, let ground = computer.ground else { return }
+        lastLandingMs = now
+        let glide = (d.thermal.circling ? nil : d.glideRatio?.doubleValue).map { KotlinDouble(value: $0) }
+        landingJson = MapOverlays.shared.landingJson(lat: d.lat, lon: d.lon, alt: d.altitude, trimSpeed: s.trimSpeed, landingGlide: s.glide,
+                                                     wind: d.wind, groundSpeed: d.groundSpeed, track: d.track, glideNow: glide,
+                                                     ground: ground, groundHere: g0)
+        DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = true }
+    }
+    private struct LandingCfg { var on = false; var agl = 0.0; var trimSpeed = 10.0; var glide = 7.0 }
+    private var landingCfg = LandingCfg()
 
     /// Altitude ceiling (Competition) and airspace warnings, as Android's FlightService: one beep entering the
     /// warning band or a nearer airspace alert, a repeating alarm while above the ceiling or inside an airspace.
@@ -350,6 +392,22 @@ final class FlightEngine: ObservableObject {
         guard let t = Readout.shared.text(names: settings.readoutInsts, d: data, tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60)) else { return false }
         voice.say(t); lastReadoutMs = nowMs()
         return true
+    }
+
+    /// The side view's profile, worked out off the main thread every 2 s while its layer is on.
+    private func updateSideView() {
+        guard settings.layer(.sideView) else { if sideView != nil { sideView = nil }; return }
+        let d = data, air = airspaceList, glide = max(settings.arrivalGlide, 2), auto = settings.sideViewAuto
+        flightQueue.async {
+            let r = SideViewData.companion.compute(d: d, airspace: air, ground: self.computer.ground, airGlide: glide)
+            DispatchQueue.main.async {
+                self.sideView = r
+                let gliding = d.phase == FlightPhase.flying && !d.thermal.circling && !d.thermal.thermalling
+                let hill = gliding && (r?.hillAhead() ?? false)
+                if hill { self.lastHillMs = nowMs() }
+                self.sideNeeded = r != nil && (!auto || hill || (gliding && nowMs() - self.lastHillMs < 15_000))
+            }
+        }
     }
 
     /// Settings → Sound & voice → "Also read out in flight every …" (main, once a second).
@@ -538,6 +596,10 @@ final class FlightEngine: ObservableObject {
             d.hasFix ? m.liveThermalsJsonAtHeight(list: self.liveThermals, ground: self.terrain.cache, wind: wind, myAlt: alt)
                      : m.liveThermalsJson(list: self.liveThermals, at: nil)
         }))
+        out.append((m.SRC_OTHERS, othersVersion, { m.othersJson(list: self.otherPilots.map { p in
+            MapOverlays.PilotDot(id: p.id, label: [p.short.isEmpty ? "PG" : p.short, Fmt.shared.alt(m: Double(p.alt))].joined(separator: " "),
+                                 lat: p.lat, lon: p.lon, ageS: Int32(clamping: p.ageS)) }) }))
+        out.append((m.SRC_REACH, landingVersion, { self.landingJson }))
         // air traffic, the flight alert line and the conflict zone
         out.append((m.SRC_TRAFFIC, trafficVersion * 1000 + fixCount % 1000, { m.trafficJson(list: self.traffic, lat: lat, lon: lon, alt: alt) }))
         out.append((m.SRC_TRAFFIC_LINE, trafficVersion * 1000 + fixCount % 1000, { m.trafficLineJson(near: self.trafficNear, lat: lat, lon: lon, hasFix: d.hasFix) }))

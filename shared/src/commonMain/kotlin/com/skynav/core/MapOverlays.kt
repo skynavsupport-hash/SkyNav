@@ -28,6 +28,10 @@ object MapOverlays {
     const val SRC_TRAFFIC = "traffic"
     const val SRC_TRAFFIC_LINE = "traffic-line"
     const val SRC_CONFLICT = "traffic-conflict"
+    /** Landing zone when low (LandingReach): see [reachJson]. */
+    const val SRC_REACH = "reach"
+    /** Other pilots (OGN): paragliders and hang gliders on other apps and trackers. */
+    const val SRC_OTHERS = "others"
 
     /** Image the app must add to the style under this name (the blue glider arrow). */
     const val IMG_GLIDER = "glider"
@@ -56,7 +60,7 @@ object MapOverlays {
     /** Sources (empty to begin with); task geometry is drawn exactly (tolerance 0) so lines meet the cylinder edges. */
     fun sourcesJson(): String {
         val exact = setOf(SRC_CYL, SRC_ROUTE, SRC_NEXT, SRC_START, SRC_HOME)
-        return listOf(SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_LIVE_TH, SRC_PILOTS, SRC_TRAFFIC_LINE, SRC_CONFLICT,
+        return listOf(SRC_FAI, SRC_AIR, SRC_CYL, SRC_START, SRC_ROUTE, SRC_NEXT, SRC_REACH, SRC_LIVE_TH, SRC_OTHERS, SRC_PILOTS, SRC_TRAFFIC_LINE, SRC_CONFLICT,
             SRC_TRAFFIC, SRC_HOME, SRC_GOTO, SRC_WPT, SRC_TRACK, SRC_GLIDER)
             .joinToString(",", "{", "}") { id ->
                 """"$id":{"type":"geojson","data":$EMPTY${if (id in exact) ""","tolerance":0""" else ""}}"""
@@ -95,6 +99,10 @@ object MapOverlays {
            "icon-size":["case",["==",["get","kd"],"L"],0.45,["interpolate",["linear"],["get","avg"],0.5,0.5,3,0.8]],
            "symbol-sort-key":["case",["==",["get","kd"],"L"],0,1],"icon-allow-overlap":true,"icon-ignore-placement":true},
  "paint":{"icon-opacity":["interpolate",["linear"],["get","age"],0,1.0,1800,0.85,7200,0.3]}},
+{"id":"other-dot","type":"circle","source":"$SRC_OTHERS","paint":{"circle-radius":7,"circle-color":"#ffffff","circle-stroke-color":"$OTHER_COLOR","circle-stroke-width":3.5,"circle-opacity":$old60,"circle-stroke-opacity":$old60}},
+{"id":"other-label","type":"symbol","source":"$SRC_OTHERS",
+ "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":12,"text-offset":[0,1.1],"text-anchor":"top","text-optional":true},
+ "paint":{"text-color":"$OTHER_COLOR","text-halo-color":"#ffffff","text-halo-width":2,"text-opacity":["case",[">",["get","age"],60],0.5,1.0]}},
 {"id":"buddy-dot","type":"circle","source":"$SRC_PILOTS","paint":{"circle-radius":9,"circle-color":["get","c"],"circle-stroke-color":"#ffffff","circle-stroke-width":3,"circle-opacity":$old60}},
 {"id":"buddy-label","type":"symbol","source":"$SRC_PILOTS",
  "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":13,"text-offset":[0,1.2],"text-anchor":"top","text-optional":true},
@@ -114,6 +122,11 @@ object MapOverlays {
  "layout":{"text-field":["get","label"],"text-font":$FONT_BOLD,"text-size":12,"text-offset":[0,2.5],"text-anchor":"top","text-optional":true},
  "paint":{"text-color":["case",["==",["get","near"],1],"#d50000","#1a237e"],"text-halo-color":"#ffffff","text-halo-width":2,
           "text-opacity":["case",[">",["get","age"],30],0.5,1.0]}},
+{"id":"reach-fill","type":"fill","source":"$SRC_REACH","filter":["==",["geometry-type"],"Polygon"],"paint":{"fill-color":$REACH_COLOR,"fill-opacity":["case",["==",["get","p"],"core"],0.2,0.09]}},
+{"id":"reach-max","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"max"],"layout":{"line-join":"round"},"paint":{"line-color":$REACH_COLOR,"line-width":2.5,"line-opacity":0.9}},
+{"id":"reach-min","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"min"],"layout":{"line-join":"round"},"paint":{"line-color":$REACH_COLOR,"line-width":2,"line-opacity":0.9,"line-dasharray":[2,1.5]}},
+{"id":"reach-spotline","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"spotline"],"layout":{"line-cap":"round"},"paint":{"line-color":"#263238","line-width":2,"line-opacity":0.85}},
+{"id":"reach-spot","type":"circle","source":"$SRC_REACH","filter":["==",["get","k"],"spot"],"paint":{"circle-radius":6,"circle-color":$REACH_COLOR,"circle-stroke-color":"#ffffff","circle-stroke-width":2.5}},
 {"id":"home-line","type":"line","source":"$SRC_HOME","filter":${kind("ln")},
  "paint":{"line-color":["case",["==",["get","ok"],1],"#19a64a","#e53935"],"line-width":3,"line-opacity":0.9,"line-dasharray":[3,2]}},
 {"id":"home-dot","type":"circle","source":"$SRC_HOME","filter":${kind("pt")},
@@ -459,6 +472,80 @@ object MapOverlays {
             sb.append("}}")
         }
         return sb.append("]}").toString()
+    }
+
+    /** Green = the half towards the wind, amber = downwind of you (Android's NavLayers). */
+    private const val REACH_COLOR = """["case",["==",["get","s"],1],"#2e7d32","#ef6c00"]"""
+    const val OTHER_COLOR = "#37474F"
+
+    /** Other pilots (OGN): "PG 1450" labels as Android's othersJson. */
+    fun othersJson(list: List<PilotDot>): String {
+        val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
+        list.forEachIndexed { i, b ->
+            if (i > 0) sb.append(',')
+            sb.append("""{"type":"Feature","properties":{"label":""").append(q(b.label))
+                .append(""","id":${q(b.id)},"age":${b.ageS}},"geometry":{"type":"Point","coordinates":""")
+            coord(sb, b.lat, b.lon)
+            sb.append("}}")
+        }
+        return sb.append("]}").toString()
+    }
+
+    /**
+     * Landing zone, as Android: worked out from LandingReach for [lat], [lon], [alt] with the wing's glide at trim
+     * ([trimSpeed] m/s, [landingGlide]), the glide you're getting now, and the wind; terrain from [ground].
+     * Outer = the farther of the two direction by direction, inner = 30 % worse; with the touchdown spot straight on.
+     */
+    fun landingJson(lat: Double, lon: Double, alt: Double, trimSpeed: Double, landingGlide: Double, wind: Wind?,
+                    groundSpeed: Double, track: Double, glideNow: Double?, ground: GroundElevation, groundHere: Double): String {
+        val va = trimSpeed; val ld = landingGlide
+        val now = LandingReach.nowGlide(groundSpeed, track, glideNow, wind)
+        val spotInto = wind == null || wind.speed < LandingReach.SPLIT_WIND || kotlin.math.abs(((track - wind.fromDeg + 540) % 360) - 180) <= 90.0
+        val wingRing = LandingReach.area(lat, lon, alt, va, va / ld, wind, ground, groundHere)
+        val nowRing = now?.let { (a, sk) -> LandingReach.area(lat, lon, alt, a, sk, wind, ground, groundHere) }.orEmpty()
+        val outer = LandingReach.farther(wingRing, nowRing, lat, lon)
+        val inner = LandingReach.area(lat, lon, alt, va, va / (ld * 0.7), wind, ground, groundHere)
+        val spot = if (now != null) glideNow?.let { LandingReach.spot(lat, lon, alt, track, it, ground, groundHere) } else null
+        return reachJson(outer, inner, LandingReach.intoWind(outer.size, wind), lat to lon, spot, spotInto)
+    }
+
+    fun reachJson(outer: List<Pair<Double, Double>>, inner: List<Pair<Double, Double>>, into: BooleanArray,
+                  center: Pair<Double, Double>, spot: Pair<Double, Double>? = null, spotIntoWind: Boolean = true): String {
+        val n = outer.size
+        if (n < 3 || inner.size != n || into.size != n) return EMPTY
+        fun mid(r: List<Pair<Double, Double>>, a: Int) = r[a % n].let { p -> r[(a + 1) % n].let { qq -> (p.first + qq.first) / 2 to (p.second + qq.second) / 2 } }
+        fun line(pts: List<Pair<Double, Double>>): String { val sb = StringBuilder("[")
+            pts.forEachIndexed { i, (la, lo) -> if (i > 0) sb.append(','); coord(sb, la, lo) }; return sb.append(']').toString() }
+        val f = ArrayList<String>()
+        if (into.all { it } || into.none { it }) {
+            val sv = if (into[0]) 1 else 0
+            val o = line(outer + outer.first()); val i = line(inner + inner.first())
+            f += """{"type":"Feature","properties":{"s":$sv,"p":"core"},"geometry":{"type":"Polygon","coordinates":[$i]}}"""
+            f += """{"type":"Feature","properties":{"s":$sv,"p":"band"},"geometry":{"type":"Polygon","coordinates":[$o,$i]}}"""
+            f += """{"type":"Feature","properties":{"s":$sv,"k":"max"},"geometry":{"type":"LineString","coordinates":$o}}"""
+            f += """{"type":"Feature","properties":{"s":$sv,"k":"min"},"geometry":{"type":"LineString","coordinates":$i}}"""
+        } else {
+            var start = 0; while (into[start] == into[(start + n - 1) % n]) start++
+            var k = 0
+            while (k < n) {
+                val s0 = start + k; val sv = into[s0 % n]
+                var e = s0; while (e + 1 < start + n && into[(e + 1) % n] == sv) e++
+                val o = listOf(mid(outer, s0 + n - 1)) + (s0..e).map { outer[it % n] } + mid(outer, e)
+                val i = listOf(mid(inner, s0 + n - 1)) + (s0..e).map { inner[it % n] } + mid(inner, e)
+                val v = if (sv) 1 else 0
+                f += """{"type":"Feature","properties":{"s":$v,"p":"core"},"geometry":{"type":"Polygon","coordinates":[${line(listOf(center) + i + center)}]}}"""
+                f += """{"type":"Feature","properties":{"s":$v,"p":"band"},"geometry":{"type":"Polygon","coordinates":[${line(o + i.reversed() + o.first())}]}}"""
+                f += """{"type":"Feature","properties":{"s":$v,"k":"max"},"geometry":{"type":"LineString","coordinates":${line(o)}}}"""
+                f += """{"type":"Feature","properties":{"s":$v,"k":"min"},"geometry":{"type":"LineString","coordinates":${line(i)}}}"""
+                k += e - s0 + 1
+            }
+        }
+        if (spot != null) {
+            val sv = if (spotIntoWind) 1 else 0
+            f += """{"type":"Feature","properties":{"k":"spotline"},"geometry":{"type":"LineString","coordinates":${line(listOf(center, spot))}}}"""
+            f += """{"type":"Feature","properties":{"k":"spot","s":$sv},"geometry":{"type":"Point","coordinates":[${fmt("%.6f", spot.second)},${fmt("%.6f", spot.first)}]}}"""
+        }
+        return """{"type":"FeatureCollection","features":[${f.joinToString(",")}]}"""
     }
 
     internal fun coord(sb: StringBuilder, lat: Double, lon: Double): StringBuilder =

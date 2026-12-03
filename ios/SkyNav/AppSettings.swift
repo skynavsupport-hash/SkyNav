@@ -102,7 +102,8 @@ final class AppSettings: ObservableObject {
             lt24User: lt24User, lt24Pass: lt24Pass, lt24Privacy: Int32(lt24Privacy),
             appVersion: appVersion, deviceModel: deviceModel,
             tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60),
-            wantTraffic: showTraffic
+            wantTraffic: showTraffic,
+            wantOthers: layer(.others), othersAll: othersAll
         )
     }
 
@@ -229,6 +230,11 @@ final class AppSettings: ObservableObject {
     var headsetKeys: Bool { get { rd("headsetKeys", false) } set { put("headsetKeys", newValue) } }
     var zelloHold: Bool { get { rd("zelloHold", true) } set { put("zelloHold", newValue) } }
 
+    /// kk7 thermals and skyways: season and time of day ("auto", "all", …), as Android.
+    var kk7Season: String { get { rd("kk7Season", "all") } set { put("kk7Season", newValue) } }
+    var kk7Time: String { get { rd("kk7Time", "all") } set { put("kk7Time", newValue) } }
+    var sideViewDy: Double { get { rd("sideViewDy", 0.0) } set { put("sideViewDy", newValue) } }
+
     /// Sunlight mode (☀ on the flying screen).
     var sunTheme: Bool { get { rd("sunTheme", false) } set { put("sunTheme", newValue) } }
 
@@ -240,50 +246,66 @@ final class AppSettings: ObservableObject {
 
 /// The map layers the iPhone app has, with the words Android saves them under.
 enum MapLayer: CaseIterable {
-    case compass, track, airspace, task, waypoints, traffic, buddies, liveThermals, fai
+    case compass, rings, track, sideView
+    case airspace, offline, task, waypoints
+    case traffic, others, buddies
+    case kk7Thermals, kk7Skyways, liveThermals, triggers
+    case convergence, lee
+    case fai, landing
     enum Kind { case positive, negative, fai }
+    /// The word Android saves it under in Settings.layersOn (negative ones as "no" + word).
     var word: String {
         switch self {
-        case .compass: return "compass"; case .track: return "track"; case .airspace: return "airspace"
-        case .task: return "task"; case .waypoints: return "waypoints"; case .traffic: return "airtr"
-        case .buddies: return "buddies"; case .liveThermals: return "lth"; case .fai: return "fai"
+        case .compass: return "compass"; case .rings: return "rings"; case .track: return "track"; case .sideView: return "side"
+        case .airspace: return "airspace"; case .offline: return "offline"; case .task: return "task"; case .waypoints: return "waypoints"
+        case .traffic: return "airtr"; case .others: return "othp"; case .buddies: return "buddies"
+        case .kk7Thermals: return "kk7th"; case .kk7Skyways: return "kk7sky"; case .liveThermals: return "lth"; case .triggers: return "lthtrig"
+        case .convergence: return "conv"; case .lee: return "lee"; case .fai: return "fai"; case .landing: return "land"
         }
     }
     var kind: Kind {
         switch self {
-        case .buddies, .liveThermals: return .negative
+        case .buddies, .liveThermals, .rings, .lee, .landing, .offline: return .negative
         case .fai: return .fai
         default: return .positive
         }
     }
     var title: String {
         switch self {
-        case .compass: return "Compass ring"; case .track: return "My track"; case .airspace: return "Airspace"
-        case .task: return "Task"; case .waypoints: return "Waypoints"; case .traffic: return "Air traffic"
-        case .buddies: return "SkyNav Buddies"; case .liveThermals: return "Live thermals"; case .fai: return "FAI areas"
+        case .compass: return "Compass ring"; case .rings: return "Distance rings"; case .track: return "My track"; case .sideView: return "Side view"
+        case .airspace: return "Airspace"; case .offline: return "Offline areas"; case .task: return "Task"; case .waypoints: return "Waypoints"
+        case .traffic: return "Air traffic"; case .others: return "Other pilots (OGN)"; case .buddies: return "SkyNav Buddies"
+        case .kk7Thermals: return "kk7 hotspots"; case .kk7Skyways: return "kk7 skyways"; case .liveThermals: return "Live thermals"; case .triggers: return "Thermal triggers"
+        case .convergence: return "Convergence"; case .lee: return "Lee side"; case .fai: return "FAI areas"; case .landing: return "Landing zone"
         }
     }
     var icon: String {
         switch self {
-        case .compass: return "safari"; case .track: return "point.topleft.down.curvedto.point.bottomright.up"
-        case .airspace: return "exclamationmark.triangle.fill"; case .task: return "flag.fill"; case .waypoints: return "mappin"
-        case .traffic: return "airplane"; case .buddies: return "person.3.fill"; case .liveThermals: return "sun.max.fill"
-        case .fai: return "triangle"
+        case .compass: return "safari"; case .rings: return "scope"; case .track: return "point.topleft.down.curvedto.point.bottomright.up"
+        case .sideView: return "mountain.2.fill"; case .airspace: return "exclamationmark.triangle.fill"; case .offline: return "arrow.down.circle.fill"
+        case .task: return "flag.fill"; case .waypoints: return "mappin"; case .traffic: return "airplane"; case .others: return "person.2"
+        case .buddies: return "person.3.fill"; case .kk7Thermals: return "flame"; case .kk7Skyways: return "point.3.connected.trianglepath.dotted"
+        case .liveThermals: return "sun.max.fill"; case .triggers: return "flame.fill"; case .convergence: return "arrow.triangle.merge"
+        case .lee: return "wind"; case .fai: return "triangle"; case .landing: return "airplane.arrival"
         }
     }
+    /// Not on the iPhone yet (shown greyed in Layers).
+    var soon: Bool { [.offline, .triggers, .convergence, .lee].contains(self) }
     /// The map's style layers it shows or hides.
     var styleLayers: [String] {
         switch self {
-        case .compass: return []
         case .track: return ["track"]
         case .airspace: return ["air-fill", "air-line"]
         case .task: return ["cyl-fill", "cyl-line", "start-band", "start-label", "route-line", "next-line"]
         case .waypoints: return ["wpt-dot", "wpt-label"]
         case .traffic: return ["traffic-icon", "traffic-label", "traffic-line", "conflict-zone", "conflict-zone-line",
                                "conflict-path", "conflict-cross", "conflict-line", "conflict-ring"]
+        case .others: return ["other-dot", "other-label"]
         case .buddies: return ["buddy-dot", "buddy-label"]
         case .liveThermals: return ["lth-dot"]
         case .fai: return ["fai-fill", "fai-line", "fai-ring", "fai-ring-label", "fai-best", "fai-cand", "fai-close"]
+        case .landing: return ["reach-fill", "reach-max", "reach-min", "reach-spotline", "reach-spot"]
+        default: return []
         }
     }
 }

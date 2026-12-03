@@ -191,11 +191,32 @@ struct LayersSheet: View {
                 if settings.maptilerKey.isEmpty {
                     Text("Satellite needs a free MapTiler key: ☰ → Settings → Maps.").font(.caption).foregroundStyle(.secondary)
                 }
-                group("FLIGHT", [.compass, .track])
-                group("NAVIGATION", [.airspace, .task, .waypoints])
-                group("PILOTS & AIRCRAFT", [.traffic, .buddies])
-                group("THERMALS", [.liveThermals])
-                group("XC & LANDING", [.fai])
+                group("FLIGHT", [.compass, .rings, .track, .sideView])
+                group("NAVIGATION", [.airspace, .offline, .task, .waypoints])
+                group("PILOTS & AIRCRAFT", [.traffic, .others, .buddies])
+                group("THERMALS", [.kk7Thermals, .kk7Skyways, .liveThermals, .triggers])
+                group("WEATHER & TERRAIN", [.convergence, .lee])
+                group("XC & LANDING", [.fai, .landing])
+                if settings.layer(.kk7Thermals) || settings.layer(.kk7Skyways) {
+                    header("KK7 – SEASON")
+                    FlowLayout(spacing: 6) {
+                        ForEach(Array(zip(Kk7.shared.seasons.map { $0.first as? String ?? "" }, Kk7.shared.seasons.map { $0.second as? String ?? "" })), id: \.0) { k, l in
+                            SChip(text: l, on: settings.kk7Season == k) { settings.kk7Season = k }
+                        }
+                    }
+                    header("TIME OF DAY")
+                    FlowLayout(spacing: 6) {
+                        ForEach(Array(zip(Kk7.shared.times.map { $0.first as? String ?? "" }, Kk7.shared.times.map { $0.second as? String ?? "" })), id: \.0) { k, l in
+                            SChip(text: l, on: settings.kk7Time == k) { settings.kk7Time = k }
+                        }
+                    }
+                    Text("All year + All day show the most flights. Auto = today's season and the hours since sunrise where you are (whole day in the evening). Data: thermal.kk7.ch (Michael von Känel), from thousands of flights. Needs internet.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if MapLayer.allCases.contains(where: { $0.soon }) {
+                    Text("Greyed: offline area outlines, thermal triggers, convergence and lee side are coming to iPhone in a next update.")
+                        .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
+                }
             }
             .padding(16)
         }
@@ -211,8 +232,9 @@ struct LayersSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             header(title)
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(layers.sorted { $0.title < $1.title }, id: \.word) { l in
-                    LayerToggle(label: l.title, icon: l.icon, on: settings.layer(l)) { settings.setLayer(l, !settings.layer(l)) }
+                ForEach(layers.sorted { $0.title.lowercased() < $1.title.lowercased() }, id: \.word) { l in
+                    LayerToggle(label: l.title, icon: l.icon, on: settings.layer(l) && !l.soon) { if !l.soon { settings.setLayer(l, !settings.layer(l)) } }
+                        .opacity(l.soon ? 0.4 : 1)
                 }
             }
         }
