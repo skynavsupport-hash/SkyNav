@@ -15,6 +15,13 @@ header h1{font-size:20px;margin:0}header a{color:var(--blue);text-decoration:non
 header .sp{flex:1}
 main{max-width:1100px;margin:0 auto;padding:20px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.ipcard{display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:16px 20px;border-radius:14px;text-decoration:none;color:#fff;
+ background:linear-gradient(120deg,#1f4fd1,#3a7bf0);box-shadow:0 4px 14px rgba(31,79,209,.28);transition:transform .15s,box-shadow .15s}
+.ipcard:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(31,79,209,.38)}
+.ipicon{flex:none;width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
+.iptext{flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.4}.iptext b{font-size:18px}.iptext span{font-size:14px;opacity:.92}
+.ipgo{flex:none;background:#fff;color:#1f4fd1;font-weight:700;font-size:15px;padding:10px 16px;border-radius:10px;white-space:nowrap}
+@media (max-width:600px){.ipcard{flex-wrap:wrap;gap:12px;padding:14px 16px}.ipgo{width:100%;text-align:center}}
 #link{max-width:560px;margin:30px auto;text-align:center}
 #link h2{margin:0 0 6px;font-size:20px}#link p{color:var(--mute);margin:8px 0;line-height:1.5}
 #qr{width:240px;height:240px;margin:16px auto 8px}#qr svg{width:100%;height:100%}
@@ -66,6 +73,11 @@ footer a{color:var(--blue);cursor:pointer}
 </style></head><body>
 <header><h1>My flights</h1><a href="/replay">Replay an IGC file</a><span class="sp"></span><span id="who"></span></header>
 <main>
+<a class="ipcard" href="/iphone">
+ <span class="ipicon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><rect x="6" y="1.5" width="12" height="21" rx="2.6" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="10" y="3.6" width="4" height="1.1" rx=".55" fill="#fff"/><circle cx="12" cy="19.4" r="1" fill="#fff"/></svg></span>
+ <span class="iptext"><b>SkyNav for iPhone is here</b><span>Test version: the same vario, map, task and live tracking as on Android. Free for SkyNav pilots and invited testers.</span></span>
+ <span class="ipgo">Get the iPhone app →</span>
+</a>
 <div id="link" class="card" style="display:none">
  <h2>Sign in with your phone</h2>
  <p>No password: your SkyNav app signs this browser in.</p>
