@@ -14,7 +14,7 @@ import SkyNavCore
 
 // MARK: - building blocks (Android's Fold, NavRow, Toggle, Choice, Labeled, SubHead, GroupHead)
 
-private let bg = Sky.c(0x0E1116)
+private var bg: Color { Sky.bg }
 
 struct SettingsFold<Content: View>: View {
     let title: String
@@ -307,7 +307,7 @@ struct SettingsView: View {
             default: PacksView()
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(Sky.sun ? .light : .dark)
         .tint(Sky.accent)
     }
 
@@ -490,7 +490,7 @@ private struct WingPicker: View {
             .navigationTitle("Wing model").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .preferredColorScheme(.dark).tint(Sky.accent)
+        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
     }
 }
 
@@ -832,7 +832,7 @@ private struct SoundSection: View {
 }
 
 /// What 🔊 reads out: the tiles' list, ticked in the order to hear them (the number shows the order).
-private struct ReadoutPicker: View {
+struct ReadoutPicker: View {
     @ObservedObject private var s = AppSettings.shared
     @Environment(\.dismiss) private var dismiss
     @State private var picked: [String] = []
@@ -870,7 +870,7 @@ private struct ReadoutPicker: View {
             }
             .onAppear { picked = s.readoutInsts.split(separator: ",").map(String.init) }
         }
-        .preferredColorScheme(.dark).tint(Sky.accent)
+        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
     }
 }
 
@@ -924,7 +924,7 @@ struct TaskFilesView: View {
             if !engine.status.isEmpty { Section { Text(engine.status).font(.footnote) } }
         }
         .navigationTitle("Task, waypoints & airspace")
-        .preferredColorScheme(.dark).tint(Sky.accent)
+        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text, .json, .plainText], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { urls.forEach { engine.importFile($0) } }
         }

@@ -10,16 +10,16 @@ import SkyNavCore
 /// Round see-through map button (dark glass, white symbol), 35 pt as on Android.
 struct GlassButton: View {
     let system: String
-    var tint: Color = .white
+    var tint: Color? = nil
     var background: Color? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: system).font(.system(size: 19, weight: .semibold)).foregroundStyle(tint)
+            Image(systemName: system).font(.system(size: 19, weight: .semibold)).foregroundStyle(tint ?? (background != nil ? .white : Sky.glassIcon))
                 .frame(width: 38, height: 38)
-                .background(background ?? Color.black.opacity(0.35), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                .background(background ?? Sky.glass, in: Circle())
+                .overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
         }
         .padding(3)
     }
@@ -58,8 +58,8 @@ struct CompassNeedle: View {
                 }
             }
             .frame(width: 38, height: 38)
-            .background(Color.black.opacity(0.35), in: Circle())
-            .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+            .background(Sky.glass, in: Circle())
+            .overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
         }
         .padding(3)
     }
@@ -145,18 +145,18 @@ struct StatusItems: View {
     let btStatus: BluetoothVario.Status
     let btBattery: Int?
 
+    private static let hhmm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+
     var body: some View {
         HStack(spacing: 8) {
             TimelineView(.periodic(from: .now, by: 10)) { t in
-                Text(t.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-                    .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(.white).shadow(color: .black, radius: 1.5)
+                OutlinedText(text: Self.hhmm.string(from: t.date), size: 30)
             }
-            dot("GPS", !data.hasFix ? .red : (data.accuracy < 10 ? .green : .orange))
+            dot("GPS", !data.hasFix ? Sky.strongSink : (data.accuracy < 10 ? Sky.climb : Sky.warn))
             switch btStatus {
-            case .connected: dot("BT" + (btBattery.map { " \($0)%" } ?? ""), .green)
-            case .connecting: dot("BT", .orange)
-            default: dot(baro ? "Baro" : "No baro", baro ? (data.altitudeCalibrated ? .green : .gray) : .orange)
+            case .connected: dot("BT" + (btBattery.map { " \($0)%" } ?? ""), Sky.climb)
+            case .connecting: dot("BT", Sky.warn)
+            default: dot(baro ? "Baro" : "No baro", baro ? (data.altitudeCalibrated ? Sky.climb : Sky.dim) : Sky.warn)
             }
         }
     }
@@ -164,7 +164,7 @@ struct StatusItems: View {
     private func dot(_ label: String, _ color: Color) -> some View {
         HStack(spacing: 3) {
             Circle().fill(color).frame(width: 9, height: 9).padding(1.5).background(Color.white, in: Circle())
-            Text(label).font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundStyle(.white).shadow(color: .black, radius: 1.5)
+            OutlinedText(text: label, size: 18, weight: .semibold)
         }
     }
 }

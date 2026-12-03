@@ -229,6 +229,9 @@ final class AppSettings: ObservableObject {
     var headsetKeys: Bool { get { rd("headsetKeys", false) } set { put("headsetKeys", newValue) } }
     var zelloHold: Bool { get { rd("zelloHold", true) } set { put("zelloHold", newValue) } }
 
+    /// Sunlight mode (☀ on the flying screen).
+    var sunTheme: Bool { get { rd("sunTheme", false) } set { put("sunTheme", newValue) } }
+
     // Thermalling
     var thermalMode: String { get { rd("thermalMode", "BUBBLES") } set { put("thermalMode", newValue) } }
     var thermalZoomScale: Double { get { rd("thermalZoomScale", 2.0) } set { put("thermalZoomScale", newValue) } }

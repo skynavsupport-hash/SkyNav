@@ -19,15 +19,27 @@ enum Sky {
     static func c(_ hex: UInt32, _ a: Double = 1) -> Color {
         Color(red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255, opacity: a)
     }
-    static let panelSolid = c(0x181D25)
-    static let text = c(0xF4F6F8)
-    static let dim = c(0x9AA4B2)
-    static let accent = c(0xFFB020)
-    static let climb = c(0x3DDC84)
-    static let strongClimb = c(0xFFD43B)
-    static let sink = c(0x4DA3FF)
-    static let strongSink = c(0xFF5A5F)
-    static let warn = c(0xFF8A3D)
+    /// Sunlight mode (☀ on the flying screen): white panels, black heavier text, darker signal colours, readable in
+    /// direct sunlight through sunglasses (Android's Sky.sun). Kept in AppSettings.sunTheme.
+    static var sun = false
+    static var bg: Color { sun ? c(0xF4F4F2) : c(0x0E1116) }
+    /// translucent instrument panels over the map
+    static var panel: Color { sun ? c(0xFFFFFF, 0.95) : c(0x12161D, 0.8) }
+    static var panelSolid: Color { sun ? c(0xFFFFFF) : c(0x181D25) }
+    static var text: Color { sun ? c(0x000000) : c(0xF4F6F8) }
+    static var dim: Color { sun ? c(0x3C3C3C) : c(0x9AA4B2) }
+    static var accent: Color { sun ? c(0xB85C00) : c(0xFFB020) }
+    static var climb: Color { sun ? c(0x00802B) : c(0x3DDC84) }
+    static var strongClimb: Color { sun ? c(0xB000B0) : c(0xFFD43B) }
+    static var sink: Color { sun ? c(0x0047B3) : c(0x4DA3FF) }
+    static var strongSink: Color { sun ? c(0xC40000) : c(0xFF5A5F) }
+    static var warn: Color { sun ? c(0xD14900) : c(0xFF8A3D) }
+    /// The outline around numbers on the map: black, white in sunlight mode.
+    static var outline: Color { sun ? .white : .black }
+    /// Round see-through map buttons: light glass with dark symbols in sunlight mode, dark glass otherwise.
+    static var glass: Color { sun ? c(0xFFFFFF, 0.55) : c(0x000000, 0.35) }
+    static var glassEdge: Color { sun ? Color.black.opacity(0.15) : Color.white.opacity(0.35) }
+    static var glassIcon: Color { sun ? c(0x1B1F27) : .white }
 
     static func varioColor(_ v: Double) -> Color {
         if v >= 2.5 { return strongClimb }
@@ -76,7 +88,7 @@ struct OutlinedText: View {
         ZStack {
             ForEach(0..<12, id: \.self) { k in
                 let a = Double(k) * .pi / 6
-                label.foregroundColor(.black).offset(x: r * CGFloat(Darwin.cos(a)), y: r * CGFloat(Darwin.sin(a)))
+                label.foregroundColor(Sky.outline).offset(x: r * CGFloat(Darwin.cos(a)), y: r * CGFloat(Darwin.sin(a)))
             }
             label.foregroundColor(color)
         }
@@ -95,7 +107,7 @@ struct StackedUnit: View {
         else if parts.count == 2 {
             VStack(spacing: 0) {
                 OutlinedText(text: parts[0], size: size, weight: .semibold)
-                Rectangle().fill(Sky.text).frame(width: size * 1.4, height: 2).padding(.vertical, 1).background(Color.black)
+                Rectangle().fill(Sky.text).frame(width: size * 1.4, height: 2).padding(.vertical, 1).background(Sky.outline)
                 OutlinedText(text: parts[1], size: size, weight: .semibold)
             }
         } else { OutlinedText(text: unit, size: size, weight: .semibold) }
@@ -397,10 +409,10 @@ private struct PageArrows: View {
 
     private func arrow(_ name: String, hold: (() -> Void)?, tap: @escaping () -> Void) -> some View {
         ZStack {
-            Image(systemName: name).font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+            Image(systemName: name).font(.system(size: 20, weight: .bold)).foregroundStyle(Sky.glassIcon)
                 .frame(width: 35, height: 35)
-                .background(Color.black.opacity(0.35), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                .background(Sky.glass, in: Circle())
+                .overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
             if hold != nil { Circle().fill(Sky.accent).frame(width: 6, height: 6).offset(y: 24) }
         }
         .frame(width: 52, height: 80)
@@ -576,7 +588,7 @@ struct InstrumentPicker: View {
             }
         }
         .tint(Sky.accent)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(Sky.sun ? .light : .dark)
     }
 
     private func row(_ inst: Inst) -> some View {

@@ -2,108 +2,22 @@ import SwiftUI
 import UniformTypeIdentifiers
 import SkyNavCore
 
-/// ☰: task and files, QR codes, Bluetooth vario, live tracking, offline map, settings.
-struct MenuView: View {
-    @EnvironmentObject var engine: FlightEngine
-    @ObservedObject private var settings = AppSettings.shared
-    @StateObject private var offline = OfflineDownloader()
-    @Environment(\.dismiss) private var dismiss
-    let mapHandle: MapHandle
-    @State private var importing = false
-    @State private var scanning = false
-    @State private var showQr = false
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Task, waypoints & airspace") {
-                    if let t = engine.task {
-                        LabeledContent("Task", value: "\(t.points.count) points, \(String(format: "%.1f", engine.data.task.taskDistance / 1000)) km")
-                    } else { Text("No task (free flight)").foregroundStyle(.secondary) }
-                    LabeledContent("Waypoints", value: "\(engine.waypointList.count)")
-                    LabeledContent("Airspaces", value: "\(engine.airspaceList.count)")
-                    Button("Open a file (.xctsk, .cup, .wpt, .gpx, OpenAir)…") { importing = true }
-                    Button("Scan a task QR code") { scanning = true }
-                    if engine.task != nil {
-                        Button("Show task QR code") { showQr = true }
-                        Button("Clear task", role: .destructive) { engine.setTask(nil) }
-                    }
-                    if engine.goToPoint != nil { Button("Stop go to") { engine.goTo(nil) } }
-                }
-
-                Section("Instruments") {
-                    Button("Edit instrument layout") { engine.editLayoutRequested = true; dismiss() }
-                }
-
-                Section("Map") {
-                    Picker("Map", selection: $settings.mapType) {
-                        ForEach(MapType.allCases) { Text($0.title).tag($0) }
-                    }
-                    if settings.mapType == .satellite && settings.maptilerKey.isEmpty {
-                        Text("Satellite needs a MapTiler key (Settings)").font(.footnote).foregroundStyle(.orange)
-                    }
-                    Button("Download this area for offline use") {
-                        if let m = mapHandle.map, let url = mapHandle.styleURL { offline.download(m, styleURL: url, name: "Area \(Date().formatted(date: .abbreviated, time: .omitted))") }
-                    }
-                    NavigationLink("Region packs (offline maps and terrain)") { PacksView() }
-                    if let p = offline.progress { ProgressView(value: p) }
-                    if !offline.message.isEmpty { Text(offline.message).font(.footnote) }
-                }
-
-                Section("Bluetooth vario") {
-                    NavigationLink { DevicesView(bt: engine.bluetooth) } label: {
-                        LabeledContent("Vario", value: engine.bluetooth.status == .off ? "None" : "\(engine.bluetooth.deviceName) – \(engine.bluetooth.status.rawValue)")
-                    }
-                }
-
-                Section("Air traffic") {
-                    Toggle("Show aircraft (ADS-B) on the map", isOn: $settings.showTraffic)
-                    if settings.showTraffic {
-                        Toggle("Red warning (alarm)", isOn: $settings.trafficRed)
-                        Toggle("Amber warning (beep)", isOn: $settings.trafficAmber)
-                        Toggle("Line to the nearest aircraft (5 km)", isOn: $settings.flightAlert)
-                    }
-                }
-
-                Section("Live tracking") {
-                    NavigationLink("Live tracking settings") { LiveSettingsView() }
-                    if !engine.livePilots.isEmpty { LabeledContent("Pilots nearby", value: "\(engine.livePilots.count)") }
-                }
-
-                Section("Flights") {
-                    if let f = engine.lastSavedFlight {
-                        ShareLink(item: f) { Label("Share last flight (\(f.lastPathComponent))", systemImage: "square.and.arrow.up") }
-                    }
-                    Text("All flights: Files app → On My iPhone → SkyNav → igc").font(.footnote).foregroundStyle(.secondary)
-                }
-
-                Section {
-                    Toggle("Vario sound on the ground (test)", isOn: $engine.varioOnGround)
-                    NavigationLink("Settings") { SettingsView() }
-                }
-            }
-            .navigationTitle("SkyNav")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text, .json, .plainText], allowsMultipleSelection: true) { r in
-                if case .success(let urls) = r { urls.forEach { engine.importFile($0) } }
-            }
-            .sheet(isPresented: $scanning) {
-                QRScannerView { code in scanning = false; engine.importQr(code) }.ignoresSafeArea()
-            }
-            .sheet(isPresented: $showQr) {
-                if let s = engine.taskQr() { TaskQRView(text: s) } else { Text("This task can't be shown as a QR code") }
-            }
-        }
-    }
-}
-
 /// Bluetooth vario: scan, connect (remembered and reconnected at start), what it sends.
 /// Region packs: whole flying areas as one download each (map, relief and terrain for AGL), for flying without signal.
 struct PacksView: View {
     @ObservedObject private var store = PackStore.shared
+    @EnvironmentObject var mapHandle: MapHandle
+    @StateObject private var offline = OfflineDownloader()
 
     var body: some View {
         List {
+            Section(footer: Text("The map you see now (zoom in to the area first), saved for flying without signal.")) {
+                Button("Download this area for offline use") {
+                    if let m = mapHandle.map, let url = mapHandle.styleURL { offline.download(m, styleURL: url, name: "Area \(Date().formatted(date: .abbreviated, time: .omitted))") }
+                }
+                if let p = offline.progress { ProgressView(value: p) }
+                if !offline.message.isEmpty { Text(offline.message).font(.footnote) }
+            }
             if !store.installed.isEmpty {
                 Section("On this iPhone") {
                     ForEach(store.installed, id: \.id) { p in

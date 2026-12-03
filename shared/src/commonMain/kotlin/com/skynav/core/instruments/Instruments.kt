@@ -26,6 +26,10 @@ object Fmt {
     val speedU get() = Units.speed.label
     val distU get() = Units.dist.label
     fun glide(g: Double?) = g?.let { fmt("%.0f", it) } ?: "--"
+    /** "2.4 km", "850 m" (metres under 1 km). */
+    fun distStr(m: Double): String = dist(m).let { "${it.first} ${it.second}" }
+    /** "1450 m" in the chosen unit. */
+    fun altStr(m: Double): String = "${alt(m)} $altU"
     fun duration(sec: Long): String {
         val h = sec / 3600; val m = (sec % 3600) / 60; val s = sec % 60
         return if (h > 0) fmt("%d:%02d", h, m) else fmt("%d:%02d", m, s)

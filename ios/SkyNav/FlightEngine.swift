@@ -28,6 +28,8 @@ final class FlightEngine: ObservableObject {
     @Published var pageRequest: (n: Int?, delta: Int)?
     /// ☰ → Edit instrument layout (also in flight, as Android).
     @Published var editLayoutRequested = false
+    /// A task moment for the big banner (turnpoint tagged, start, ESS, goal), as Android's TaskEvent.
+    @Published private(set) var taskEvent: TaskEventInfo?
 
     // what's loaded (main thread)
     @Published private(set) var task: SkyTask?
@@ -73,6 +75,7 @@ final class FlightEngine: ObservableObject {
     private var lastAirspaceAlert: Int32 = -1, lastAirspaceToneMs: Int64 = 0
     private var responseLevel: Int32 = -1
     private var testUntilMs: Int64 = 0
+    private var lastReadoutMs: Int64 = 0
 
     // overlay versions (main thread): the map redraws a source only when its version changes
     private var taskVersion = 0, wptVersion = 0, airVersion = 0, pilotsVersion = 0, goToVersion = 0, fixCount = 0
@@ -154,6 +157,7 @@ final class FlightEngine: ObservableObject {
         clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.flightQueue.async { if self.computer.tick(nowMs: nowMs()) { self.publish(force: true) } }
+            self.readoutTick()
         }
     }
 
@@ -170,6 +174,7 @@ final class FlightEngine: ObservableObject {
         // Display & units: the same names as Android
         SettingsInfo.shared.applyUnits(alt: s.altUnit, speed: s.speedUnit, vario: s.varioUnit, dist: s.distUnit)
         UIApplication.shared.isIdleTimerDisabled = s.keepScreenOn
+        Sky.sun = s.sunTheme
         Sky.labelScale = SettingsInfo.shared.textScale(setting: Int32(s.textSize))
         let polar = s.polar(), glideAvg = Int32(s.glideAvgSec), varioAvg = s.varioAvgSec, nettoAvg = Int32(s.nettoAvgSec)
         let avg = Int32(s.avgSec), resp = Int32(s.varioResponse), arr = max(s.arrivalGlide, 2)
@@ -199,6 +204,7 @@ final class FlightEngine: ObservableObject {
         igc?.writeFix(fix: computer.enrich(raw: raw))
         let d = computer.data
         live.onFix(d, config: liveConfig)
+        if let idx = d.task.justTagged?.intValue { onTagged(idx, d) }
         checkTraffic(d)
         checkCeilingAndAirspace(d)
         let flying = d.phase == FlightPhase.flying
@@ -302,22 +308,55 @@ final class FlightEngine: ObservableObject {
         let now = nowMs()
         if !force && now - lastPublishMs < 100 { return }   // 10 Hz screen updates are plenty
         lastPublishMs = now
+        DispatchQueue.main.async { self.data = d }
+    }
+
+    // MARK: - task moments (as Android's FlightService.onTagged)
+
+    /// A turnpoint was tagged (flightQueue): the big banner, beeps and buzz, and the spoken words.
+    private func onTagged(_ idx: Int, _ d: FlightData) {
+        guard let task = computer.taskNavigator?.task, idx >= 0, idx < task.points.count else { return }
+        let kind: TaskEventInfo.Kind = idx == Int(task.goalIndex) ? .goal : (idx == Int(task.sssIndex) ? .started : (idx == Int(task.essIndex) ? .ess : .tagged))
+        let goal = kind == .goal
+        let ev = TaskEventInfo(kind: kind, name: task.points[idx].waypoint.name,
+                               nextName: goal ? nil : d.task.nextName, nextDistance: goal ? nil : d.task.distanceToNext,
+                               speedSectionSec: d.task.speedSectionSeconds?.int64Value, atMs: nowMs())
+        let words: String? = kind == .started ? "Task started" : (kind == .ess ? "End of speed section" : (goal ? "Goal. Task completed" : nil))
         DispatchQueue.main.async {
-            self.data = d
-            self.announce(d.task)
+            self.taskEvent = ev
+            if goal {
+                AudioServicesPlaySystemSound(1025)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            } else {
+                for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.26 * Double(k)) { AudioServicesPlaySystemSound(1057) } }
+                UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            }
+            if let w = words, self.settings.announcements {
+                DispatchQueue.main.asyncAfter(deadline: .now() + (goal ? 2.7 : 0.9)) { self.voice.say(w) }
+            }
         }
     }
 
-    // MARK: - task announcements (main)
+    // MARK: - flying screen actions (☰ menu, 🔊)
 
-    private func announce(_ t: TaskState) {
-        defer { lastTaskState = t }
-        guard settings.announcements, let before = lastTaskState, t.active else { return }
-        if t.goalReached && !before.goalReached { voice.say("Goal!"); UINotificationFeedbackGenerator().notificationOccurred(.success); return }
-        if t.nextIndex > before.nextIndex && before.active {
-            voice.say("\(before.nextName) tagged. Next, \(t.nextName)")
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-        }
+    /// ☰ → Start flight manually / End flight now.
+    func startFlightManually() { flightQueue.async { self.computer.forceTakeoff(nowMs: nowMs()); self.publish(force: true) } }
+    func endFlightNow() { flightQueue.async { self.computer.forceLanded(); self.publish(force: true) } }
+    /// ✕ on the flight alert: not this aircraft again while it stays within the alert distance.
+    func dismissFlight(_ id: String) { flightQueue.async { self.trafficWatch.dismiss(id: id); if self.computer.data.hasFix { self.checkTraffic(self.computer.data) } } }
+
+    /// 🔊: the chosen values read aloud; false when nothing is chosen or none has a value yet.
+    @discardableResult func readOut() -> Bool {
+        guard let t = Readout.shared.text(names: settings.readoutInsts, d: data, tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60)) else { return false }
+        voice.say(t); lastReadoutMs = nowMs()
+        return true
+    }
+
+    /// Settings → Sound & voice → "Also read out in flight every …" (main, once a second).
+    private func readoutTick() {
+        let every = settings.readoutEveryMin
+        guard every > 0, data.phase == FlightPhase.flying, !settings.readoutInsts.isEmpty else { return }
+        if nowMs() - lastReadoutMs >= Int64(every) * 60_000 { readOut(); lastReadoutMs = nowMs() }
     }
 
     // MARK: - flight recording
@@ -516,6 +555,17 @@ final class FlightEngine: ObservableObject {
 }
 
 /// Wall clock in milliseconds since 1970 (what the shared code expects).
+/// A task moment for the banner (Android's service.TaskEvent).
+struct TaskEventInfo: Equatable {
+    enum Kind { case tagged, started, ess, goal }
+    let kind: Kind
+    let name: String
+    let nextName: String?
+    let nextDistance: Double?
+    let speedSectionSec: Int64?
+    let atMs: Int64
+}
+
 func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
 func appVersion() -> String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1" }

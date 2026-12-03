@@ -1,15 +1,18 @@
 import SwiftUI
 import SkyNavCore
 
-/// The flying screen: the map with SkyNav's overlays, the big instruments on top, and the controls
-/// (re-centre, north-up / track-up, voice, menu). Instrument pages as on Android come next.
+/// The flying screen, laid out as Android's FlyScreen: the map; the compass ring around the glider; the instrument
+/// pages; the top bar (☰ menu · clock and status · ☀ sunlight mode · mic · layers); under it the flight time, 🔊 and
+/// the compass needle; the voice panel and the banners (movable); the re-centre button at the right edge.
 struct FlyView: View {
     @EnvironmentObject var engine: FlightEngine
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var mapHandle = MapHandle()
     @State private var follow = true
-    @State private var menu = false
-    @State private var layers = false
+    @State private var sheet: Sheet?
+    @State private var noReadout = false
+
+    enum Sheet: String, Identifiable { case layers, settings, task, gotoList, tracklogs, readout; var id: String { rawValue } }
 
     var body: some View {
         let d = engine.data
@@ -25,43 +28,30 @@ struct FlyView: View {
 
             // the instrument pages (shared layouts, as on Android), over the whole screen
             InstrumentPagesView(data: d)
-                .ignoresSafeArea(edges: .bottom)
+                .padding(.top, 64).padding(.bottom, 4)
 
-            // top bar, as on Android: menu · clock and status · mic · layers; below on the right the compass needle
             VStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    GlassButton(system: "line.3.horizontal") { menu = true }
-                    StatusItems(data: d, gpsOk: engine.gpsOk, baro: engine.baroAvailable,
-                                btStatus: engine.bluetooth.status, btBattery: engine.bluetooth.battery)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    Spacer(minLength: 4)
-                    GlassButton(system: engine.voice.listening ? "mic.slash.fill" : "mic.fill",
-                                background: engine.voice.listening ? Color(red: 0.83, green: 0.18, blue: 0.18) : nil) { engine.voice.toggle() }
-                    GlassButton(system: "square.3.layers.3d") { layers = true }
-                }
+                topBar(d)
                 ZStack(alignment: .topTrailing) {
                     if d.phase == FlightPhase.flying {
                         HStack(spacing: 3) {
-                            Circle().fill(Color(red: 0.75, green: 0.3, blue: 0.9)).frame(width: 9, height: 9).padding(1.5).background(Color.white, in: Circle())
-                            Text(flightTime(d.flightSeconds)).font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundStyle(.white).shadow(color: .black, radius: 1.5)
+                            Circle().fill(Sky.accent).frame(width: 9, height: 9).padding(1.5).background(Color.white, in: Circle())
+                            OutlinedText(text: Fmt.shared.duration(sec: d.flightSeconds), size: 18, weight: .semibold)
                         }
                         .frame(maxWidth: .infinity).padding(.top, 4)
                     }
-                    CompassNeedle(mapBearing: mapHandle.bearing, northUp: settings.northUp) {
-                        settings.northUp.toggle(); follow = true
+                    VStack(alignment: .trailing, spacing: 8) {
+                        // 🔊 spoken readout of the values chosen in Settings → Sound & voice → Spoken readout
+                        SpeakerButton(onHold: { sheet = .readout }) {
+                            if settings.readoutInsts.isEmpty { sheet = .readout } else if !engine.readOut() { noReadout = true }
+                        }
+                        CompassNeedle(mapBearing: mapHandle.bearing, northUp: settings.northUp) {
+                            settings.northUp.toggle(); follow = true
+                        }
                     }
                 }
                 VoicePanel(voice: engine.voice)
-                if let c = engine.conflict { TrafficBanner(conflict: c) }
-                if let g = d.goTo {
-                    Text("GO TO \(g.name)  \(String(format: "%.1f km", g.distance / 1000))").font(.callout.bold()).foregroundStyle(.white)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Color(red: 0.04, green: 0.6, blue: 0.35).opacity(0.85), in: Capsule())
-                }
-                if !engine.status.isEmpty {
-                    Text(engine.status).font(.footnote).foregroundStyle(.white).padding(8).background(.black.opacity(0.6), in: Capsule())
-                        .onTapGesture { engine.status = "" }
-                }
+                StatusBanners()
             }
             .padding(.horizontal, 6)
 
@@ -71,7 +61,7 @@ struct FlyView: View {
                     Spacer()
                     Button { follow = true } label: {
                         Image(systemName: "location.north.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 54, height: 54).background(Color(red: 0x1F / 255, green: 0x4F / 255, blue: 0xD1 / 255), in: Circle())
+                            .frame(width: 54, height: 54).background(Sky.c(0x1F4FD1), in: Circle())
                     }
                     .padding(.trailing, 10)
                 }
@@ -79,38 +69,154 @@ struct FlyView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .environmentObject(mapHandle)
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
-        .sheet(isPresented: $menu) { MenuView(mapHandle: mapHandle).environmentObject(engine) }
-        .sheet(isPresented: $layers) { LayersSheet() }
-    }
-
-    private func flightTime(_ s: Int64) -> String {
-        s >= 3600 ? String(format: "%lld:%02lld", s / 3600, (s % 3600) / 60) : String(format: "%lld:%02lld", s / 60, s % 60)
-    }
-}
-
-/// Red / amber air traffic warning: where the aircraft is and what to do (shared TrafficWatch words).
-private struct TrafficBanner: View {
-    let conflict: TrafficAlert.Conflict
-    var body: some View {
-        let a = conflict.alert
-        VStack(spacing: 2) {
-            Text((a.t.kind == 72 ? "HELICOPTER" : "AIRCRAFT") + " \(a.clock) O'CLOCK").font(.headline.bold())
-            Text(String(format: "%.1f km · %+d m", a.distM / 1000, a.dz)).font(.subheadline.bold())
-            if let adv = conflict.advice { Text(adv.show).font(.title3.weight(.heavy)) }
+        .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
+        .sheet(item: $sheet) { which in
+            Group {
+                switch which {
+                case .layers: LayersSheet()
+                case .settings: NavigationStack { SettingsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
+                case .task: NavigationStack { TaskFilesView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
+                case .gotoList: GoToList { w in engine.goTo(w); sheet = nil }
+                case .tracklogs: NavigationStack { TracklogsView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } } }
+                case .readout: ReadoutPicker()
+                }
+            }
+            .environmentObject(engine).environmentObject(mapHandle)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity).padding(8)
-        .background(conflict.level == 2 ? Color.red : Color.orange, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // MARK: top bar, as Android's TopBar
+
+    private func topBar(_ d: FlightData) -> some View {
+        HStack(spacing: 4) {
+            Menu {
+                mainMenu(d)
+            } label: {
+                Image(systemName: "line.3.horizontal").font(.system(size: 19, weight: .semibold)).foregroundStyle(Sky.glassIcon)
+                    .frame(width: 38, height: 38).background(Sky.glass, in: Circle()).overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
+                    .padding(3)
+            }
+            StatusItems(data: d, gpsOk: engine.gpsOk, baro: engine.baroAvailable,
+                        btStatus: engine.bluetooth.status, btBattery: engine.bluetooth.battery)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Spacer(minLength: 4)
+            GlassButton(system: Sky.sun ? "moon" : "sun.max") { settings.sunTheme.toggle() }
+            GlassButton(system: engine.voice.listening ? "mic.slash.fill" : "mic.fill",
+                        background: engine.voice.listening ? Sky.c(0xD32F2F) : nil) { engine.voice.toggle() }
+            GlassButton(system: "square.3.layers.3d") { sheet = .layers }
+        }
+    }
+
+    /// ☰: actions (as Android's MainMenu); preferences are in Settings.
+    @ViewBuilder private func mainMenu(_ d: FlightData) -> some View {
+        Button { sheet = .task } label: { Label("Select task to fly", systemImage: "list.bullet.rectangle") }
+        Button { sheet = .gotoList } label: { Label("Go to waypoint…", systemImage: "location.north.line") }
+        if d.phase == FlightPhase.flying {
+            Button { engine.endFlightNow() } label: { Label("End flight now", systemImage: "airplane.arrival") }
+        } else {
+            Button { engine.startFlightManually() } label: { Label("Start flight manually", systemImage: "airplane.departure") }
+        }
+        if settings.shareLive, let url = URL(string: settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) + "/live/" + settings.deviceId) {
+            ShareLink(item: url, message: Text("Follow my flight live: \(url.absoluteString)")) { Label("Share live tracking link", systemImage: "square.and.arrow.up") }
+        } else {
+            Button { engine.status = "Switch on \"Share my position while flying\" in Settings → Pilots nearby & live tracking" } label: {
+                Label("Share live tracking link", systemImage: "square.and.arrow.up")
+            }
+        }
+        if d.hasFix {
+            ShareLink(item: locationText(d)) { Label("Send my location", systemImage: "location.fill") }
+        } else {
+            Button { engine.status = "No GPS position yet" } label: { Label("Send my location", systemImage: "location.fill") }
+        }
+        Button { sheet = .tracklogs } label: { Label("View tracklogs", systemImage: "clock.arrow.circlepath") }
+        Button { engine.editLayoutRequested = true } label: { Label("Edit instrument layout", systemImage: "square.grid.3x3") }
+        Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
+        Link(destination: URL(string: "https://skynav.co.in/guide")!) { Label("Help", systemImage: "questionmark.circle") }
+    }
+
+    private func locationText(_ d: FlightData) -> String {
+        let ll = String(format: "%.5f,%.5f", d.lat, d.lon)
+        let f = DateFormatter(); f.dateFormat = "HH:mm"
+        let time = f.string(from: Date(timeIntervalSince1970: Double(d.timeMs) / 1000))
+        let state = d.phase == FlightPhase.flying ? "Flying" : (d.phase == FlightPhase.landed ? "Landed" : "On the ground")
+        return "My location (\(time)): \(ll)\n\(state) · \(Fmt.shared.altStr(m: d.altitude))\nhttps://maps.google.com/?q=\(ll)"
     }
 }
 
-private struct TaskTile: View {
-    let state: TaskState
+/// 🔊 spoken readout: the same round see-through button as the compass needle; hold to choose what it reads.
+struct SpeakerButton: View {
+    let onHold: () -> Void
+    let onTap: () -> Void
     var body: some View {
-        HStack(spacing: 6) {
-            Tile(label: "NEXT \(state.nextName)", value: String(format: "%.1f km", state.distanceToNext / 1000))
-            Tile(label: "GOAL", value: state.goalReached ? "✓" : String(format: "%.1f km", state.distanceToGoal / 1000))
+        Image(systemName: "speaker.wave.2.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Sky.glassIcon)
+            .frame(width: 38, height: 38).background(Sky.glass, in: Circle()).overlay(Circle().stroke(Sky.glassEdge, lineWidth: 1))
+            .padding(3)
+            .contentShape(Circle())
+            .onTapGesture(perform: onTap)
+            .onLongPressGesture(minimumDuration: 0.5, perform: onHold)
+    }
+}
+
+/// ☰ → Go to waypoint…: the waypoints, nearest first, with distance, bearing and elevation.
+struct GoToList: View {
+    @EnvironmentObject var engine: FlightEngine
+    @Environment(\.dismiss) private var dismiss
+    let onPick: (Waypoint) -> Void
+    @State private var q = ""
+    var body: some View {
+        let d = engine.data
+        let list = engine.waypointList
+            .filter { q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) || $0.code.localizedCaseInsensitiveContains(q) }
+            .sorted { a, b in !d.hasFix ? a.name < b.name :
+                Geo.shared.distance(lat1: d.lat, lon1: d.lon, lat2: a.lat, lon2: a.lon) < Geo.shared.distance(lat1: d.lat, lon1: d.lon, lat2: b.lat, lon2: b.lon) }
+        NavigationStack {
+            List(list, id: \.self) { w in
+                Button { onPick(w) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(w.name).foregroundStyle(Sky.text)
+                        if d.hasFix {
+                            Text("\(Fmt.shared.distStr(m: Geo.shared.distance(lat1: d.lat, lon1: d.lon, lat2: w.lat, lon2: w.lon))) · \(Int(Geo.shared.bearing(lat1: d.lat, lon1: d.lon, lat2: w.lat, lon2: w.lon)))° · \(Int(w.elevation)) m")
+                                .font(.system(size: 12)).foregroundStyle(Sky.dim)
+                        }
+                    }
+                }
+            }
+            .overlay { if engine.waypointList.isEmpty { Text("No waypoints loaded: Settings → Task, waypoints & airspace").foregroundStyle(Sky.dim).padding() } }
+            .searchable(text: $q)
+            .navigationTitle("Go to").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
+    }
+}
+
+/// ☰ → View tracklogs: the recorded flights (IGC files), newest first, to share.
+struct TracklogsView: View {
+    @State private var files: [URL] = []
+    var body: some View {
+        List {
+            if files.isEmpty { Text("No flights recorded yet.").foregroundStyle(.secondary) }
+            ForEach(files, id: \.self) { f in
+                ShareLink(item: f) {
+                    VStack(alignment: .leading) {
+                        Text(f.deletingPathExtension().lastPathComponent).foregroundStyle(Sky.text)
+                        Text(((try? f.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }) ?? "")
+                            .font(.caption).foregroundStyle(Sky.dim)
+                    }
+                }
+            }
+            Section { Text("Also in the Files app → On My iPhone → SkyNav → igc.").font(.footnote).foregroundStyle(.secondary) }
+        }
+        .navigationTitle("Tracklogs")
+        .preferredColorScheme(Sky.sun ? .light : .dark).tint(Sky.accent)
+        .onAppear {
+            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("igc")
+            files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+                .filter { $0.pathExtension.lowercased() == "igc" }
+                .sorted { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) >
+                          ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
         }
     }
 }
@@ -135,45 +241,3 @@ struct VoicePanel: View {
     }
 }
 
-struct Tile: View {
-    let label: String
-    let value: String
-    var color: Color = .white
-    var big = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(value)
-                .font(.system(size: big ? 64 : 30, weight: .heavy, design: .rounded))
-                .monospacedDigit().minimumScaleFactor(0.4).lineLimit(1)
-                .foregroundStyle(color)
-                .shadow(color: .black, radius: 1)
-            Text(label).font(.caption2.bold()).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
-    }
-}
-
-struct Chip: View {
-    let text: String
-    let ok: Bool
-    var body: some View {
-        Text(text).font(.caption.bold())
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(ok ? Color.green.opacity(0.8) : Color.orange.opacity(0.8), in: Capsule())
-    }
-}
-
-struct RoundButton: View {
-    let system: String
-    var tint: Color = .white
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: system).font(.title2).foregroundStyle(tint)
-                .frame(width: 54, height: 54).background(.black.opacity(0.6), in: Circle())
-        }
-    }
-}
