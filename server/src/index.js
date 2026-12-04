@@ -47,8 +47,28 @@ const MAX_POINTS = 40000;   // ~11 h at one point a second (apps from 0.9.45), 2
 // HTML pages: browsers may reuse them for 5 minutes and show the old copy while fetching a new one
 const HTML = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300, stale-while-revalidate=86400" };
 
+// The pages search engines should list, with their one official address (sitemap.xml lists them; each answer
+// carries it as its canonical address, so copies of the site on other host names aren't counted as duplicates).
+const LISTED = [["/", "daily", "1.0"], ["/all-flights", "daily", "0.8"], ["/guide", "weekly", "0.8"], ["/iphone", "weekly", "0.7"],
+  ["/task", "monthly", "0.7"], ["/map", "daily", "0.6"], ["/replay", "monthly", "0.6"], ["/privacy", "yearly", "0.2"]];
+
 export default {
   async fetch(req, env) {
+    const res = await handle(req, env);
+    // a listed page: tell search engines its official address (Link header: works for every page builder)
+    const path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
+    if (req.method === "GET" && res.status === 200 && LISTED.some(([p]) => p === path) &&
+        (res.headers.get("content-type") || "").startsWith("text/html")) {
+      const r = new Response(res.body, res);
+      r.headers.set("link", `<https://skynav.co.in${path === "/" ? "/" : path}>; rel="canonical"`);
+      return r;
+    }
+    return res;
+  },
+};
+
+async function handle(req, env) {
+  {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     // one address for people: www.skynav.co.in → skynav.co.in (also keeps one sign-in cookie for My flights)
@@ -62,8 +82,7 @@ export default {
         : "User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
     }
     if (url.pathname === "/sitemap.xml") {
-      const pages = [["/", "daily", "1.0"], ["/all-flights", "daily", "0.8"], ["/guide", "weekly", "0.8"], ["/task", "monthly", "0.7"],
-        ["/map", "daily", "0.6"], ["/replay", "monthly", "0.6"], ["/privacy", "yearly", "0.2"]];
+      const pages = LISTED;
       return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         pages.map(([p, f, pr]) => `<url><loc>https://skynav.co.in${p}</loc><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join("\n") + "\n</urlset>\n",
         { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=86400" } });
@@ -139,8 +158,8 @@ export default {
     if (url.pathname.startsWith("/gh/")) return ghPacks(req, env, url);
     if (url.pathname === "/" || url.pathname === "") return new Response(homePage(env), { headers: HTML });
     return new Response(notFoundPage(env), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
-  },
-};
+  }
+}
 
 // Open-Meteo through this server, with Cloudflare's cache: the replay and Task Builder ask here first, so many pilots
 // opening the same flight or area cost Open-Meteo one request. Past days are kept 30 days (they never change), the
