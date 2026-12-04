@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import QuartzCore
 
 /// A measuring mode for the simulator launch check only (launch argument -skynavDiag): starts the flight simulator by
@@ -26,6 +27,14 @@ enum Diag {
     static func start(_ engine: FlightEngine, openSettings: @escaping () -> Void) {
         guard on else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { engine.startDemo() }
+        // -skynavLandscape: turn the screen to landscape (the iPad check: a simulator can't be turned from outside)
+        if ProcessInfo.processInfo.arguments.contains("-skynavLandscape") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                for case let ws as UIWindowScene in UIApplication.shared.connectedScenes {
+                    ws.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+                }
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 100) { openSettings() }
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
             NSLog("SKYDIAG fps %.1f maxGap %.0fms | flyBody %d settingsBody %d | refresh %d avg %.1fms max %.1fms | sources %d avg %.1fms max %.1fms (%@) | fixes %d | zoom wanted %.2f shown %.2f thermalling %@ scale %.2f",

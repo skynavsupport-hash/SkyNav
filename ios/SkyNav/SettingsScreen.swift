@@ -633,7 +633,11 @@ private struct DisplaySection: View {
             SButton(pagesReset ? "✓ Instrument pages reset" : "Reset instrument pages to the standard Task and XC layouts") {
                 s.pages = Pages.shared.write(p: Pages.shared.standard()); pagesReset = true
             }
-            SChoice("Screen rotation", [("PORTRAIT", "Portrait"), ("AUTO", "Automatic")], s.autoRotate ? "AUTO" : "PORTRAIT") { s.autoRotate = $0 == "AUTO" }
+            if OrientationLock.isPad {
+                SNote("Screen rotation: on iPad SkyNav always turns with the iPad, portrait or landscape.")
+            } else {
+                SChoice("Screen rotation", [("PORTRAIT", "Portrait"), ("AUTO", "Automatic")], s.autoRotate ? "AUTO" : "PORTRAIT") { s.autoRotate = $0 == "AUTO" }
+            }
             SNote("Automatic: the flying screen turns with the phone; in landscape your tiles are fitted to the wide screen (edit them there to arrange landscape on its own). The landscape split screen is Android only.")
             SChoice("Text size (tile names, map labels and distance rings)", [(0, "Small"), (1, "Medium"), (2, "Large"), (3, "Extra large")], s.textSize) { s.textSize = $0 }
             SSubHead("Banners")

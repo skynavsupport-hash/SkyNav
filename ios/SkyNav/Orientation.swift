@@ -2,7 +2,9 @@ import UIKit
 
 /// Settings → Display & units → Screen rotation (Android's autoRotate): portrait only, or following the phone.
 enum OrientationLock {
-    static var mask: UIInterfaceOrientationMask { AppSettings.shared.autoRotate ? .allButUpsideDown : .portrait }
+    /// iPad: always as the iPad is held (all four ways); iPhone: the setting.
+    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    static var mask: UIInterfaceOrientationMask { isPad ? .all : (AppSettings.shared.autoRotate ? .allButUpsideDown : .portrait) }
     /// After the setting changed: iOS asks the app again, and turns back to portrait if that's all that's allowed now.
     static func apply() {
         DispatchQueue.main.async {

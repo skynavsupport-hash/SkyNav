@@ -102,6 +102,27 @@ jobs:
             echo "::error::SkyNav crashed"; exit 1
           fi
           if xcrun simctl spawn "$DEV" launchctl list | grep -q com.skynav4all.skynav; then echo "SkyNav is running after 40 s"; else echo "::error::SkyNav is not running"; exit 1; fi
+      # the same app on an iPad simulator, portrait then landscape, with the flight simulator flying: screenshots to check
+      # the layout (not a gate: the iPhone check above decides whether it's published)
+      - name: iPad check (screenshots)
+        continue-on-error: true
+        run: |
+          APP=$(find ios/build/dd/Build/Products/Release-iphonesimulator -name SkyNav.app -maxdepth 1 | head -1)
+          PAD=$(xcrun simctl list devices available | grep -E "iPad (Air|Pro)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "iPad $PAD"
+          xcrun simctl boot "$PAD"; xcrun simctl bootstatus "$PAD" -b
+          xcrun simctl install "$PAD" "$APP"
+          xcrun simctl privacy "$PAD" grant location-always com.skynav4all.skynav || true
+          xcrun simctl location "$PAD" set 18.52,73.85 || true
+          xcrun simctl launch "$PAD" com.skynav4all.skynav -skynavDiag || true
+          sleep 45; xcrun simctl io "$PAD" screenshot ipad-portrait.png || true
+          xcrun simctl terminate "$PAD" com.skynav4all.skynav || true
+          xcrun simctl launch "$PAD" com.skynav4all.skynav -skynavDiag -skynavLandscape || true
+          sleep 45; xcrun simctl io "$PAD" screenshot ipad-landscape.png || true
+          ls -la ipad-*.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ipad-screenshots, path: "ipad-*.png", if-no-files-found: ignore }
       - name: Publish on the Releases page (iphone-latest)
         env:
           GH_TOKEN: ${{ github.token }}
