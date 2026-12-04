@@ -58,7 +58,7 @@ const SHOW = [
     "Your best triangle so far, and where to close it if you turn back now",
     "Live XContest-style score: free distance, flat and FAI triangles, with points",
     "XC instrument page, Go to any spot, and a side view of the terrain ahead"]],
-  ["voice", "art", "Voice commands, readouts & Zello", "Keep your hands on the brakes and your eyes outside.", [
+  ["voice", "pic", "Voice commands, readouts & Zello", "Keep your hands on the brakes and your eyes outside.", [
     "Ask for height, glide, wind or the way to goal by voice or a Bluetooth button",
     "The 🔊 readout speaks the values you chose, on a tap or every few minutes",
     "Hold the mic to talk on your Zello channel, like a radio's talk button",
@@ -79,7 +79,7 @@ const SHOW = [
     "kk7 thermal hotspots and skyways, and FAI areas for triangles",
     "Streets, terrain, topo or satellite maps; share as a QR code for SkyNav and XCTrack"]],
 ];
-const WHERE = { app: "In the app", web: "On the web", art: "In the app" };   // art: a ready-made picture, shown as it is
+const WHERE = { app: "In the app", web: "On the web", pic: "In the app" };   // pic: a ready-made picture, shown as it is
 
 const TOOLS = [
   ["live", "/map", "Live tracking", "Pilots flying right now who chose to be shown, with their tracks and thermals."],
@@ -165,9 +165,9 @@ section.s{padding:64px 0 8px}
 .scn button:focus-visible{outline:2px solid var(--sn-or)}
 .pn{display:none;grid-template-columns:auto minmax(0,1fr);gap:36px;align-items:center;background:var(--sn-card);border:1px solid var(--sn-line);border-radius:20px;padding:30px;box-shadow:0 8px 28px #0a1f4d0f;min-height:620px}
 .pn.on{display:grid}
-.pn.web,.pn.art{grid-template-columns:minmax(0,1fr);align-items:start;gap:22px}
-.shot.art{border-radius:16px;overflow:hidden;box-shadow:0 14px 36px #0614332e}
-.shot.art .ph{border-radius:0;background:#eef2fa}.shot.art .ph.none{aspect-ratio:16/10}
+.pn.web,.pn.pic{grid-template-columns:minmax(0,1fr);align-items:start;gap:22px}
+.shot.pic{width:100%;border-radius:16px;overflow:hidden;box-shadow:0 14px 36px #0614332e}
+.shot.pic .ph{border-radius:0;background:#eef2fa}.shot.pic picture{display:block}.shot.pic .ph.none{aspect-ratio:16/10}
 .shot.app{width:280px;border-radius:34px;padding:10px;background:#0b1430;box-shadow:0 18px 40px #06143340,inset 0 0 0 2px #2a3a66}
 .shot.web{border-radius:12px;overflow:hidden;border:1px solid #d5dcea;box-shadow:0 14px 36px #0614332e;background:#fff}
 .shot .bb{display:flex;gap:6px;padding:9px 12px;background:#eef1f7;border-bottom:1px solid #dde3ee}
@@ -198,7 +198,7 @@ section.s{padding:64px 0 8px}
 .tx li{position:relative;padding-left:30px;line-height:1.5}
 .tx li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:var(--sn-grad)}
 .tx li::after{content:"";position:absolute;left:7px;top:6px;width:5px;height:9px;border:solid var(--sn-n9);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.pn.web .tx ul,.pn.art .tx ul{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+.pn.web .tx ul,.pn.pic .tx ul{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
 @media (max-width:1000px){
  .sc{grid-template-columns:minmax(0,1fr);gap:14px}
  .scn{position:relative;top:auto;flex-direction:row;overflow-x:auto;gap:8px;padding:2px 2px 6px;scrollbar-width:none;margin:0 -20px;padding-left:20px;padding-right:20px}
@@ -210,10 +210,10 @@ section.s{padding:64px 0 8px}
  .scn button.on b{color:#fff}
  .scp{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:0 -20px;padding:4px 20px 10px;scrollbar-width:none}
  .scp::-webkit-scrollbar{display:none}
- .pn,.pn.web,.pn.art{display:flex!important;flex-direction:column;align-items:center;flex:0 0 min(88%,520px);scroll-snap-align:center;padding:20px;gap:18px;min-height:0}
+ .pn,.pn.web,.pn.pic{display:flex!important;flex-direction:column;align-items:center;flex:0 0 min(88%,520px);scroll-snap-align:center;padding:20px;gap:18px;min-height:0}
  .shot.app{width:min(240px,70vw)}
- .shot.web,.shot.art{width:100%}
- .pn.web .tx ul,.pn.art .tx ul{grid-template-columns:1fr}
+ .shot.web,.shot.pic{width:100%}
+ .pn.web .tx ul,.pn.pic .tx ul{grid-template-columns:1fr}
  .tx{width:100%}
 }
 /* features */
@@ -393,7 +393,8 @@ var st;p.addEventListener('scroll',function(){if(!mob())return;clearTimeout(st);
 })();`;
 
 function showcase() {
-  const ph = (k, w) => `<div class="ph"><img src="/img/shots/${k}.webp" alt="${w === "web" ? "SkyNav website screenshot" : w === "art" ? "SkyNav voice commands with a headset, a Bluetooth remote and Zello" : "SkyNav app screenshot"}" loading="lazy" onerror="snShot(this)" onload="snLand(this)"><span>${w === "web" ? "Web" : "App"} screenshot coming soon</span></div>`;
+  // pic: a ready-made picture, with a taller version for phones (<key>-m.webp) where the wide one would be too small
+  const ph = (k, w) => `<div class="ph">${w === "pic" ? `<picture><source media="(max-width:1000px)" srcset="/img/shots/${k}-m.webp">` : ""}<img src="/img/shots/${k}.webp" alt="${w === "web" ? "SkyNav website screenshot" : w === "pic" ? "SkyNav voice commands with a headset, a Bluetooth remote and Zello" : "SkyNav app screenshot"}" loading="lazy" onerror="snShot(this)" onload="snLand(this)">${w === "pic" ? "</picture>" : ""}<span>${w === "web" ? "Web" : "App"} screenshot coming soon</span></div>`;
   return `<section class="s" id="features"><div class="w">
  <div class="sh"><div><h2>True companion of the paragliding pilots – <span class="hl">Plan, Fly and Analyze!</span></h2><p>The main features of the SkyNav app and website.</p></div><a class="more" href="/guide">Read the pilot guide ${icon("arrow")}</a></div>
  <div class="sc">
