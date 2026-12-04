@@ -124,6 +124,7 @@ const STYLE = `<style>
 .ip .card{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:18px 20px;margin:0 0 14px}
 .ip h2{font-size:18px;margin:0 0 8px}
 .ip button,.ip .btn{font:inherit;border:1px solid #cfd6de;background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;color:#142235;text-decoration:none;display:inline-block}
+.ip .btn2{display:inline-block;margin:6px 0 0;border:1.5px solid #1f4fd1;color:#1f4fd1;background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;text-decoration:none;white-space:nowrap}.ip .btn2:hover{background:#eef3ff}
 .ip .pri{background:#1f4fd1;border-color:#1f4fd1;color:#fff;font-weight:600}
 .ip .big{font-size:17px;padding:12px 22px}
 .ip input{font:inherit;font-size:17px;padding:8px 10px;border:1px solid #cfd6de;border-radius:8px;letter-spacing:2px;text-transform:uppercase;width:170px}
@@ -205,6 +206,7 @@ async function load(){
     '<p><b>SkyNav pilots:</b> <a href="/flights">sign in on My flights</a> with your SkyNav Android app (Settings → Flight archive → Sign in on the computer), then come back here.</p>'+
     '<p><b>Invited testers:</b> type your invite code.</p>'+
     '<p><input id="c" placeholder="ABCD-EFGH" maxlength="9" autocomplete="off"> <button class="pri" id="go">Use code</button></p>'+
+    '<p style="margin-top:14px">No invitation code yet? <a class="btn2" href="mailto:skynav.support@gmail.com?subject=SkyNav%20for%20iPhone%20%E2%80%93%20invitation%20code&amp;body=Please%20send%20me%20an%20invitation%20code%20for%20SkyNav%20for%20iPhone.%20My%20name%3A%20">✉ Get an invitation code</a></p>'+
     (j.code&&!j.code.ok?'<p class="err">That code isn\\'t valid (or was used up). Ask for a new one.</p>':'');
   if($('go')){ $('go').onclick=()=>{code=$('c').value.trim();load();}; $('c').onkeydown=e=>{if(e.key==='Enter')$('go').click();}; }
   if(!ok){$('dl').style.display='none';return;}
