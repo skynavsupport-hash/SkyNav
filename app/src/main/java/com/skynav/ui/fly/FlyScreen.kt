@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Layers
@@ -565,6 +567,11 @@ fun FlyScreen(
         Box(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             if (data.phase == FlightPhase.FLYING) Box(Modifier.align(Alignment.TopCenter).padding(top = 4.dp)) {
                 StatusDot(Fmt.duration(data.flightSeconds), Sky.accent) }
+            // + / − zoom (gloves, stylus): on the left edge below ☰, the same round buttons as the others
+            if (settings.zoomButtons) Column(Modifier.align(Alignment.TopStart)) {
+                TopIcon(androidx.compose.material.icons.Icons.Rounded.Add, "Zoom in") { MapZoomNudge.nudge(1.0) }
+                TopIcon(androidx.compose.material.icons.Icons.Rounded.Remove, "Zoom out") { MapZoomNudge.nudge(-1.0) }
+            }
             Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 🔊 spoken readout of the values chosen in Settings → Sound & voice → Spoken readout
                 if (!compact) SpeakerButton(onLongClick = { readoutPick = true }) { readOut() }
@@ -711,10 +718,6 @@ fun FlyScreen(
         // split screen: the page arrows (and holding them to skip / go back a turnpoint) on the map
         if (split) PageArrows(data, pagesShown.size, editing) { delta ->
             val n = pagesShown.size.coerceAtLeast(1); splitPage.intValue = (splitPage.intValue + delta + n) % n }
-
-        // ---- + / − zoom (gloves, stylus): right edge below the page arrow; hold and drag to move them
-        if (settings.zoomButtons && m != null) ZoomButtons(settings,
-            Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).offset(y = 110.dp))
 
         // ---- Re-center: appears when you've panned away from the glider
         if (!editing && !follow) {

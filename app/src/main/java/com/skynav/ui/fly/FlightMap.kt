@@ -17,12 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -1328,20 +1322,3 @@ internal fun GliderOnTop(modifier: Modifier) {
     }
 }
 
-/** + / − buttons for the flying map, big enough for gloves. One tap = one zoom step (2×). */
-@androidx.compose.runtime.Composable
-internal fun ZoomButtons(settings: com.skynav.data.Settings, modifier: Modifier) {
-    androidx.compose.foundation.layout.Column(modifier.movable(settings, "zoom_buttons"),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        listOf("+" to 1.0, "\u2212" to -1.0).forEach { (t, d) ->
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(56.dp)
-                    .background(androidx.compose.ui.graphics.Color(0xB3142235), androidx.compose.foundation.shape.CircleShape)
-                    .border(1.5.dp, androidx.compose.ui.graphics.Color(0x99FFFFFF), androidx.compose.foundation.shape.CircleShape)
-                    .clickable { MapZoomNudge.nudge(d) },
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) { androidx.compose.material3.Text(t, color = androidx.compose.ui.graphics.Color.White,
-                fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
-        }
-    }
-}
