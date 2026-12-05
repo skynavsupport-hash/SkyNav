@@ -13,6 +13,8 @@ object BtKeys {
     @Volatile var learner: ((KeyEvent) -> Boolean)? = null
     /** The flying screen, while open and a button is set. Returns true to consume. */
     @Volatile var flying: ((KeyEvent) -> Boolean)? = null
+    /** The flying screen's remote keys (zoom, pan, pages: [RemoteKeys]). Returns true to consume. */
+    @Volatile var remote: ((KeyEvent) -> Boolean)? = null
 
     /** Keys that are never a button: leaving the screen and the like. */
     private val NEVER = setOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_APP_SWITCH,
@@ -23,7 +25,10 @@ object BtKeys {
         if (e.keyCode in NEVER || !external(e)) return false
         if (e.action != KeyEvent.ACTION_DOWN && e.action != KeyEvent.ACTION_UP) return false
         learner?.let { return it(e) }
+        remote?.let { if (it(e)) return true }
         flying?.let { if (it(e)) return true }
+        // a remote key set to a map action is SkyNav's anywhere in the app (no volume changing on another screen)
+        if (RemoteKeys.match(RemoteKeys.saved(), e) != null) return true
         // The remote set as the button: its keys are SkyNav's anywhere in the app (no volume creeping up while you
         // hold it on another screen); keys held down repeat, so the repeats are swallowed too
         val dev = savedDevice()

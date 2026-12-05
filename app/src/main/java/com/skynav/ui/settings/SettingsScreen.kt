@@ -633,6 +633,7 @@ fun SettingsScreen(
                 SubHead("Voice commands")
                 Text("Tap the mic on the flying screen and say \"find Mangesh\", \"go to TP1\", \"show page 2\"…", color = Sky.dim, fontSize = 12.sp)
                 BtButtonSetup(s)
+                RemoteKeysSetup(s)
                 var hsKeys by remember { mutableStateOf(s.headsetKeys) }
                 Toggle("Headphone buttons as remote", hsKeys) { hsKeys = it; s.headsetKeys = it }
                 Text("For Bluetooth headphones such as Shokz OpenRun, while the flying screen is open (also with the screen off). " +
@@ -831,6 +832,62 @@ private fun BtButtonSetup(s: com.skynav.data.Settings) {
                 if (l.step == com.skynav.core.BtButton.Learn.Step.DONE)
                     TextButton(onClick = { s.btKey = l.key; s.btKeyHold = l.hold; s.btDevice = learnDev; key = l.key; hold = l.hold; learn = null }) { Text("Save") }
             }
+        }
+    }
+}
+
+/**
+ * Settings → Sound & voice → Remote keys: pick an action, then press the remote's key for it. Any remote and any key:
+ * SkyNav records what the key really sends and which remote sent it, so key names don't matter. One key does one
+ * thing (setting it again for another action moves it there).
+ */
+@Composable
+private fun RemoteKeysSetup(s: com.skynav.data.Settings) {
+    val RK = com.skynav.ui.fly.RemoteKeys
+    var keys by remember { mutableStateOf(RK.read(s.remoteKeys)) }
+    var open by remember { mutableStateOf(false) }
+    var learning by remember { mutableStateOf<com.skynav.ui.fly.RemoteKeys.Act?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    NavRow(Icons.Filled.SettingsRemote, "Remote keys" + if (keys.isNotEmpty()) ": ${keys.size} set" else "",
+        "Any Bluetooth remote: its keys to zoom, pan the map and change pages · tap to set") { open = !open; learning = null; note = null }
+    val l = learning
+    if (l != null) androidx.compose.runtime.DisposableEffect(l) {
+        com.skynav.ui.fly.BtKeys.learner = { e ->
+            if (e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+                val k = com.skynav.ui.fly.RemoteKeys.Key(e.keyCode, e.device?.descriptor.orEmpty())
+                if (s.btKey != 0 && s.btKey == k.code && (s.btDevice.isEmpty() || s.btDevice == k.dev))
+                    note = "That key is already the mic button (Bluetooth button, above). Press another key, or remove it there first."
+                else {
+                    val m = keys.filterValues { it != k }.toMutableMap(); m[l] = k
+                    keys = m; s.remoteKeys = RK.write(m)
+                    note = l.label + ": " + com.skynav.ui.fly.BtKeys.name(k.code); learning = null
+                }
+            }
+            true   // everything from the remote while learning is ours
+        }
+        onDispose { com.skynav.ui.fly.BtKeys.learner = null }
+    }
+    if (open) Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Sky.panelSolid, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(12.dp)) {
+        Text("Pair the remote in Android's Bluetooth settings first. Then tap an action and press the key you want for it.",
+            color = Sky.dim, fontSize = 13.sp)
+        com.skynav.ui.fly.RemoteKeys.Act.values().forEach { a ->
+            val k = keys[a]
+            Row(Modifier.fillMaxWidth().clickable { learning = if (learning == a) null else a; note = null }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(a.label, color = Sky.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(when { learning == a -> "Press the key now…"; k != null -> com.skynav.ui.fly.BtKeys.name(k.code); else -> "Not set" },
+                    color = if (learning == a) Sky.accent else if (k != null) Sky.text else Sky.dim, fontSize = 14.sp)
+                if (k != null && learning != a) TextButton(onClick = {
+                    val m = keys.toMutableMap(); m.remove(a); keys = m; s.remoteKeys = RK.write(m) }) { Text("Clear") }
+            }
+        }
+        note?.let { Text(it, color = Sky.text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
+        Text("On the flying screen: zoom works as the + / − buttons (an auto zoom becomes closer or wider). Panning leaves " +
+            "follow mode; hold a pan key to keep moving. \"Back to my position\" follows you again (it also comes back by itself after a while in flight).",
+            color = Sky.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+            if (keys.isNotEmpty()) TextButton(onClick = { keys = emptyMap(); s.remoteKeys = ""; learning = null; note = null }) { Text("Clear all") }
+            TextButton(onClick = { open = false; learning = null }) { Text("Done") }
         }
     }
 }

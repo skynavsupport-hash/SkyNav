@@ -398,6 +398,50 @@ fun FlyScreen(
             if (btn.talking) { ZelloPtt.up(ctx); btTalking = false }
         }
     }
+    // ---- Remote keys (Settings → Sound & voice → Remote keys): zoom, pan, pages and back to my position
+    val pageCount by androidx.compose.runtime.rememberUpdatedState(pagesShown.size)
+    DisposableEffect(settings.remoteKeys) {
+        val keys = RemoteKeys.read(settings.remoteKeys)
+        var lastRepeat = 0L
+        fun pan(fx: Float, fy: Float) {
+            val m = map ?: return
+            val c = m.cameraPosition.target ?: return
+            val pt = m.projection.toScreenLocation(c)
+            val dm = ctx.resources.displayMetrics
+            follow = false; lastGestureMs = System.currentTimeMillis()   // back to following by itself later, as after a swipe
+            val to = m.projection.fromScreenLocation(android.graphics.PointF(pt.x + fx * dm.widthPixels / 3f, pt.y + fy * dm.heightPixels / 3f))
+            m.animateCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLng(to), 250)
+        }
+        BtKeys.remote = if (keys.isEmpty()) null else { e ->
+            val a = RemoteKeys.match(keys, e)
+            if (a == null) false
+            else {
+                val now = android.os.SystemClock.uptimeMillis()
+                val go = e.action == android.view.KeyEvent.ACTION_DOWN &&
+                    (e.repeatCount == 0 || (a.repeats && now - lastRepeat > 300))   // held: pan on, about 3 steps a second
+                if (go) {
+                    lastRepeat = now
+                    btScope.launch {
+                        when (a) {
+                            RemoteKeys.Act.ZOOM_IN -> MapZoomNudge.nudge(1.0)
+                            RemoteKeys.Act.ZOOM_OUT -> MapZoomNudge.nudge(-1.0)
+                            RemoteKeys.Act.PAN_UP -> pan(0f, -1f)
+                            RemoteKeys.Act.PAN_DOWN -> pan(0f, 1f)
+                            RemoteKeys.Act.PAN_LEFT -> pan(-1f, 0f)
+                            RemoteKeys.Act.PAN_RIGHT -> pan(1f, 0f)
+                            RemoteKeys.Act.PAGE_NEXT, RemoteKeys.Act.PAGE_PREV -> {
+                                val n = pageCount.coerceAtLeast(1)
+                                splitPage.intValue = (splitPage.intValue + (if (a == RemoteKeys.Act.PAGE_NEXT) 1 else -1) + n) % n
+                            }
+                            RemoteKeys.Act.RECENTER -> follow = true
+                        }
+                    }
+                }
+                true
+            }
+        }
+        onDispose { BtKeys.remote = null }
+    }
     // ---- Headphone buttons (Settings → Sound & voice): press = voice command, double = Zello, triple = 🔊 readout
     HeadsetKeys(settings.headsetKeys, onPress = { micTap() }, onDouble = {
         if (btTalking) { ZelloPtt.up(ctx); btTalking = false }
@@ -447,7 +491,7 @@ fun FlyScreen(
         },
         modifier = modifier,
         // split screen: the page arrows go on the map, the tiles are cards on the panel
-        pageState = if (split) splitPage else null, showArrows = !split, minBg = if (split) 0.9f else 0f, cardEdge = split,
+        pageState = splitPage, showArrows = !split, minBg = if (split) 0.9f else 0f, cardEdge = split,
     )
     /** The compass needle (tap: north-up / heading-up), with the wind when the compass ring is off. */
     @Composable fun MapNeedle() = CameraScope(cameraTick, map) { mapBearing ->

@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val btPrefs = com.skynav.data.Settings(applicationContext)
         com.skynav.ui.fly.BtKeys.savedDevice = { btPrefs.btDevice }
+        com.skynav.ui.fly.RemoteKeys.saved = { com.skynav.ui.fly.RemoteKeys.read(btPrefs.remoteKeys) }
         applyRotation()   // portrait from the start (no longer fixed in the manifest, so Play doesn't require a portrait screen)
         enableEdgeToEdge()
         handleIncomingFile(intent)

@@ -400,6 +400,10 @@ class Settings(ctx: Context) {
     var btDevice: String
         get() = p.getString("btDevice", "") ?: ""
         set(v) = p.edit().putString("btDevice", v).apply()
+    /** Remote keys: Bluetooth remote keys set to zoom, pan and page actions ([com.skynav.ui.fly.RemoteKeys]). */
+    var remoteKeys: String
+        get() = p.getString("remoteKeys", "") ?: ""
+        set(v) = p.edit().putString("remoteKeys", v).apply()
     var btKeyHold: Boolean
         get() = p.getBoolean("btKeyHold", true)
         set(v) = p.edit().putBoolean("btKeyHold", v).apply()
