@@ -1,10 +1,11 @@
 import { GLIDER3D } from "./glider3d.js";
+import { CUSPOTS } from "./cloudspots.js";
 // Flight replay page (/replay): drop an IGC file and watch the flight on the map with a height
 // graph. The file is read in the browser and never uploaded. Written without template literals
 // (no backticks or ${...}) because it is embedded in a page template in index.js.
 
 // shown on the page, so it is easy to see which version the browser is running
-export const REPLAY_BUILD = "2026-11-24w";
+export const REPLAY_BUILD = "2026-12-05a";
 
 // Pure part: IGC parsing and flight analysis (tested with node, see server/test/replay.test.mjs)
 export const REPLAY_CORE = String.raw`
@@ -329,7 +330,7 @@ function insights(f,A){
 `;
 
 // Browser part: map, graph and controls. Uses parseIgc/analyse above plus map/STYLES from the page.
-export const REPLAY_UI = GLIDER3D + String.raw`
+export const REPLAY_UI = GLIDER3D + CUSPOTS + String.raw`
 var F=null, A=null, pos=0, playing=false, speed=30, follow=false, timer=null;
 // More pilots flying together: each extra IGC is drawn in its own colour, all on one clock (UTC times
 // in the files). The main flight (F) keeps the lift colours, thermals and stats; tap a name to make it main.
@@ -508,26 +509,31 @@ function cloudsNow(){
   var G=cloudGrid(F);   // null until the forecast is in (or if it can't be had): the clouds over thermals still show
   var hr=Math.floor(curT/3600000), mb=baseNow(), key=hr+'|'+Math.floor(curT/60000)+'|'+(mb?Math.round(mb.base/20):'f')+'|'+(G?1:0);
   if(cloudCache && cloudCache.key===key) return cloudCache.d;
-  var out=[], hiTop=topNear();
+  var out=[], hiTop=topNear(), raised=false;
   var fcBase=null;   // the forecast's base at the grid point nearest each thermal, for its cloud
+  var wl0=windList(), wNow=null; wl0.forEach(function(x){ if(x.t<=curT) wNow=x; }); if(!wNow && wl0.length) wNow=wl0[0];
   (G?G.pts:[]).forEach(function(p,pi){
     var H=p.H, i=0, best=Infinity; H.time.forEach(function(t,k){ var d=Math.abs(t*1000-curT); if(d<best){ best=d; i=k; } });
     var cov=H.cloud_cover_low[i], T=H.temperature_2m[i], Td=H.dew_point_2m[i], blh=H.boundary_layer_height?H.boundary_layer_height[i]:null;
     if(T==null || Td==null) return;
     // measured in the climbs when the file has the sensors; else the forecast's, but never below where pilots climbed
-    var base=mb?mb.base:Math.max(p.el+Math.max(300,Math.min(4000,125*(T-Td))), hiTop+100);
+    var fb=p.el+Math.max(300,Math.min(4000,125*(T-Td)));
+    var base=mb?mb.base:Math.max(fb, hiTop+100); if(!mb && hiTop+100>fb) raised=true;
     // a cumulus day here: the model has low cloud, or its thermals reach the cloud base (the app's "not blue")
     var cu=(cov!=null && cov>=8) || (blh!=null && p.el+blh>=base-50);
-    (fcBase=fcBase||[]).push({lat:p.lat, lon:p.lon, b:base, cu:cu});
+    (fcBase=fcBase||[]).push({lat:p.lat, lon:p.lon, b:base, cu:cu, top:blh!=null?p.el+blh:null});
     if(CLOUD_COVER[cloudMode]) cov=CLOUD_COVER[cloudMode];
     // the model's low cloud often misses fair-weather cumulus: on a cumulus day draw scattered ones anyway, more the
     // higher its thermals go above the base
     else if((cov==null || cov<8) && cu) cov=Math.min(50, 20+(p.el+blh-base)/20);
     if(cov==null || cov<8) return;
     var n=Math.round(cov/100*14);   // 3 × 3 bigger cells: about as many clouds as the 5 × 5 grid gave
-    for(var k=0;k<n;k++){ var s=pi*97+k*13+hr;
-      out.push({p:[p.lon+(rnd(s)-0.5)*G.cellLon, p.lat+(rnd(s+5)-0.5)*G.cellLat, base], s:700+rnd(s+9)*900, a:Math.round(130+60*rnd(s+3))}); }
+    // over likely triggers in the cell (ridge tops, sunny slopes), drifted downwind to where the column reaches the base
+    cuSpots(p.lat,p.lon,G.cellLat,G.cellLon,n,pi*97+hr,hr*3600000+1800000).forEach(function(c,k){ var s=pi*97+k*13+hr;
+      var xy=cuDrift(c,base,p.el,wNow);
+      out.push({p:[xy[0],xy[1],base], s:700+rnd(s+9)*900, a:Math.round(130+60*rnd(s+3))}); });
   });
+  if(G) cuChip(showClouds?(mb?'\u2601 Cloud base ~'+Math.round(mb.base/50)*50+' m, measured in the climbs (air temperature and humidity) \u00b7 positions indicative':cuSummary(fcBase||[],raised)):'');
   // and a cloud over each thermal you climbed (T) in the last 30 min, or the next 10: where its column reaches the
   // base, carried on downwind from the top of your climb at the climb's rate (the one cloud that is really there)
   // only when there are cumulus: you said so (Few / Scattered / Broken), or the forecast has a cumulus day there.
@@ -552,7 +558,7 @@ function cloudLayer(D){
     sizeUnits:'meters', getSize:function(x){ return x.s; }, billboard:true,
     getColor:function(x){ return [255,255,255,x.a]; }, parameters:{depthWrite:false}})];
 }
-function setCloudMode(m){ cloudMode=m; showClouds=m!=='off'; try{ localStorage.setItem('replayCloudMode',m); }catch(e){} document.getElementById('cloudsel').value=m; cloudCache=null; draw3dNow(); }
+function setCloudMode(m){ cloudMode=m; showClouds=m!=='off'; if(!showClouds) cuChip(''); try{ localStorage.setItem('replayCloudMode',m); }catch(e){} document.getElementById('cloudsel').value=m; cloudCache=null; draw3dNow(); }
 function deckLayers(pvm){
   if(!deckData) return [];
   var q=F.pts[pos], D=window.deck, prog=progressive();

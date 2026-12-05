@@ -2,7 +2,8 @@
 // when 3D is switched on). Each page gives tracks as {path:[[lon,lat,alt]...], head:[lon,lat,alt], color:[r,g,b], label}.
 // Written without template literals because it is embedded in page templates in index.js.
 import { GLIDER3D } from "./glider3d.js";
-export const LIVE3D = GLIDER3D + String.raw`
+import { CUSPOTS } from "./cloudspots.js";
+export const LIVE3D = GLIDER3D + CUSPOTS + String.raw`
 EXAG3D=1;   // true-scale terrain so the tracks sit at the right height over it
 var ov3=null;
 function ensureDeck(cb){
@@ -70,20 +71,33 @@ function liveClouds(tracks){
   var cla=0, clo=0, hi=-Infinity; heads.forEach(function(t){ cla+=t.head[1]; clo+=t.head[0]; hi=Math.max(hi,t.head[2]||0); });
   cla/=heads.length; clo/=heads.length; lcFetch(cla,clo);
   var G=LC.grid; if(!G) return [];
-  var now=Date.now(), hr=Math.floor(now/3600000), out=[], pts=[];
+  var now=Date.now(), hr=Math.floor(now/3600000), out=[], pts=[], raised=false;
+  // the wind from pilots' recent thermals (their drift), for carrying each cloud downwind of its trigger
+  var we=0, wn=0, wc=0; (typeof pubTh!=='undefined'?pubTh:[]).forEach(function(t){ if(t.age<=3600 && t.we!=null && t.wn!=null){ we+=t.we; wn+=t.wn; wc++; } });
+  var wNow=wc?{e:we/wc, n:wn/wc}:null;
+  // the field of clouds only changes with the hour, the forecast, the highest pilot (100 m steps) and the terrain loading
+  var ready=cuElev(clo,cla)!==null, ck=hr+'|'+LC.key+'|'+Math.round(hi/100)+'|'+ready+'|'+(wNow?Math.round(wNow.e)+','+Math.round(wNow.n):'-');
+  if(LC.cache && LC.cache.k===ck){ out=LC.cache.out.slice(); pts=LC.cache.pts; }
+  else {
   G.pts.forEach(function(p,pi){
     var H=p.H, i=0, best=Infinity; H.time.forEach(function(t,k){ var dd=Math.abs(t*1000-now); if(dd<best){ best=dd; i=k; } });
     var cov=H.cloud_cover_low[i], T=H.temperature_2m[i], Td=H.dew_point_2m[i], blh=H.boundary_layer_height?H.boundary_layer_height[i]:null;
     if(T==null || Td==null) return;
-    var base=Math.max(p.el+Math.max(300,Math.min(4000,125*(T-Td))), hi+100);
+    var fb=p.el+Math.max(300,Math.min(4000,125*(T-Td)));
+    var base=Math.max(fb, hi+100); if(hi+100>fb) raised=true;   // pilots only ever raise the base
     var cu=(cov!=null && cov>=8) || (blh!=null && p.el+blh>=base-50);
-    pts.push({lat:p.lat, lon:p.lon, b:base, cu:cu});
+    pts.push({lat:p.lat, lon:p.lon, b:base, cu:cu, top:blh!=null?p.el+blh:null});
     if(!cu) return;
     if(cov==null || cov<8) cov=Math.min(50, 20+(p.el+blh-base)/20);
     var n=Math.round(cov/100*5);
-    for(var k=0;k<n;k++){ var sd=pi*97+k*13+hr;
-      out.push({p:[p.lon+(lcRnd(sd)-0.5)*G.cell, p.lat+(lcRnd(sd+5)-0.5)*G.cell, base], s:700+lcRnd(sd+9)*900, a:Math.round(130+60*lcRnd(sd+3))}); }
+    // over likely triggers in the cell (ridge tops, sunny slopes), drifted downwind to where the column reaches the base
+    cuSpots(p.lat,p.lon,G.cell,G.cell,n,pi*97+hr,hr*3600000+1800000).forEach(function(c,k){ var sd=pi*97+k*13+hr;
+      var xy=cuDrift(c,base,p.el,wNow);
+      out.push({p:[xy[0],xy[1],base], s:700+lcRnd(sd+9)*900, a:Math.round(130+60*lcRnd(sd+3))}); });
   });
+  LC.cache={k:ck, out:out.slice(), pts:pts};
+  cuChip(cuSummary(pts,raised));
+  }
   var near=function(la,lo){ var nb=null, nd=Infinity; pts.forEach(function(g){ var dd=Math.abs(g.lat-la)+Math.abs(g.lon-lo); if(dd<nd){ nd=dd; nb=g; } }); return nb; };
   (typeof pubTh!=='undefined'?pubTh:[]).forEach(function(t){
     if(t.kd!=='T' || t.age>1800) return; var g=near(t.lat,t.lon); if(!g || !g.cu) return;
