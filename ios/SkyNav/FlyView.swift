@@ -69,6 +69,27 @@ struct FlyView: View {
             }
             .padding(.horizontal, 6)
 
+            // + / − zoom (gloves, stylus): right edge, below the middle, as on Android
+            if settings.zoomButtons {
+                HStack {
+                    Spacer()
+                    VStack(spacing: 10) {
+                        ForEach([("+", 1.0), ("\u{2212}", -1.0)], id: \.0) { b in
+                            let dz: Double = b.1
+                            Button { MapZoomNudge.nudge(dz) } label: {
+                                Text(b.0).font(.system(size: 32, weight: .bold)).foregroundStyle(.white)
+                                    .frame(width: 56, height: 56)
+                                    .background(Sky.c(0x142235).opacity(0.7), in: Circle())
+                                    .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1.5))
+                            }
+                            .accessibilityLabel(dz > 0 ? "Zoom in" : "Zoom out")
+                        }
+                    }
+                    .padding(.trailing, 10)
+                }
+                .frame(maxHeight: .infinity).offset(y: 110)
+            }
+
             // re-centre: appears when you've panned away from the glider (right edge, as on Android)
             if !follow {
                 HStack {

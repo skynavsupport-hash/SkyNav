@@ -237,6 +237,10 @@ class Settings(ctx: Context) {
     var windPosY: Float
         get() = p.getFloat("windPosY", 0.32f)
         set(v) = p.edit().putFloat("windPosY", v).apply()
+    /** + / − zoom buttons on the flying map (gloves: a tap instead of a pinch). */
+    var zoomButtons: Boolean
+        get() = p.getBoolean("zoomButtons", true)
+        set(v) = p.edit().putBoolean("zoomButtons", v).apply()
     var autoZoomXc: Boolean
         get() = p.getBoolean("autoZoomXc", true)
         set(v) = p.edit().putBoolean("autoZoomXc", v).apply()

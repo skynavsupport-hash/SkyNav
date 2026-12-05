@@ -238,6 +238,8 @@ final class AppSettings: ObservableObject {
 
     // Map
     var autoZoomXc: Bool { get { rd("autoZoomXc", true) } set { put("autoZoomXc", newValue) } }
+    /// + / − zoom buttons on the flying map (gloves: a tap instead of a pinch)
+    var zoomButtons: Bool { get { rd("zoomButtons", true) } set { put("zoomButtons", newValue) } }
     var convCalmAll: Bool { get { rd("convCalmAll", false) } set { put("convCalmAll", newValue) } }
     var adaptiveColours: Bool { get { rd("adaptiveColours", false) } set { put("adaptiveColours", newValue) } }
     var leeWindHeight: String { get { rd("leeWindHeight", "AUTO") } set { put("leeWindHeight", newValue) } }

@@ -712,6 +712,10 @@ fun FlyScreen(
         if (split) PageArrows(data, pagesShown.size, editing) { delta ->
             val n = pagesShown.size.coerceAtLeast(1); splitPage.intValue = (splitPage.intValue + delta + n) % n }
 
+        // ---- + / − zoom (gloves, stylus): right edge below the page arrow; hold and drag to move them
+        if (settings.zoomButtons && m != null) ZoomButtons(settings,
+            Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).offset(y = 110.dp))
+
         // ---- Re-center: appears when you've panned away from the glider
         if (!editing && !follow) {
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).offset(y = (-60).dp)) {

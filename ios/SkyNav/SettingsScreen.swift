@@ -813,6 +813,7 @@ private struct MapSection: View {
         SettingsFold(title: "Map", summary: "lee wind \(lee(s.leeWindHeight))" + (s.autoZoomXc ? " · auto zoom" : "") + (s.maptilerKey.isEmpty ? " · no satellite key" : " · satellite key set"),
                      open: $open, id: "map") {
             SToggle("Auto zoom by height (XC without a task)", $s.autoZoomXc)
+            SToggle("+ / − zoom buttons on the map (gloves). While an auto zoom is on (thermal, task, XC, landing) they make it closer or wider, remembered for each until the app closes", $s.zoomButtons)
             SChoice("Convergence calm shading", [("REL", "Only where calmer than around"), ("ALL", "All wind under 8 km/h (like Windy)")], s.convCalmAll ? "ALL" : "REL") { s.convCalmAll = $0 == "ALL" }
             SChoice("Height colours (SkyNav map)", [("FIXED", "Fixed"), ("REL", "Relative to screen")], s.adaptiveColours ? "REL" : "FIXED") { s.adaptiveColours = $0 == "REL" }
             SChoice("Lee side: wind at", ["AUTO", "GROUND", "1200", "1500", "2000", "2500", "3000"].map { ($0, lee($0)) }, s.leeWindHeight) { s.leeWindHeight = $0 }

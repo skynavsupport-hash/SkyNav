@@ -474,6 +474,7 @@ fun SettingsScreen(
 
             // ---- Map
             var autoZoomXc by remember { mutableStateOf(s.autoZoomXc) }
+            var zoomBtns by remember { mutableStateOf(s.zoomButtons) }
             var leeH by remember { mutableStateOf(s.leeWindHeight) }
             var maptilerKey by remember { mutableStateOf(s.maptilerKey) }
             var leeOp by remember { mutableFloatStateOf(s.leeOpacity) }
@@ -487,6 +488,7 @@ fun SettingsScreen(
                 @Composable fun Opacity(label: String, v: Float, set: (Float) -> Unit) =
                     Labeled("$label ${Math.round(v * 100)}%") { Slider(v, { set(Math.round(it * 20) / 20f) }, valueRange = 0.1f..1f, steps = 17) }
                 Toggle("Auto zoom by height (XC without a task)", autoZoomXc) { autoZoomXc = it; s.autoZoomXc = it }
+                Toggle("+ / − zoom buttons on the map (gloves). While an auto zoom is on (thermal, task, XC, landing) they make it closer or wider, remembered for each until the app closes", zoomBtns) { zoomBtns = it; s.zoomButtons = it }
                 Choice("Convergence calm shading", listOf("REL" to "Only where calmer than around", "ALL" to "All wind under 8 km/h (like Windy)"),
                     if (calmAll) "ALL" else "REL") { calmAll = it == "ALL"; s.convCalmAll = calmAll }
                 Choice("Height colours (SkyNav map)", listOf("FIXED" to "Fixed", "REL" to "Relative to screen"),

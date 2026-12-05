@@ -60,8 +60,37 @@ struct SkyMapView: UIViewRepresentable {
         private var opacityShown = ""
         private var savedZoom: Double?
         private var preTrafficZoom: Double?
+        // + / − zoom buttons (gloves): while an auto zoom drives the camera (thermal, landing, task, XC) a press shifts
+        // that auto zoom by one step (2×), remembered per kind for this session; otherwise it zooms the map itself
+        private var zoomOffsets = [String: Double]()
+        private var autoKind = ""
+        private var autoRaw: Double?
+        private var manualZoom: Double?
 
-        init(_ p: SkyMapView) { parent = p }
+        init(_ p: SkyMapView) {
+            parent = p
+            super.init()
+            MapZoomNudge.handler = { [weak self] d in self?.nudge(d) }
+        }
+
+        func nudge(_ dz: Double) {
+            guard let map else { return }
+            let d = parent.engine.data
+            if parent.follow && d.hasFix {
+                let target: Double
+                if !autoKind.isEmpty, let raw = autoRaw {
+                    let o = min(max((zoomOffsets[autoKind] ?? 0) + dz, -4), 4)
+                    zoomOffsets[autoKind] = o
+                    target = raw + o
+                } else {
+                    manualZoom = (manualZoom ?? map.zoomLevel) + dz
+                    target = manualZoom!
+                }
+                map.setZoomLevel(min(max(target, 3), 19), animated: true)
+            } else {
+                map.setZoomLevel(min(max(map.zoomLevel + dz, 1), 19), animated: true)
+            }
+        }
 
         @objc func tap(_ g: UITapGestureRecognizer) {
             guard let map else { return }
@@ -208,7 +237,7 @@ struct SkyMapView: UIViewRepresentable {
                 let h = e.heading
                 if abs(((h - map.direction + 540).truncatingRemainder(dividingBy: 360)) - 180) > 3 { map.setDirection(h, animated: true) }
             }
-            if !parent.follow { lastCenteredMs = -1; lastLat = 0; lastLon = 0 }
+            if !parent.follow { lastCenteredMs = -1; lastLat = 0; lastLon = 0; manualZoom = nil }
             publishCamera(map)
             style.layer(withIdentifier: "glider")?.isVisible = false
             // layers switched on/off in the layers sheet
@@ -259,38 +288,44 @@ struct SkyMapView: UIViewRepresentable {
             let flying = d.phase == FlightPhase.flying
             let w = Double(map.bounds.width), h = Double(map.bounds.height)
             func fit(_ pts: Double, _ m: Double) -> Double { log2(40_075_016 * cos(d.lat * .pi / 180) * pts / (512 * m)) }
-            func steady(_ z: Double, _ eps: Double = 0.3) -> Double { abs(z - cur) < eps ? cur : z }
+            func off(_ k: String) -> Double { zoomOffsets[k] ?? 0 }
+            // hysteresis on the zoom as shown (the auto zoom plus the pilot's + / − shift)
+            func steady(_ z: Double, _ k: String = "", _ eps: Double = 0.3) -> Double { abs(z + off(k) - cur) < eps ? cur - off(k) : z }
             let thermal = s.thermalMode != "OFF" && d.thermal.thermalling
             let agl = d.agl?.doubleValue
             var landZoom: Double?
             if parent.engine.landingShown, let a = agl, w > 0 {
                 let p = s.polar()
                 let ld = s.landingGlide >= 2 ? s.landingGlide : p.trimKmh / 3.6 / p.trimSink
-                landZoom = steady(min(max(fit(min(w, h) * 0.35, max(max(a, 0) * ld, 150)), 13.5), 16.5))
+                landZoom = steady(min(max(fit(min(w, h) * 0.35, max(max(a, 0) * ld, 150)), 13.5), 16.5), "land")
             }
             var taskZoom: Double?
             if flying && d.task.active && !d.task.goalReached && d.task.distanceToNext > 50 && h > 0 {
-                taskZoom = steady(min(max(fit(h * 0.4, d.task.distanceToNext), 10.5), 15))
+                taskZoom = steady(min(max(fit(h * 0.4, d.task.distanceToNext), 10.5), 15), "task")
             }
             var xcZoom: Double?
             if s.autoZoomXc && taskZoom == nil && !d.task.active && flying, let a = agl {
-                xcZoom = steady(14 - 3 * min(max((a - 200) / 1300, 0), 1))
+                xcZoom = steady(14 - 3 * min(max((a - 200) / 1300, 0), 1), "xc")
             }
             let base: Double
+            var kind = "", raw: Double? = nil
             if thermal {
                 if savedZoom == nil { savedZoom = cur }
                 // as Android's: zoom 15.6 at 1×, 1.5× and 2× closer and so on (the map allows up to 19)
-                base = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4)), 19)
-            } else if let z = landZoom { savedZoom = nil; base = z }
-            else if let z = taskZoom { savedZoom = nil; base = z }
-            else if let z = xcZoom { savedZoom = nil; base = z }
+                kind = "thermal"; raw = min(15.6 + log2(min(max(s.thermalZoomScale, 0.5), 4)), 19)
+            } else if let z = landZoom { savedZoom = nil; kind = "land"; raw = z }
+            else if let z = taskZoom { savedZoom = nil; kind = "task"; raw = z }
+            else if let z = xcZoom { savedZoom = nil; kind = "xc"; raw = z }
+            autoKind = kind; autoRaw = raw
+            if let r = raw { base = min(max(r + off(kind), 3), 19); manualZoom = nil }
             else if let z = savedZoom { savedZoom = nil; base = z }
             else if cur < 8 { base = 13 }
-            else { base = preTrafficZoom ?? cur }
+            // no auto zoom: the zoom set with + / − (the camera may still be easing to it), else where it is
+            else { base = preTrafficZoom ?? manualZoom ?? cur }
             // an aircraft conflict: zoom out (never in) so it stays on screen; back once it's over
             if let c = parent.engine.conflict, w > 0 {
                 let z = min(max(fit(min(w, h) * 0.42, max(c.alert.distM, 600)), 8.5), 17)
-                if z < base { if preTrafficZoom == nil { preTrafficZoom = base }; return steady(z, 0.2) }
+                if z < base { if preTrafficZoom == nil { preTrafficZoom = base }; return steady(z, "", 0.2) }
             } else { preTrafficZoom = nil }
             return base
         }
@@ -633,4 +668,10 @@ final class OfflineDownloader: ObservableObject {
         let err = (n.userInfo?[MLNOfflinePackUserInfoKey.error] as? Error)?.localizedDescription ?? "unknown error"
         DispatchQueue.main.async { self.message = "Download failed: \(err) – no internet?" }
     }
+}
+
+/// + / − zoom button presses, from the flying screen to the map (one step = 2×).
+enum MapZoomNudge {
+    static var handler: ((Double) -> Void)?
+    static func nudge(_ d: Double) { handler?(d) }
 }

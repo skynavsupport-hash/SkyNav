@@ -17,6 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -659,6 +665,11 @@ fun FlightMap(
     // Zoom in while circling (Zoom only / Bubbles), back to the previous zoom afterwards
     val thermalZoom = thermalMode != "OFF" && data.thermal.thermalling
     var savedZoom by remember { mutableStateOf<Double?>(null) }
+    // + / − zoom buttons (gloves): while an auto zoom drives the camera (thermal, landing, task, XC) a press shifts
+    // that auto zoom by one step (2×), remembered per kind for this session; otherwise it zooms the map itself.
+    val zoomOffsets = remember { mutableMapOf<String, Double>() }
+    var autoKind by remember { mutableStateOf("") }
+    var autoRaw by remember { mutableStateOf<Double?>(null) }
 
     // ---- Smooth following. GPS fixes come once a second: stepping the camera and the glider to each one
     // made the map jump (worst while thermalling, zoomed in and track-up). Now both glide from where they
@@ -728,13 +739,17 @@ fun FlightMap(
         wasFollowing = follow
         if (follow) {
             val cur = m.cameraPosition
+            // the pilot's +/− shift for the auto zoom in charge, and its hysteresis on the shifted zoom
+            fun off(kind: String) = zoomOffsets[kind] ?: 0.0
+            fun steady(z: Double, kind: String, tol: Double = 0.3) =
+                if (kotlin.math.abs(z + off(kind) - cur.zoom) < tol) cur.zoom - off(kind) else z
             // Task auto-zoom: in flight between turnpoints, keep the next turnpoint on screen
             // (its distance fills ~40 % of the map height), between zoom 10.5 and 15.
             val taskZoom = if (data.phase == com.skynav.core.FlightPhase.FLYING && data.task.active &&
                 !data.task.goalReached && data.task.distanceToNext > 50 && mapView.height > 0) {
                 val fitDp = mapView.height / context.resources.displayMetrics.density * 0.4
                 val z = kotlin.math.log2(40_075_016.0 * kotlin.math.cos(Math.toRadians(data.lat)) * fitDp / (512.0 * data.task.distanceToNext))
-                z.coerceIn(10.5, 15.0).let { if (kotlin.math.abs(it - cur.zoom) < 0.3) cur.zoom else it }
+                steady(z.coerceIn(10.5, 15.0), "task")
             } else null
             // XC auto-zoom (no task): by height above ground. ≤ 200 m AGL → 14 (≈ 2.5 km across, pick a
             // field), ≥ 1500 m → 11 (≈ 20 km across, see where you can glide), in between linearly.
@@ -742,7 +757,7 @@ fun FlightMap(
                 data.phase == com.skynav.core.FlightPhase.FLYING) data.agl?.let { agl ->
                 val f = ((agl - 200.0) / 1300.0).coerceIn(0.0, 1.0)
                 val z = 14.0 - 3.0 * f
-                if (kotlin.math.abs(z - cur.zoom) < 0.3) cur.zoom else z
+                steady(z, "xc")
             } else null
             // Landing zone showing (low): zoom so its outer ring (about height × glide) fills ~70 % of the screen's
             // narrower side, whatever the task or XC zoom wanted: fields, not the next turnpoint 20 km away.
@@ -753,17 +768,24 @@ fun FlightMap(
                 val r = (agl.coerceAtLeast(0.0) * ld).coerceAtLeast(150.0)
                 val fitDp = minOf(mapView.width, mapView.height) / context.resources.displayMetrics.density * 0.35
                 val z = kotlin.math.log2(40_075_016.0 * kotlin.math.cos(Math.toRadians(data.lat)) * fitDp / (512.0 * r))
-                z.coerceIn(13.5, 16.5).let { if (kotlin.math.abs(it - cur.zoom) < 0.3) cur.zoom else it }
+                steady(z.coerceIn(13.5, 16.5), "land")
             } else null
-            val base = when {
+            val kind = when { thermalZoom -> "thermal"; landZoom != null -> "land"; taskZoom != null -> "task"; xcZoom != null -> "xc"; else -> "" }
+            val raw = when {
                 thermalZoom -> { if (savedZoom == null) savedZoom = cur.zoom
                     (15.6 + kotlin.math.log2(thermalZoomScale.toDouble().coerceIn(0.5, 4.0))).coerceAtMost(19.0) }
                 landZoom != null -> { savedZoom = null; landZoom }
                 taskZoom != null -> { savedZoom = null; taskZoom }
                 xcZoom != null -> { savedZoom = null; xcZoom }
+                else -> null
+            }
+            autoKind = kind; autoRaw = raw
+            val base = when {
+                raw != null -> (raw + off(kind)).coerceIn(3.0, 19.0)
                 savedZoom != null -> savedZoom!!.also { savedZoom = null }
                 cur.zoom < 8 -> 13.0
-                else -> preTrafficZoom ?: cur.zoom
+                // no auto zoom: keep the zoom the camera is easing to (a + / − press), or what the pilot pinched to
+                else -> preTrafficZoom ?: (if (justResumed) cur.zoom else follower.targetZoom ?: cur.zoom)
             }
             // aircraft conflict: its distance fits ~42 % of the screen's narrower side (you're in the middle), so it
             // stays on screen as it comes closer; the zoom only goes out for it, and comes back once it's over
@@ -795,6 +817,21 @@ fun FlightMap(
                 fix = data.timeMs, speed = data.groundSpeed, track = if (compassHeading) data.track else heading,
                 trackUp = orientation == MapOrientation.TRACK_UP && !compassHeading, fromCompass = compassHeading)
         }
+    }
+
+    // + / − buttons
+    val nudgeTick by MapZoomNudge.tick
+    LaunchedEffect(nudgeTick) {
+        val m = map ?: return@LaunchedEffect
+        val d = MapZoomNudge.take(); if (d == 0.0) return@LaunchedEffect
+        val raw = autoRaw
+        if (follow && data.hasFix) {
+            if (autoKind.isNotEmpty() && raw != null) {
+                val o = ((zoomOffsets[autoKind] ?: 0.0) + d).coerceIn(-4.0, 4.0)
+                zoomOffsets[autoKind] = o
+                follower.setZoom((raw + o).coerceIn(3.0, 19.0))
+            } else follower.setZoom(((follower.targetZoom ?: m.cameraPosition.zoom) + d).coerceIn(3.0, 19.0))
+        } else m.animateCamera(CameraUpdateFactory.zoomBy(d), 250)
     }
 
     // ---- Phase 2 layers. Airspace & waypoints refresh when the pilot moves ~20 km (cheap).
@@ -1185,6 +1222,11 @@ class SmoothFollow {
 
     private fun wrap(d: Double) = ((d % 360.0) + 540.0) % 360.0 - 180.0
 
+    /** The zoom being eased to (null before the first fix). */
+    val targetZoom: Double? get() = if (have) zoomT else null
+    /** Zoom buttons: ease to a new zoom without touching position or bearing. */
+    fun setZoom(zoom: Double) { if (!have) return; zoomT = zoom; idleDrawn = false }
+
     /** Re-center: no smoothing, straight there. */
     fun jump(lat: Double, lon: Double, zoom: Double, bearing: Double) {
         fLat = lat; fLon = lon; fT = System.currentTimeMillis(); spd = 0.0; omega = 0.0
@@ -1258,6 +1300,14 @@ class SmoothFollow {
     }
 }
 
+/** + / − zoom button presses, from the flying screen to the map (one step = 2×). */
+object MapZoomNudge {
+    val tick = androidx.compose.runtime.mutableIntStateOf(0)
+    private var pending = 0.0
+    fun nudge(d: Double) { synchronized(this) { pending += d }; tick.intValue++ }
+    fun take(): Double = synchronized(this) { pending.also { pending = 0.0 } }
+}
+
 /** The glider's turn on screen while following (set every frame by FlightMap, drawn by [GliderOnTop]). */
 internal object GliderPose { val rot = androidx.compose.runtime.mutableFloatStateOf(0f) }
 
@@ -1274,6 +1324,24 @@ internal fun GliderOnTop(modifier: Modifier) {
         val mid = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
         rotate(degrees = GliderPose.rot.floatValue, pivot = mid) {
             drawImage(image = img, topLeft = androidx.compose.ui.geometry.Offset(size.width / 2f - img.width / 2f, size.height / 2f - img.height / 2f))
+        }
+    }
+}
+
+/** + / − buttons for the flying map, big enough for gloves. One tap = one zoom step (2×). */
+@androidx.compose.runtime.Composable
+internal fun ZoomButtons(settings: com.skynav.data.Settings, modifier: Modifier) {
+    androidx.compose.foundation.layout.Column(modifier.movable(settings, "zoom_buttons"),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        listOf("+" to 1.0, "\u2212" to -1.0).forEach { (t, d) ->
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(56.dp)
+                    .background(androidx.compose.ui.graphics.Color(0xB3142235), androidx.compose.foundation.shape.CircleShape)
+                    .border(1.5.dp, androidx.compose.ui.graphics.Color(0x99FFFFFF), androidx.compose.foundation.shape.CircleShape)
+                    .clickable { MapZoomNudge.nudge(d) },
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { androidx.compose.material3.Text(t, color = androidx.compose.ui.graphics.Color.White,
+                fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
         }
     }
 }
