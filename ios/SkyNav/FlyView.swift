@@ -92,7 +92,11 @@ struct FlyView: View {
         }
         .preferredColorScheme(Sky.sun ? .light : .dark)
         .environmentObject(mapHandle)
-        .onAppear { Diag.start(engine) { sheet = .settings } }
+        .onAppear {
+            Diag.start(engine) { sheet = .settings }
+            RemoteKeys.flying = { a in remoteAction(a) }
+        }
+        .onDisappear { RemoteKeys.flying = nil }
         .onChange(of: mapHandle.showBox) { b in
             guard let b, let m = mapHandle.map else { return }
             follow = false; sheet = nil; mapHandle.showBox = nil
@@ -173,6 +177,30 @@ struct FlyView: View {
                         background: engine.voice.listening ? Sky.c(0xD32F2F) : nil) { engine.voice.toggle() }
             GlassButton(system: "square.3.layers.3d") { sheet = .layers }
         }
+    }
+
+    /// Remote keys (Settings → Sound & voice → Remote keys)
+    private func remoteAction(_ a: RemoteKeys.Act) {
+        switch a {
+        case .ZOOM_IN: MapZoomNudge.nudge(1)
+        case .ZOOM_OUT: MapZoomNudge.nudge(-1)
+        case .PAN_UP: pan(0, -1)
+        case .PAN_DOWN: pan(0, 1)
+        case .PAN_LEFT: pan(-1, 0)
+        case .PAN_RIGHT: pan(1, 0)
+        case .PAGE_NEXT: engine.pageRequest = (nil, 1)
+        case .PAGE_PREV: engine.pageRequest = (nil, -1)
+        case .RECENTER: follow = true
+        }
+    }
+
+    /// a third of the screen that way; leaves follow mode, as a swipe does
+    private func pan(_ fx: CGFloat, _ fy: CGFloat) {
+        guard let m = mapHandle.map else { return }
+        follow = false
+        let c = m.convert(m.centerCoordinate, toPointTo: m)
+        let p = CGPoint(x: c.x + fx * m.bounds.width / 3, y: c.y + fy * m.bounds.height / 3)
+        m.setCenter(m.convert(p, toCoordinateFrom: m), animated: true)
     }
 
     private func menuDo(_ a: MainMenuList.Action) {

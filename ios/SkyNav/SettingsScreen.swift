@@ -904,6 +904,7 @@ private struct SoundSection: View {
             SNote("Tap the mic on the flying screen and say \"find Mangesh\", \"go to TP1\", \"show page 2\"…")
             SToggle("Bluetooth button (camera shutter remote)", $s.volumeKeyRemote)
             SNote("Pair the remote in the iPhone's Bluetooth settings. Most shutter remotes send \"volume up\": tap = voice command, double-tap = 🔊 readout, and SkyNav puts the volume back. While this is on, the phone's own volume-up button does the same (volume down stays volume).")
+            RemoteKeysSetup()
             SToggle("Headphone buttons as remote", $s.headsetKeys)
             SNote("For Bluetooth headphones such as Shokz OpenRun, while SkyNav is open (also with the screen off): press play/pause = voice command, double- or triple-press = 🔊 readout. iOS gives these buttons only to an app whose sound doesn't mix with others, so with this on, music in other apps pauses while SkyNav runs (Zello and navigation voices still come through). Talking on Zello: use Zello's own button.")
             Button {
@@ -994,3 +995,82 @@ private struct ThermalSection: View {
     }
 }
 
+
+
+/// Settings → Sound & voice → Remote keys: tap an action, then press the remote's key for it (as Android's).
+/// Whatever the key sends is recorded, so key names don't matter. One key does one thing.
+struct RemoteKeysSetup: View {
+    @State private var keys = RemoteKeys.saved
+    @State private var open = false
+    @State private var learning: RemoteKeys.Act?
+    @State private var note: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { open.toggle(); stop() } label: {
+                NavRowLabel(icon: "dot.radiowaves.left.and.right", title: "Remote keys" + (keys.isEmpty ? "" : ": \(keys.count) set"),
+                            summary: "A Bluetooth remote's keys to zoom, pan the map and change pages · tap to set")
+            }.buttonStyle(.plain)
+            if open { panel }
+        }
+        .onDisappear { stop() }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Pair the remote in the iPhone's Bluetooth settings first. Then tap an action and press the key you want for it. " +
+                 "An iPhone app sees only some keys: volume up/down, play/pause, next, previous, and the keys of remotes that work as a keyboard (arrows, Enter…). Others do nothing here.")
+                .font(.system(size: 13)).foregroundStyle(Sky.dim)
+            ForEach(RemoteKeys.Act.allCases, id: \.self) { a in row(a) }
+            if let n = note { Text(n).font(.system(size: 13)).foregroundStyle(Sky.text) }
+            Text("On the flying screen: zoom works as the + / − buttons (an auto zoom becomes closer or wider). Panning leaves follow mode; " +
+                 "\"Back to my position\" follows you again. A key set to volume up or down: the phone's own volume button does the same.")
+                .font(.system(size: 12)).foregroundStyle(Sky.dim)
+            HStack {
+                Spacer()
+                if !keys.isEmpty { Button("Clear all") { save([:]); stop(); note = nil } }
+                Button("Done") { open = false; stop() }
+            }
+        }
+        .padding(12)
+        .background(Sky.panelSolid, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.vertical, 6)
+    }
+
+    private func row(_ a: RemoteKeys.Act) -> some View {
+        let k = keys[a]
+        let now = learning == a
+        return HStack {
+            Text(a.label).font(.system(size: 15, weight: .semibold)).foregroundStyle(Sky.text)
+            Spacer()
+            Text(now ? "Press the key now…" : k.map(RemoteKeys.name) ?? "Not set")
+                .font(.system(size: 14)).foregroundStyle(now ? Sky.accent : (k != nil ? Sky.text : Sky.dim))
+            if k != nil && !now {
+                Button("Clear") { var m = keys; m[a] = nil; save(m) }.font(.system(size: 14))
+            }
+        }
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .onTapGesture { if now { stop() } else { learn(a) } }
+    }
+
+    private func learn(_ a: RemoteKeys.Act) {
+        note = nil; learning = a
+        RemoteKeys.learner = { k in
+            let st = AppSettings.shared
+            if k == "vol+" && st.volumeKeyRemote {
+                note = "Volume up is the Bluetooth button (camera shutter) above. Press another key, or switch that off first."; return
+            }
+            if ["play", "next", "prev"].contains(k) && st.headsetKeys {
+                note = "That key is a headphone button (voice and readout) while \"Headphone buttons as remote\" is on. Press another key, or switch that off first."; return
+            }
+            var m = keys.filter { $0.value != k }; m[a] = k
+            save(m)
+            note = a.label + ": " + RemoteKeys.name(k)
+            stop()
+        }
+    }
+
+    private func stop() { if RemoteKeys.learning { RemoteKeys.learner = nil }; learning = nil }
+    private func save(_ m: [RemoteKeys.Act: String]) { keys = m; AppSettings.shared.remoteKeys = RemoteKeys.write(m) }
+}

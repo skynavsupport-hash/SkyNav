@@ -282,6 +282,8 @@ final class AppSettings: ObservableObject {
     var headsetKeys: Bool { get { rd("headsetKeys", false) } set { put("headsetKeys", newValue); DispatchQueue.main.async { RemoteButtons.shared.apply() } } }
     /// A camera shutter remote ("volume up") as the mic button (iPhone only: Android learns any Bluetooth button).
     var volumeKeyRemote: Bool { get { rd("volumeKeyRemote", false) } set { put("volumeKeyRemote", newValue); DispatchQueue.main.async { RemoteButtons.shared.apply() } } }
+    /// Remote keys: a remote's keys set to zoom, pan and page actions (RemoteKeys, in RemoteButtons.swift).
+    var remoteKeys: String { get { rd("remoteKeys", "") } set { put("remoteKeys", newValue); DispatchQueue.main.async { RemoteButtons.shared.apply() } } }
     /// Screen rotation: false = locked to portrait (default), true = follows the phone (Android's autoRotate).
     var autoRotate: Bool { get { rd("autoRotate", false) } set { put("autoRotate", newValue); OrientationLock.apply() } }
     /// The tile pages arranged in landscape ("" = the portrait ones fitted to the wide screen).
