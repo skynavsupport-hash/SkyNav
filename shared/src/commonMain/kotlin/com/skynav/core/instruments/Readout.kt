@@ -50,7 +50,7 @@ object Readout {
         Inst.GOTO_ARR to "Arrival at go to", Inst.ARR_TAKEOFF to "Arrival at takeoff", Inst.XC_DIST to "XC distance",
         Inst.FAI_TRI to "Triangle if closed now", Inst.FAI_CLOSE to "To close the triangle", Inst.FAI_TO_AREA to "FAI area",
         Inst.FAI_BEST to "Best FAI triangle", Inst.FLAT_BEST to "Best flat triangle", Inst.FC_BASE to "Cloudbase", Inst.CB_MEAS to "Cloudbase measured", Inst.CB_TO to "To cloudbase",
-        Inst.FC_TOP to "Lift top", Inst.FC_TO_TOP to "To lift top", Inst.VV_HEADING to "Heading", Inst.G_LOAD to "G",
+        Inst.FC_TOP to "Lift top", Inst.FC_TO_TOP to "To lift top", Inst.VV_HEADING to "Heading", Inst.HEADING_DEG to "Heading", Inst.G_LOAD to "G",
     )
 
     private fun unitWords(u: String): String = when (u.trim()) {
