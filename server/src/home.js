@@ -411,14 +411,14 @@ export function homePage(env) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SkyNav – Free flight computer for paragliding</title>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
-<meta name="description" content="SkyNav is a free flight computer app for paraglider and hang glider pilots: vario, offline maps, competition tasks, thermal assistant, live tracking and air-traffic alerts.">
+<meta name="description" content="SkyNav is a free flight computer app for Android and iPhone, for paraglider and hang glider pilots: vario, offline maps, competition tasks, thermal assistant, live tracking and air-traffic alerts.">
 <meta property="og:title" content="SkyNav – Free flight computer for paragliding"><meta property="og:image" content="https://skynav.co.in/img/logo-512.png">
 <style>${CSS}</style></head><body>
 <header class="hero"><div class="w">
  <div>
   <span class="kick"><i></i>Free · No ads · No accounts</span>
   <h1>The flight computer for <span>paragliding</span> pilots</h1>
-  <p class="lead">SkyNav turns your Android phone into a vario, moving map and competition instrument: thermals, tasks, live tracking and air-traffic alerts, in one app built for flying in India and beyond.</p>
+  <p class="lead">SkyNav turns your Android phone or iPhone into a vario, moving map and competition instrument: thermals, tasks, live tracking and air-traffic alerts, in one app built for flying in India and beyond.</p>
   <div class="cta"><a class="btn or" href="${APP_LINK}">Get the app ${icon("arrow")}</a><a class="btn gh" href="/map">${icon("live")} Open live tracking</a></div>
   <div class="chips"><span>Offline maps for every Indian state</span><span>Live tracking & buddies</span><span>Signed IGC files</span></div>
  </div>
