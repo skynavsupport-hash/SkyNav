@@ -106,6 +106,7 @@ jobs:
       # the layout (not a gate: the iPhone check above decides whether it's published)
       - name: iPad check (screenshots)
         continue-on-error: true
+        timeout-minutes: 8   # a stuck iPad simulator boot must not hold up publishing the build
         run: |
           APP=$(find ios/build/dd/Build/Products/Release-iphonesimulator -name SkyNav.app -maxdepth 1 | head -1)
           PAD=$(xcrun simctl list devices available | grep -E "iPad (Air|Pro)" | head -1 | grep -oE "[0-9A-F-]{36}")
