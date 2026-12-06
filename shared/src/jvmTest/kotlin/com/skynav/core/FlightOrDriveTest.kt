@@ -91,6 +91,12 @@ class FlightOrDriveTest {
         return st
     }
 
+    /** Thermal mode starts after three quarters of a turn (270°), not before. */
+    @Test fun startsAfter270Degrees() {
+        assertTrue(!circle(ThermalAssistant(), 0, 14, 20.0).circling)   // 234°
+        assertTrue(circle(ThermalAssistant(), 0, 17, 20.0).circling)    // 288°
+    }
+
     /** Slow, wide circles (45 s a turn) with GPS glitches keep thermal mode the whole climb. */
     @Test fun slowCirclesStayInThermalMode() {
         val ta = ThermalAssistant()

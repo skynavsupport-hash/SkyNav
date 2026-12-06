@@ -451,7 +451,7 @@ fun SettingsScreen(
                     Choice("Landing zone glide (outer ring)", listOf(0f, 5f, 6f, 7f, 8f, 9f).map {
                         "$it" to (if (it == 0f) "My wing (${String.format(java.util.Locale.US, "%.1f", wingLd)})" else "${it.toInt()}") }, "$landLd") {
                         landLd = it.toFloat(); s.landingGlide = landLd }
-                    Text("Two rings around you once you're this low above the ground: the outer one at the better of this glide and the one you're getting now, the inner at a glide 30% worse (sinking air, the turns of your approach). Both are worked out with the wind and the terrain, so they're short upwind and towards rising ground. Not on a hill (the ground within 1 km rising or falling 100 m or more): low there you're soaring the slope, so it stays off.",
+                    Text("Two rings around you once you're this low above the ground: the outer one at the better of this glide and the one you're getting now, the inner at a glide 30% worse (sinking air, the turns of your approach). Both are worked out with the wind and the terrain, so they're short upwind and towards rising ground. Not on a hill (the ground within 500 m rising or falling 100 m or more): low there you're soaring the slope, so it stays off.",
                         color = Sky.dim, fontSize = 12.sp)
                     var landSat by remember { mutableStateOf(s.landingSatellite) }
                     Toggle("Satellite map when low", landSat) { landSat = it; s.landingSatellite = it }

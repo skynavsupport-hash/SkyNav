@@ -126,13 +126,13 @@ object SideProfile {
     }
 
     /**
-     * On a hill, not over flat ground: the terrain within [radius] m of you rises or falls by at least [relief] m
+     * On a hill, not over flat ground: the terrain within [radius] m of you, all round, rises or falls by at least [relief] m
      * (17 points: here and two rings of 8). The landing zone (fields within glide, the zoom to them) stays off there:
      * low on a hill you're soaring the slope or working a thermal off it, not choosing a field. [wasHills] gives it
      * a margin (on at [relief], off again 20 m below) so it doesn't flicker. Null: the terrain isn't loaded yet.
      */
     fun onHills(ground: GroundElevation, lat: Double, lon: Double, wasHills: Boolean = false,
-                radius: Double = 1000.0, relief: Double = 100.0): Boolean? {
+                radius: Double = 500.0, relief: Double = 100.0): Boolean? {
         var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE; var n = 0
         fun add(la: Double, lo2: Double) { ground.at(la, lo2)?.let { lo = minOf(lo, it); hi = maxOf(hi, it); n++ } }
         add(lat, lon)

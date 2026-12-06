@@ -78,14 +78,14 @@ class ThermalAssistant(
             lastTrack = fix.track
         }
         while (turns.isNotEmpty() && now - turns.first().t > 45_000) turns.removeFirst()
-        // Start: most of a turn (300°) within 25 s. Stop: less than half a turn (180°) in the last 45 s,
+        // Start: three quarters of a turn (270°) within 25 s. Stop: less than half a turn (180°) in the last 45 s,
         // or flying straight (under 30° in the last 15 s). Slow or wide circles (40–50 s a turn in weak
         // lift, or stretched by the wind) keep thermal mode; leaving the thermal ends it after ~15 s.
         val turnedShort = turns.filter { now - it.t <= 25_000 }.sumOf { it.delta }
         // (only turns since this thermal began: earlier circles the other way would cancel them out)
         val turnedLong = turns.filter { it.t >= circleFromMs }.sumOf { it.delta }
         val turnedRecent = turns.filter { now - it.t <= 15_000 }.sumOf { it.delta }
-        if (!circling && abs(turnedShort) >= 300 && abs(turnedRecent) >= 90) {   // still turning now (no on/off flicker)
+        if (!circling && abs(turnedShort) >= 270 && abs(turnedRecent) >= 90) {   // still turning now (no on/off flicker)
             circling = true
             circleFromMs = now - 25_000
             circleStart = history.first()

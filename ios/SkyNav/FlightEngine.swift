@@ -517,14 +517,14 @@ final class FlightEngine: ObservableObject {
     private func updateLanding(_ d: FlightData) {
         let s = landingCfg
         var on = s.on && s.agl > 0 && d.phase == FlightPhase.flying && d.hasFix && (d.agl?.doubleValue ?? .infinity) <= s.agl
-        // on a hill (the ground within 1 km rises or falls 100 m or more): no landing zone, as Android's; low there
+        // on a hill (the ground within 500 m rises or falls 100 m or more): no landing zone, as Android's; low there
         // you're soaring the slope or working a thermal off it. Checked every ~50 m of movement.
         if on, let ground = computer.ground {
             let key = "\(Int(d.lat * 2000))/\(Int(d.lon * 2000))"
             if key != landHillsKey {
                 landHillsKey = key
                 landHills = SideProfile.shared.onHills(ground: ground, lat: d.lat, lon: d.lon, wasHills: landHills,
-                                                       radius: 1000, relief: 100)?.boolValue ?? false
+                                                       radius: 500, relief: 100)?.boolValue ?? false
             }
             if landHills { on = false }
         }
