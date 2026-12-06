@@ -78,14 +78,29 @@ class ThermalAssistant(
             lastTrack = fix.track
         }
         while (turns.isNotEmpty() && now - turns.first().t > 45_000) turns.removeFirst()
-        // Start: three quarters of a turn (270°) within 25 s. Stop: less than half a turn (180°) in the last 45 s,
+        // Start: three quarters of a turn (270°) within 25 s, or half a turn (180°) climbing 1 m/s or more. Stop: less than half a turn (180°) in the last 45 s,
         // or flying straight (under 30° in the last 15 s). Slow or wide circles (40–50 s a turn in weak
         // lift, or stretched by the wind) keep thermal mode; leaving the thermal ends it after ~15 s.
         val turnedShort = turns.filter { now - it.t <= 25_000 }.sumOf { it.delta }
         // (only turns since this thermal began: earlier circles the other way would cancel them out)
         val turnedLong = turns.filter { it.t >= circleFromMs }.sumOf { it.delta }
         val turnedRecent = turns.filter { now - it.t <= 15_000 }.sumOf { it.delta }
-        if (!circling && abs(turnedShort) >= 270 && abs(turnedRecent) >= 90) {   // still turning now (no on/off flicker)
+        // In strong lift sooner: half a turn (180°) is enough when the climb over that half turn averaged 1 m/s or more
+        // (the time back to where the last 180° of turning began, within the same 25 s)
+        val strongHalfTurn = abs(turnedShort) >= 180 && run {
+            var sum = 0.0; var from = now
+            for (k in turns.indices.reversed()) {
+                val tn = turns[k]; if (now - tn.t > 25_000) break
+                sum += tn.delta; from = tn.t
+                if (abs(sum) >= 180) break
+            }
+            if (abs(sum) < 180) false
+            else {
+                val v = history.filter { it.t >= from }.map { it.vario }
+                v.isNotEmpty() && v.average() >= 1.0
+            }
+        }
+        if (!circling && (abs(turnedShort) >= 270 || strongHalfTurn) && abs(turnedRecent) >= 90) {   // still turning now (no on/off flicker)
             circling = true
             circleFromMs = now - 25_000
             circleStart = history.first()

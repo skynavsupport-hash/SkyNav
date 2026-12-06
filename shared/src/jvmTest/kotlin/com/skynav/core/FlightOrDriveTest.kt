@@ -91,10 +91,28 @@ class FlightOrDriveTest {
         return st
     }
 
-    /** Thermal mode starts after three quarters of a turn (270°), not before. */
+    /** [steps] seconds of turning at 18°/s, climbing [vario] (turned = (steps - 1) × 18°). */
+    private fun spin(steps: Int, vario: Double): ThermalState {
+        val ta = ThermalAssistant(); var st = ThermalState()
+        for (j in 0 until steps) {
+            val a = Math.toRadians(j * 18.0); val r = 9.0 * 20.0 / (2 * Math.PI)
+            st = ta.onFix(Fix(j * 1000L, 46.0 + r * cos(a) / k, 8.0 + r * sin(a) / (k * cos(Math.toRadians(46.0))), 1000.0,
+                null, null, 9.0, (j * 18.0 + 90) % 360, 5f), vario, 1000.0 + j * vario, null)
+        }
+        return st
+    }
+
+    /** In weak lift thermal mode starts after three quarters of a turn (270°), not before. */
     @Test fun startsAfter270Degrees() {
-        assertTrue(!circle(ThermalAssistant(), 0, 14, 20.0).circling)   // 234°
-        assertTrue(circle(ThermalAssistant(), 0, 17, 20.0).circling)    // 288°
+        assertFalse(spin(14, 0.5).circling)   // 234°
+        assertTrue(spin(17, 0.5).circling)    // 288°
+    }
+
+    /** In strong lift half a turn is enough: 198° climbing 1.5 m/s starts it, the same turn at 0.5 m/s doesn't. */
+    @Test fun strongLiftStartsAfter180Degrees() {
+        assertTrue(spin(12, 1.5).circling)
+        assertFalse(spin(12, 0.5).circling)
+        assertFalse(spin(9, 1.5).circling)    // 144°: not yet half a turn
     }
 
     /** Slow, wide circles (45 s a turn) with GPS glitches keep thermal mode the whole climb. */
