@@ -78,7 +78,12 @@ async function handle(req, env) {
     // the pages there are
     if (url.pathname === "/robots.txt") {
       const main = url.hostname === "skynav.co.in";
-      return new Response(main ? "User-agent: *\nDisallow: /api/\nDisallow: /flights\nDisallow: /link\nDisallow: /kk7/\nDisallow: /om/\nDisallow: /comp\nAllow: /\n\nSitemap: https://skynav.co.in/sitemap.xml\n"
+      // AI training crawlers asked to keep out (a request: Cloudflare's hard "block training" also blocks Googlebot,
+      // so it's off). Google-Extended = Google's AI training; Googlebot itself still indexes the site for Search.
+      const noTrain = ["Google-Extended", "GPTBot", "ClaudeBot", "anthropic-ai", "CCBot", "Bytespider", "Applebot-Extended",
+        "meta-externalagent", "Amazonbot", "cohere-ai", "PerplexityBot", "Diffbot", "omgili", "Timpibot"]
+        .map(b => "User-agent: " + b + "\nDisallow: /\n").join("\n") + "\n";
+      return new Response(main ? noTrain + "User-agent: *\nDisallow: /api/\nDisallow: /flights\nDisallow: /link\nDisallow: /kk7/\nDisallow: /om/\nDisallow: /comp\nAllow: /\n\nSitemap: https://skynav.co.in/sitemap.xml\n"
         : "User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
     }
     if (url.pathname === "/sitemap.xml") {
