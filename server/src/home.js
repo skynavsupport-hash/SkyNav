@@ -439,7 +439,7 @@ ${showcase()}
 </div></section>
 
 <section class="band"><div class="w"><div class="in">
- <div><h2>Fly with SkyNav</h2><p>SkyNav is in testing on Google Play. Join the testers, install it and set it up in a few minutes at home before your next flight.</p></div>
+ <div><h2>Fly with SkyNav</h2><p>SkyNav is free on Google Play (open testing: anyone can install it). Install it and set it up in a few minutes at home before your next flight.</p></div>
  <a class="btn or" href="${APP_LINK}">How to install ${icon("arrow")}</a>
 </div></div></section>
 <script>${JS}</script>
