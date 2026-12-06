@@ -621,7 +621,12 @@ final class FlightEngine: ObservableObject {
         let now = nowMs()
         if !force && now - lastPublishMs < 100 { return }   // 10 Hz screen updates are plenty
         lastPublishMs = now
-        DispatchQueue.main.async { self.data = d }
+        DispatchQueue.main.async {
+            self.data = d
+            // the Heading (°) tile shows the same as the heading line (nil until there's a compass or you've moved)
+            let h = self.heading
+            HeadingLine.shared.deg = (self.compassHeading || d.groundSpeed >= 1.5 || self.movedTrack != nil) ? KotlinDouble(value: h) : nil
+        }
     }
 
     // MARK: - task moments (as Android's FlightService.onTagged)

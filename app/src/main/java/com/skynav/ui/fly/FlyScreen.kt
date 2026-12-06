@@ -199,6 +199,8 @@ fun FlyScreen(
     var movedTrack by remember { mutableStateOf<Double?>(null) }
     if (data.groundSpeed >= 1.5) movedTrack = data.track
     val heading = if (compassHeading) compass!!.toDouble() else if (data.groundSpeed < 1.5) (movedTrack ?: 0.0) else data.track
+    // the Heading (°) tile shows the same as the heading line (null until there's a compass or you've moved)
+    com.skynav.core.instruments.HeadingLine.deg = if (compassHeading || data.groundSpeed >= 1.5 || movedTrack != null) heading else null
 
     // GPS preview while not recording: position, compass ring, Re-center and the purple leg work before "Fly"
     var permTick by remember { mutableIntStateOf(0) }

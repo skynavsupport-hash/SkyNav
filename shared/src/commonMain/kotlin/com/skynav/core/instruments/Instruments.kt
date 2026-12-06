@@ -48,6 +48,10 @@ enum class InstGroup(val title: String) {
  * Everything that can go in a tile. [label] is the short name on the tile; [title] and [desc] explain
  * it in the picker. (Saved layouts store the enum name, so labels can change freely.)
  */
+/** The heading the map's heading line shows (phone compass when slow, the last direction moved when standing,
+ *  the GPS track when flying), set by each app as it draws the line; null before the first. The Heading (°) tile. */
+object HeadingLine { var deg: Double? = null }
+
 enum class Inst(val label: String, val group: InstGroup, val title: String, val desc: String) {
     VARIO("VARIO", InstGroup.CLIMB, "Vario", "Climb rate now"),
     ALT("ALT", InstGroup.HEIGHT, "Altitude", "Height above sea level"),
@@ -61,7 +65,7 @@ enum class Inst(val label: String, val group: InstGroup, val title: String, val 
     WIND("WIND", InstGroup.SPEED, "Wind speed", "From the vario (VV) or circles, else forecast (dim)"),
     WIND_DIR("WIND FROM", InstGroup.SPEED, "Wind direction", "Where it blows from (dim = forecast)"),
     TRACK("TRACK", InstGroup.SPEED, "Track", "Direction of travel, °"),
-    HEADING_DEG("HEADING °", InstGroup.SPEED, "Heading (°)", "Where the wing points, ° and N/NE…: the Vector Vario's compass when connected, else estimated from your track and the wind found in circles (dim), and your direction of travel until a wind is known (dim, TRK)"),
+    HEADING_DEG("HEADING °", InstGroup.SPEED, "Heading (°)", "The heading line on the map, in ° and N/NE…: the phone's compass when you're slow, the last direction you moved in when standing still, your track when flying"),
     THERMAL_AVG("THERMAL AVG", InstGroup.CLIMB, "Thermal average", "Average climb in this thermal"),
     THERMAL_GAIN("THERMAL GAIN", InstGroup.CLIMB, "Thermal gain", "Height gained in this thermal"),
     THERMAL_TIME("THERMAL TIME", InstGroup.CLIMB, "Time in thermal", "Time circling"),
@@ -147,12 +151,7 @@ enum class Inst(val label: String, val group: InstGroup, val title: String, val 
                         !WindChoice.isRepresentative(w.first, d.timeMs, d.altitude))) Tone.DIM else Tone.TEXT)
         }
         TRACK -> Shown(fmt("%03.0f", d.track), "°")
-        HEADING_DEG -> when {
-            d.vvHeading != null -> d.vvHeading!!.let { Shown(fmt("%03.0f", it), "° " + compass(it)) }
-            d.headingEst != null -> d.headingEst!!.let { Shown(fmt("%03.0f", it), "° " + compass(it), Tone.DIM) }
-            d.groundSpeed >= 1.5 -> Shown(fmt("%03.0f", d.track), "° TRK", Tone.DIM)
-            else -> Shown("--", "°")
-        }
+        HEADING_DEG -> HeadingLine.deg?.let { Shown(fmt("%03.0f", (it % 360 + 360) % 360), "° " + compass((it % 360 + 360) % 360)) } ?: Shown("--", "°")
         THERMAL_AVG -> if (d.thermal.thermalling) Shown(Fmt.vario(d.thermal.thermalAverage), "", Tone.VARIO, d.thermal.thermalAverage) else Shown("--", "")
         THERMAL_GAIN -> if (d.thermal.thermalling) Shown(Fmt.alt(d.thermal.thermalGain), Fmt.altU) else Shown("--", "")
         CORE -> {
