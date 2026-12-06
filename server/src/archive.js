@@ -511,6 +511,11 @@ export class Archive {
       const owner = await app(); if (!owner) return json({ error: "not recognised" }, 403);
       for (const r of this.rows("SELECT id FROM flights WHERE owner = ?", owner)) { this.sql.exec("DELETE FROM flights WHERE id = ?", r.id); await this.delFile(r.id); }
       this.sql.exec("DELETE FROM sess WHERE owner = ?", owner);
+      // everything else about this phone too: its record (pilot name, hashed key), pending sign-in codes and the
+      // notes of flights deleted one by one. It's made again only if the app sends a flight later.
+      this.sql.exec("DELETE FROM links WHERE owner = ?", owner);
+      this.sql.exec("DELETE FROM gone WHERE owner = ?", owner);
+      this.sql.exec("DELETE FROM accts WHERE owner = ?", owner);
       return json({ ok: true });
     }
     return json({ error: "not found" }, 404);

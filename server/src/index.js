@@ -94,6 +94,7 @@ async function handle(req, env) {
     }
     const hub = env.HUB.get(env.HUB.idFromName("global"));
     if (url.pathname === "/privacy" || url.pathname === "/privacy/") return new Response(site(privacyPage(env), "", { wrap: 800, mail: mailOf(env) }), { headers: HTML });
+    if (url.pathname === "/delete-data" || url.pathname === "/delete-data/") return new Response(site(deleteDataPage(env), "", { wrap: 800, mail: mailOf(env) }), { headers: HTML });
     if (url.pathname === "/guide" || url.pathname === "/guide/" || url.pathname === "/help") return new Response(guideHtml(env), { headers: HTML });
     // kk7 thermal and skyway tiles for the web pages, through here and cached a week, so kk7 serves each tile once for
     // all pilots (same tiles, credited to thermal.kk7.ch on the map). kk7 blocks clients that don't name themselves:
@@ -1215,6 +1216,53 @@ function apply(d){
 // ---------------------------------------------------------------------------------------------
 // Privacy policy. Keep it in step with what the app actually does (service/LiveTracker.kt etc.).
 // The contact address comes from CONTACT_EMAIL in wrangler.toml.
+/** /delete-data: how to have your SkyNav data deleted (linked from the Google Play Data safety section). */
+function deleteDataPage(env) {
+  const mail = mailOf(env) || "skynav.support@gmail.com";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>SkyNav – Delete your data</title>
+<meta name="description" content="How to delete the data SkyNav keeps on its server: in the app, on the website or by email.">
+<style>
+ body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:46rem;margin:0 auto;padding:1.5rem;color:#1d2330;background:#fff}
+ h1{font-size:1.7rem;margin:.2rem 0 0} h2{font-size:1.15rem;margin-top:1.8rem} li{margin:.35em 0}
+ table{border-collapse:collapse;width:100%;font-size:.95rem} td,th{border-bottom:1px solid #e3e6ec;padding:.45rem .4rem;text-align:left;vertical-align:top} th{color:#556}
+ .box{background:#f3f6fb;border-radius:12px;padding:10px 16px;margin:12px 0}
+ @media (prefers-color-scheme:dark){body{background:#12151b;color:#e6e9ef}td,th{border-color:#2a303b}th{color:#9aa3b2}.box{background:#1b2029}}
+</style></head><body>
+<div class="dd">
+<h1>Delete your SkyNav data</h1>
+<p><strong>SkyNav: Paragliding Navigator</strong> (Android and iPhone), by Altaf H Shaikh. SkyNav keeps very little on its server, and most of it deletes itself. This page says how to delete the rest and what happens to each kind of data.</p>
+
+<h2>1. In the app (immediate)</h2>
+<div class="box"><ol>
+<li>Open SkyNav, then <strong>☰ → Settings → Flight archive</strong>.</li>
+<li>Tap <strong>Delete all my flights from the server</strong> and confirm.</li>
+</ol>
+<p>This deletes at once every flight the server kept for you, your pilot name and the app's record on the server, and signs out every computer linked to your phone. The flight files on your phone stay; delete them in the app's Tracklogs if you want.</p>
+<p>To stop sending anything from now on: <strong>Settings → Flight archive → Keep my flights: Off</strong>, and <strong>Settings → Pilots nearby &amp; live tracking</strong>: turn off <strong>Share my position while flying</strong> and <strong>Show nearby SkyNav pilots</strong>.</p></div>
+
+<h2>2. On a computer</h2>
+<p>On <a href="/flights">skynav.co.in/flights</a> (signed in with the app), delete any single flight, or make it Only me.</p>
+
+<h2>3. By email (if you no longer have the app)</h2>
+<p>Write to <a href="mailto:${mail}?subject=Delete%20my%20SkyNav%20data">${mail}</a> with the subject <strong>Delete my SkyNav data</strong>, your pilot name as it appears in SkyNav, and roughly when and where you flew. We delete your flights and your record within 30 days and reply when it's done.</p>
+
+<h2>What is deleted, and what is kept</h2>
+<table>
+<thead><tr><th>Data</th><th>Deleted by the steps above</th><th>Otherwise kept</th></tr></thead>
+<tbody>
+<tr><td>Archived flights (IGC track, pilot name, glider, takeoff, time, distance)</td><td>Yes, all of them</td><td>2 years, then deleted automatically</td></tr>
+<tr><td>Your pilot name and the app's random ID on the server</td><td>Yes</td><td>Until you delete them</td></tr>
+<tr><td>Computers signed in to My flights</td><td>Yes, all signed out</td><td>180 days after their last visit</td></tr>
+<tr><td>Live tracking (position, track, climb, name, glider)</td><td>Not needed: never kept</td><td>Your track until midnight (your local time) on the day you flew; your live position 3 minutes after the last update</td></tr>
+<tr><td>Thermals you climbed (shown to nearby pilots, without your name)</td><td>Not needed: never kept</td><td>2 hours</td></tr>
+<tr><td>Your position for finding nearby pilots, air traffic and the weather forecast</td><td>Not needed: never kept</td><td>Not stored; used only to answer that request</td></tr>
+</tbody></table>
+<p>Data you sent to other services yourself (LiveTrack24, SkyLines, XContest) is kept by them: delete it with their own account settings.</p>
+<p>More detail: <a href="/privacy">SkyNav privacy policy</a>.</p>
+</div></body></html>`;
+}
+
 function privacyPage(env) {
   const contact = env.CONTACT_EMAIL || "(contact address not set)";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
