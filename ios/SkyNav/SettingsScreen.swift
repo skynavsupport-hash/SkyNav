@@ -756,12 +756,12 @@ private struct GlideSection: View {
             if s.landingAreaAgl > 0 {
                 let p = s.polar()
                 SChoice("Landing zone glide (outer ring)", [0.0, 5, 6, 7, 8, 9].map { ($0, $0 == 0 ? "My wing (\(f1(p.trimKmh / p.trimSink / 3.6)))" : "\(Int($0))") }, s.landingGlide) { s.landingGlide = $0 }
-                SNote("Two rings around you once you're this low above the ground: the outer one at the better of this glide and the one you're getting now, the inner at a glide 30% worse (sinking air, the turns of your approach). Both are worked out with the wind and the terrain, so they're short upwind and towards rising ground.")
+                SNote("Two rings around you once you're this low above the ground: the outer one at the better of this glide and the one you're getting now, the inner at a glide 30% worse (sinking air, the turns of your approach). Both are worked out with the wind and the terrain, so they're short upwind and towards rising ground. Not on a hill (the ground within 1 km rising or falling 100 m or more): low there you're soaring the slope, so it stays off.")
                 SToggle("Satellite map when low", $s.landingSatellite)
                 SNote(s.maptilerKey.isEmpty ? "Needs a MapTiler key (Settings → Map)." : "Below the landing zone height the map turns to satellite, so you see the real fields, trees and wires to pick your landing; back to your map once you're 50 m higher, or landed.")
             }
             SChoice("Side view (when on in Layers)", [("AUTO", "Only near hills"), ("ALWAYS", "Always")], s.sideViewAuto ? "AUTO" : "ALWAYS") { s.sideViewAuto = $0 == "AUTO" }
-            SNote("Only near hills: appears while you glide towards terrain you'd pass less than 200 m above, hides when it's behind you or you circle.")
+            SNote("Only near hills: appears while you glide towards a hill within 5 km that you'd pass less than 50 m above (or not clear), hides when it's behind you or you circle. Its ✕ closes it until the next hill (or until you land, when set to Always).")
         }
     }
 }

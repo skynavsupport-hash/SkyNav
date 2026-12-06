@@ -56,15 +56,33 @@ class HillAheadTest {
         val r = result(List(60) { 600.0 }, 1600.0)
         assertEquals(null, SideProfile.hillAhead(r))
     }
-    @Test fun ridgeWithin200mIsAHill() {
-        // ridge 400 m above the valley 3 km ahead; glide line there = 1600 - 3000/8 = 1225; ridge 1050 → 175 m below line
-        val g = List(40) { i -> if (i in 14..17) 1050.0 else 650.0 }
+    @Test fun ridgeWithin50mIsAHill() {
+        // ridge 3 km ahead; glide line there = 1600 - 2800/8 = 1250; ridge 1210 → 40 m below the line
+        val g = List(40) { i -> if (i in 14..17) 1210.0 else 650.0 }
         val r = result(g, 1600.0)
         assertEquals(2800.0, SideProfile.hillAhead(r)!!, 1.0)
     }
-    @Test fun ridgeWellBelowIsFine() {
-        val g = List(40) { i -> if (i in 14..17) 850.0 else 650.0 }   // 375 m below the line
+    @Test fun ridge175mBelowIsFine() {
+        // 175 m below the line: was a hill with the old 200 m margin, not with 50 m
+        val g = List(40) { i -> if (i in 14..17) 1050.0 else 650.0 }
         assertEquals(null, SideProfile.hillAhead(result(g, 1600.0)))
+    }
+    @Test fun ridgeBeyond5kmIsIgnored() {
+        // a ridge right on the glide line, but 7 km away
+        val g = List(60) { i -> if (i in 35..38) 1600.0 - 7000.0 / 8 else 650.0 }
+        assertEquals(null, SideProfile.hillAhead(result(g, 1600.0)))
+    }
+    @Test fun onHillsFromTheTerrainAround() {
+        val flat = GroundElevation { _, _ -> 600.0 }
+        assertEquals(false, SideProfile.onHills(flat, 18.76, 73.55))
+        // a slope rising 150 m a km to the east
+        val slope = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.15 }
+        assertEquals(true, SideProfile.onHills(slope, 18.76, 73.55))
+        // 90 m of relief: off when coming from flat, still on when already on hills (margin)
+        val gentle = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.045 }
+        assertEquals(false, SideProfile.onHills(gentle, 18.76, 73.55))
+        assertEquals(true, SideProfile.onHills(gentle, 18.76, 73.55, wasHills = true))
+        assertEquals(null, SideProfile.onHills(GroundElevation { _, _ -> null }, 18.76, 73.55))
     }
 }
 

@@ -778,7 +778,8 @@ fun FlyScreen(
     if (split) Column(Modifier.weight(1f).fillMaxHeight().background(Sky.bg).safeDrawingPadding().padding(horizontal = 6.dp, vertical = 6.dp)) {
         Tiles(Modifier.weight(1f).fillMaxWidth())
         // the side view (when it shows) below the tiles
-        if (sideH > 0.dp && sideCalc != null) SideView(calc = sideCalc, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(sideH))
+        if (sideH > 0.dp && sideCalc != null) SideView(calc = sideCalc, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(sideH),
+            onClose = { SideViewClose.closed.value = true })
     }
     }
 
@@ -918,6 +919,7 @@ private fun BoxScope.MovableSideView(calc: SideCalc, h: androidx.compose.ui.unit
                     )
                 },
             bgAlpha = 0.5f,
+            onClose = { SideViewClose.closed.value = true },
         )
     }
 }
@@ -1682,8 +1684,9 @@ private fun rememberLandingSatellite(data: FlightData, settings: com.skynav.data
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var landSat by remember { mutableStateOf(false) }
     val st = settings.landingAreaAgl.toDouble(); val agl = data.agl
+    val onHills by LandingHills.on
     val flyingLow = settings.landingSatellite && maptilerKey.isNotBlank() && st > 0 && landingLayer &&
-        data.phase == com.skynav.core.FlightPhase.FLYING && data.hasFix && agl != null
+        data.phase == com.skynav.core.FlightPhase.FLYING && data.hasFix && agl != null && !onHills
     LaunchedEffect(flyingLow, agl?.let { (it / 10).toInt() }) {
         if (!flyingLow) { landSat = false; return@LaunchedEffect }
         if (!landSat && agl!! <= st) {
@@ -1805,8 +1808,11 @@ private fun rememberSideView(data: FlightData, airspace: List<com.skynav.core.Ai
         val now = System.currentTimeMillis()
         if (hill) lastHillMs = now
         sideNeeded = hill || (gliding && now - lastHillMs < 15_000)
+        // ✕ lasts until this hill is behind you (auto), or until you land
+        if ((sideAuto && !sideNeeded) || data.phase == com.skynav.core.FlightPhase.LANDED) SideViewClose.closed.value = false
     }
-    val sideH = if (sideCalc != null && !editing && (!sideAuto || sideNeeded)) {
+    val closed by SideViewClose.closed
+    val sideH = if (sideCalc != null && !editing && !closed && (!sideAuto || sideNeeded)) {
         // the same size in portrait and landscape (from the screen's longer side), room for its large text
         (maxOf(LocalConfiguration.current.screenHeightDp, LocalConfiguration.current.screenWidthDp) * 0.17f).coerceIn(130f, 170f).dp
     } else 0.dp

@@ -4,6 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,7 +88,7 @@ fun rememberSideProfile(data: FlightData, airspace: List<Airspace>, ground: Grou
 }
 
 @Composable
-fun SideView(calc: SideCalc, modifier: Modifier = Modifier, bgAlpha: Float = 1f) {
+fun SideView(calc: SideCalc, modifier: Modifier = Modifier, bgAlpha: Float = 1f, onClose: (() -> Unit)? = null) {
     val result = calc.result; val mode = calc.mode
     val measurer = rememberTextMeasurer()
     val panel = Sky.panel; val textC = Sky.text; val dimC = Sky.dim
@@ -94,8 +99,20 @@ fun SideView(calc: SideCalc, modifier: Modifier = Modifier, bgAlpha: Float = 1f)
             if (r == null) return@Canvas
             drawProfile(r, measurer, textC, dimC)
         }
+        // ✕: close it until the next hill (or, when it's set to always show, until you land)
+        if (onClose != null) Box(
+            Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(30.dp).background(panel.copy(alpha = 0.85f), CircleShape), contentAlignment = Alignment.Center) {
+                Text("\u2715", color = textC, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
+
+/** The side view's ✕: closed until the next hill (auto) or until landing (always shown). */
+object SideViewClose { val closed = androidx.compose.runtime.mutableStateOf(false) }
 
 private val TERRAIN = Color(0xFFD9AE62)
 private val TERRAIN_EDGE = Color(0xFF8A6A46)

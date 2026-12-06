@@ -109,18 +109,41 @@ object SideProfile {
 
     /** Range to show: 4 km low down, growing with height above ground, up to 20 km. Rounded to a nice number. */
     /**
-     * A hill in the way: the first point (m from the glider) where terrain that rises at least [rise] m
-     * above the ground under you now comes within [margin] m of your glide line (or above it). Flat ground
-     * where you'd simply land at the end of the glide doesn't count. Null: nothing in the way.
+     * A hill in the way: the first point (m from the glider), no further than [maxDist], where terrain that rises
+     * at least [rise] m above the ground under you now comes within [margin] m of your glide line (or above it).
+     * Flat ground where you'd simply land at the end of the glide doesn't count. Null: nothing in the way.
+     * (It was 200 m and the whole profile, up to 20 km: the side view came up for hills far beyond any decision.)
      */
-    fun hillAhead(r: Result, margin: Double = 200.0, rise: Double = 150.0): Double? {
+    fun hillAhead(r: Result, margin: Double = 50.0, rise: Double = 150.0, maxDist: Double = 5000.0): Double? {
         val here = r.ground.firstOrNull { it != null } ?: return null
         for (i in r.dist.indices) {
             val g = r.ground[i] ?: continue
             if (r.dist[i] < 100) continue
+            if (r.dist[i] > maxDist) break
             if (g >= here + rise && g >= r.glideAt(r.dist[i]) - margin) return r.dist[i]
         }
         return null
+    }
+
+    /**
+     * On a hill, not over flat ground: the terrain within [radius] m of you rises or falls by at least [relief] m
+     * (17 points: here and two rings of 8). The landing zone (fields within glide, the zoom to them) stays off there:
+     * low on a hill you're soaring the slope or working a thermal off it, not choosing a field. [wasHills] gives it
+     * a margin (on at [relief], off again 20 m below) so it doesn't flicker. Null: the terrain isn't loaded yet.
+     */
+    fun onHills(ground: GroundElevation, lat: Double, lon: Double, wasHills: Boolean = false,
+                radius: Double = 1000.0, relief: Double = 100.0): Boolean? {
+        var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE; var n = 0
+        fun add(la: Double, lo2: Double) { ground.at(la, lo2)?.let { lo = minOf(lo, it); hi = maxOf(hi, it); n++ } }
+        add(lat, lon)
+        val mLat = 1.0 / 111_195.0
+        val mLon = 1.0 / (111_195.0 * kotlin.math.cos(lat * kotlin.math.PI / 180.0).coerceAtLeast(0.01))
+        for (r in doubleArrayOf(radius / 2, radius)) for (k in 0 until 8) {
+            val a = k * kotlin.math.PI / 4
+            add(lat + kotlin.math.cos(a) * r * mLat, lon + kotlin.math.sin(a) * r * mLon)
+        }
+        if (n < 9) return null
+        return hi - lo >= (if (wasHills) relief - 20 else relief)
     }
 
     fun autoRange(agl: Double?, groundGlide: Double): Double {

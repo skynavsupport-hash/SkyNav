@@ -38,8 +38,8 @@ struct FlyView: View {
                 .padding(.top, 64).padding(.bottom, 4)
 
             // the side view floats over the bottom of the screen, half see-through (Layers → Side view)
-            if settings.layer(.sideView), engine.sideNeeded, let sv = engine.sideView {
-                MovableSideView(calc: sv)
+            if settings.layer(.sideView), engine.sideNeeded, !engine.sideClosed, let sv = engine.sideView {
+                MovableSideView(calc: sv) { engine.sideClosed = true }
             }
 
             VStack(spacing: 6) {

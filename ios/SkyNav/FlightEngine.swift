@@ -44,6 +44,8 @@ final class FlightEngine: ObservableObject {
     /// near hills, or always).
     @Published private(set) var sideView: SideViewData?
     @Published private(set) var sideNeeded = false
+    /// The side view's ✕: closed until this hill is behind you (auto), or until you land (always shown)
+    @Published var sideClosed = false
     private var lastHillMs: Int64 = 0, sideTick = 0
     /// The landing zone is showing (you're low): the map zooms to it and hides the kk7 colours, as Android.
     @Published private(set) var landingShown = false
@@ -514,7 +516,18 @@ final class FlightEngine: ObservableObject {
     /// zone height, flying, with the terrain known (flightQueue).
     private func updateLanding(_ d: FlightData) {
         let s = landingCfg
-        let on = s.on && s.agl > 0 && d.phase == FlightPhase.flying && d.hasFix && (d.agl?.doubleValue ?? .infinity) <= s.agl
+        var on = s.on && s.agl > 0 && d.phase == FlightPhase.flying && d.hasFix && (d.agl?.doubleValue ?? .infinity) <= s.agl
+        // on a hill (the ground within 1 km rises or falls 100 m or more): no landing zone, as Android's; low there
+        // you're soaring the slope or working a thermal off it. Checked every ~50 m of movement.
+        if on, let ground = computer.ground {
+            let key = "\(Int(d.lat * 2000))/\(Int(d.lon * 2000))"
+            if key != landHillsKey {
+                landHillsKey = key
+                landHills = SideProfile.shared.onHills(ground: ground, lat: d.lat, lon: d.lon, wasHills: landHills,
+                                                       radius: 1000, relief: 100)?.boolValue ?? false
+            }
+            if landHills { on = false }
+        }
         if !on {
             if landingJson != MapOverlays.shared.EMPTY { landingJson = MapOverlays.shared.EMPTY; DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = false } }
             return
@@ -530,6 +543,7 @@ final class FlightEngine: ObservableObject {
     }
     private struct LandingCfg { var on = false; var agl = 0.0; var trimSpeed = 10.0; var glide = 7.0 }
     private var landingCfg = LandingCfg()
+    private var landHills = false, landHillsKey = ""
 
     /// Altitude ceiling (Competition) and airspace warnings, as Android's FlightService: one beep entering the
     /// warning band or a nearer airspace alert, a repeating alarm while above the ceiling or inside an airspace.
@@ -662,7 +676,9 @@ final class FlightEngine: ObservableObject {
                 let gliding = d.phase == FlightPhase.flying && !d.thermal.circling && !d.thermal.thermalling
                 let hill = gliding && (r?.hillAhead() ?? false)
                 if hill { self.lastHillMs = nowMs() }
-                self.sideNeeded = r != nil && (!auto || hill || (gliding && nowMs() - self.lastHillMs < 15_000))
+                let near = hill || (gliding && nowMs() - self.lastHillMs < 15_000)
+                self.sideNeeded = r != nil && (!auto || near)
+                if (auto && !near) || d.phase == FlightPhase.landed { if self.sideClosed { self.sideClosed = false } }
             }
         }
     }

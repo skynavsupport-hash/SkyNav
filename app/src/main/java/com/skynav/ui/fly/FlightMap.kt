@@ -560,8 +560,19 @@ fun FlightMap(
     // (sinking air, the turns of the approach). Worked out off the main thread, about once a second.
     // the simulator follows the layers as a real flight does (FAI areas, landing zone: only when their layer is on)
     val demoOn by com.skynav.service.FlightRepository.demo.collectAsStateWithLifecycle()
+    // On a hill (the ground within 1 km rises or falls 100 m or more) there's no landing zone: low there you're soaring
+    // the slope or working a thermal off it. Checked every ~50 m of movement, off the main thread.
+    val terrainRef = (context.applicationContext as com.skynav.SkyNavApp).terrain
+    val onHills by LandingHills.on
+    LaunchedEffect(data.hasFix, (data.lat * 2000).toInt(), (data.lon * 2000).toInt()) {
+        if (!data.hasFix) return@LaunchedEffect
+        val lat = data.lat; val lon = data.lon; val was = LandingHills.on.value
+        LandingHills.on.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.skynav.core.SideProfile.onHills(terrainRef, lat, lon, was) } ?: false
+    }
     val landOn = run { val st = (context.applicationContext as com.skynav.SkyNavApp).settings.landingAreaAgl
-        layers.landing && st > 0 && data.phase == com.skynav.core.FlightPhase.FLYING && data.agl != null && data.agl!! <= st && data.hasFix }
+        layers.landing && st > 0 && data.phase == com.skynav.core.FlightPhase.FLYING && data.agl != null && data.agl!! <= st && data.hasFix &&
+            !onHills }
     // Landing: the kk7 thermal and skyway colours go while the landing zone shows (they'd hide fields and the rings),
     // and come back when you're higher again or have landed
     LaunchedEffect(style, kk7, landOn) {
@@ -1293,6 +1304,9 @@ class SmoothFollow {
         return predict(now)
     }
 }
+
+/** On a hill: no landing zone, zoom to fields or satellite-when-low (worked out in FlightMap, read by FlyScreen too). */
+object LandingHills { val on = androidx.compose.runtime.mutableStateOf(false) }
 
 /** + / − zoom button presses, from the flying screen to the map (one step = 2×). */
 object MapZoomNudge {

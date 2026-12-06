@@ -451,7 +451,7 @@ fun SettingsScreen(
                     Choice("Landing zone glide (outer ring)", listOf(0f, 5f, 6f, 7f, 8f, 9f).map {
                         "$it" to (if (it == 0f) "My wing (${String.format(java.util.Locale.US, "%.1f", wingLd)})" else "${it.toInt()}") }, "$landLd") {
                         landLd = it.toFloat(); s.landingGlide = landLd }
-                    Text("Two rings around you once you're this low above the ground: the outer one at the better of this glide and the one you're getting now, the inner at a glide 30% worse (sinking air, the turns of your approach). Both are worked out with the wind and the terrain, so they're short upwind and towards rising ground.",
+                    Text("Two rings around you once you're this low above the ground: the outer one at the better of this glide and the one you're getting now, the inner at a glide 30% worse (sinking air, the turns of your approach). Both are worked out with the wind and the terrain, so they're short upwind and towards rising ground. Not on a hill (the ground within 1 km rising or falling 100 m or more): low there you're soaring the slope, so it stays off.",
                         color = Sky.dim, fontSize = 12.sp)
                     var landSat by remember { mutableStateOf(s.landingSatellite) }
                     Toggle("Satellite map when low", landSat) { landSat = it; s.landingSatellite = it }
@@ -462,7 +462,7 @@ fun SettingsScreen(
                 Choice("Side view (when on in Layers)", listOf("AUTO" to "Only near hills", "ALWAYS" to "Always"), if (sideAuto) "AUTO" else "ALWAYS") {
                     sideAuto = it == "AUTO"; s.sideViewAuto = sideAuto
                 }
-                Text("Only near hills: appears while you glide towards terrain you'd pass less than 200 m above, hides when it's behind you or you circle.",
+                Text("Only near hills: appears while you glide towards a hill within 5 km that you'd pass less than 50 m above (or not clear), hides when it's behind you or you circle. Its ✕ closes it until the next hill (or until you land, when set to Always).",
                     color = Sky.dim, fontSize = 12.sp)
             }
 

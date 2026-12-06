@@ -145,6 +145,8 @@ struct AroundGlider: View {
 /// The side view floating over the bottom of the screen, half see-through; hold it ~½ s and drag it up or down.
 struct MovableSideView: View {
     let calc: SideViewData
+    /// ✕: close it until the next hill (or, when it's set to always show, until you land)
+    var onClose: (() -> Void)? = nil
     @ObservedObject private var s = AppSettings.shared
     @State private var drag: CGFloat = 0
     @State private var dragging = false
@@ -156,6 +158,19 @@ struct MovableSideView: View {
             let dy = min(max(s.sideViewDy + Double(-drag / max(geo.size.height, 1)), 0), maxUp)
             SideViewPanel(calc: calc)
                 .frame(height: h)
+                .overlay(alignment: .topTrailing) {
+                    if let onClose {
+                        Button(action: onClose) {
+                            Text("\u{2715}").font(.system(size: 17, weight: .bold)).foregroundStyle(Sky.text)
+                                .frame(width: 30, height: 30)
+                                .background(Sky.panel.opacity(0.85), in: Circle())
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close side view")
+                    }
+                }
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(dragging ? Sky.c(0xFFA000) : .clear, lineWidth: 2))
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .frame(maxHeight: .infinity, alignment: .bottom)
