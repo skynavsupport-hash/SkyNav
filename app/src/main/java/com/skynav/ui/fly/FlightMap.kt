@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.remember
@@ -670,6 +671,8 @@ fun FlightMap(
     // Zoom in while circling (Zoom only / Bubbles), back to the previous zoom afterwards
     val thermalZoom = thermalMode != "OFF" && data.thermal.thermalling
     var savedZoom by remember { mutableStateOf<Double?>(null) }
+    // a turnpoint, the start or goal just tagged: the close view holds until then (ms)
+    var taskTagHoldUntil by remember { mutableLongStateOf(0L) }
     // + / − zoom buttons (gloves): while an auto zoom drives the camera (thermal, landing, task, XC) a press shifts
     // that auto zoom by one step (2×), remembered per kind for this session; otherwise it zooms the map itself.
     val zoomOffsets = remember { mutableMapOf<String, Double>() }
@@ -748,13 +751,22 @@ fun FlightMap(
             fun off(kind: String) = zoomOffsets[kind] ?: 0.0
             fun steady(z: Double, kind: String, tol: Double = 0.3) =
                 if (kotlin.math.abs(z + off(kind) - cur.zoom) < tol) cur.zoom - off(kind) else z
-            // Task auto-zoom: in flight between turnpoints, keep the next turnpoint on screen
-            // (its distance fills ~40 % of the map height), between zoom 10.5 and 15.
-            val taskZoom = if (data.phase == com.skynav.core.FlightPhase.FLYING && data.task.active &&
-                !data.task.goalReached && data.task.distanceToNext > 50 && mapView.height > 0) {
-                val fitDp = mapView.height / context.resources.displayMetrics.density * 0.4
-                val z = kotlin.math.log2(40_075_016.0 * kotlin.math.cos(Math.toRadians(data.lat)) * fitDp / (512.0 * data.task.distanceToNext))
-                steady(z.coerceIn(10.5, 15.0), "task")
+            // Task auto-zoom: in flight between turnpoints, keep the next turnpoint on screen: the distance to where
+            // you'll touch its cylinder (or cross the start or goal) fills ~40 % of the map height. Between zoom 10.5
+            // and 17, so it closes right in as you reach the edge (it stopped at 15, about 500 m out). Once a point is
+            // tagged (start crossed, turnpoint, goal) it stays close for 8 s, then eases out to show the next one.
+            val nowMs = System.currentTimeMillis()
+            if (data.task.justTagged != null) taskTagHoldUntil = nowMs + 8_000
+            val taskHold = data.task.active && nowMs < taskTagHoldUntil
+            val taskZoom = if (data.phase == com.skynav.core.FlightPhase.FLYING && data.task.active && mapView.height > 0 &&
+                (taskHold || (!data.task.goalReached && data.task.distanceToNext > 20))) {
+                if (taskHold) steady(16.5, "task")
+                else {
+                    val fitDp = mapView.height / context.resources.displayMetrics.density * 0.4
+                    val d = data.task.distanceToNext.coerceAtLeast(120.0)
+                    val z = kotlin.math.log2(40_075_016.0 * kotlin.math.cos(Math.toRadians(data.lat)) * fitDp / (512.0 * d))
+                    steady(z.coerceIn(10.5, 17.0), "task")
+                }
             } else null
             // XC auto-zoom (no task): by height above ground. ≤ 200 m AGL → 14 (≈ 2.5 km across, pick a
             // field), ≥ 1500 m → 11 (≈ 20 km across, see where you can glide), in between linearly.

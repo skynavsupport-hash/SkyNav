@@ -66,6 +66,7 @@ struct SkyMapView: UIViewRepresentable {
         private var autoKind = ""
         private var autoRaw: Double?
         private var manualZoom: Double?
+        private var taskTagHoldUntil: Int64 = 0
 
         init(_ p: SkyMapView) {
             parent = p
@@ -299,9 +300,15 @@ struct SkyMapView: UIViewRepresentable {
                 let ld = s.landingGlide >= 2 ? s.landingGlide : p.trimKmh / 3.6 / p.trimSink
                 landZoom = steady(min(max(fit(min(w, h) * 0.35, max(max(a, 0) * ld, 150)), 13.5), 16.5), "land")
             }
+            // task: the distance to where you'll touch the next cylinder (or cross the start or goal) fills ~40 % of
+            // the height, zoom 10.5–17, so it closes right in at the edge (it stopped at 15, about 500 m out); after
+            // a tag (start, turnpoint, goal) it stays close for 8 s, then eases out to the next one (as Android's)
+            if d.task.justTagged != nil { taskTagHoldUntil = nowMs() + 8_000 }
+            let taskHold = d.task.active && nowMs() < taskTagHoldUntil
             var taskZoom: Double?
-            if flying && d.task.active && !d.task.goalReached && d.task.distanceToNext > 50 && h > 0 {
-                taskZoom = steady(min(max(fit(h * 0.4, d.task.distanceToNext), 10.5), 15), "task")
+            if flying && d.task.active && h > 0 && (taskHold || (!d.task.goalReached && d.task.distanceToNext > 20)) {
+                taskZoom = taskHold ? steady(16.5, "task")
+                    : steady(min(max(fit(h * 0.4, max(d.task.distanceToNext, 120)), 10.5), 17), "task")
             }
             var xcZoom: Double?
             if s.autoZoomXc && taskZoom == nil && !d.task.active && flying, let a = agl {
