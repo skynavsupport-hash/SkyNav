@@ -63,6 +63,7 @@ jobs:
           plutil -p Payload/SkyNav.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|MinimumOSVersion'
       # the same app for the simulator, opened once: it's only published if it stays open (no second Mac run needed)
       - name: Build for the simulator (Release)
+        if: runner.arch == 'ARM64'   # the shared Kotlin code is built for Apple-silicon simulators only; an Intel Mac skips the simulator checks
         run: |
           cd ios
           xcodebuild -project SkyNav.xcodeproj -scheme SkyNav -configuration Release \
@@ -73,6 +74,7 @@ jobs:
           tail -3 build.log
           grep -q "BUILD SUCCEEDED" build.log
       - name: Launch in the simulator
+        if: runner.arch == 'ARM64'   # the shared Kotlin code is built for Apple-silicon simulators only; an Intel Mac skips the simulator checks
         run: |
           APP=$(find ios/build/dd/Build/Products/Release-iphonesimulator -name SkyNav.app -maxdepth 1 | head -1)
           DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}")
@@ -111,6 +113,7 @@ jobs:
       # the same app on an iPad simulator, portrait then landscape, with the flight simulator flying: screenshots to check
       # the layout (not a gate: the iPhone check above decides whether it's published)
       - name: iPad check (screenshots)
+        if: runner.arch == 'ARM64'   # the shared Kotlin code is built for Apple-silicon simulators only; an Intel Mac skips the simulator checks
         continue-on-error: true
         timeout-minutes: 8   # a stuck iPad simulator boot must not hold up publishing the build
         run: |
