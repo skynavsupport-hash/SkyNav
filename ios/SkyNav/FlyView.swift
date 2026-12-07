@@ -441,8 +441,8 @@ private struct AutoFollow: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .skyNavMapTouched)) { _ in lastMapTouch = Date() }
             .onChange(of: follow) { f in if !f { lastMapTouch = Date() } }   // counts from when it was switched off
             .task {
-                while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                while !_Concurrency.Task.isCancelled {
+                    try? await _Concurrency.Task.sleep(nanoseconds: 2_000_000_000)
                     let quiet = lastMapTouch.map { Date().timeIntervalSince($0) >= 10 } ?? true
                     if !follow && quiet && engine.data.phase == FlightPhase.flying { follow = true }
                 }
