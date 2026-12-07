@@ -477,10 +477,34 @@ final class FlightEngine: ObservableObject {
 
     // MARK: - sensors (flightQueue)
 
+    /// With a Vector Vario, as Android's: its netto and SkyNav's own estimate side by side every second, for the replay
+    /// page's comparison: LSKYNETTO,hhmmss,estimated netto,vario netto,estimated airspeed,TAS,IAS (m/s),estimated
+    /// heading,vario heading (°) (empty = none); LSKYWIND,hhmmss,SkyNav's own wind (circles): speed m/s,from °,
+    /// the vario's wind (10 s average): speed,from. One pair a second (the IGC writer keeps one fix a second too).
+    private var lastNettoSec: Int64 = -1
+    private func writeNettoComparison(_ d: FlightData, _ timeMs: Int64) {
+        guard let igc, d.netto != nil || d.vvHeading != nil else { return }
+        let sec = timeMs / 1000
+        guard sec != lastNettoSec else { return }
+        lastNettoSec = sec
+        let daySec = Int((sec % 86_400 + 86_400) % 86_400)
+        let hms = String(format: "%02d%02d%02d", daySec / 3600, daySec / 60 % 60, daySec % 60)
+        func v(_ x: KotlinDouble?) -> String { x.map { String(format: "%.2f", $0.doubleValue) } ?? "" }
+        func v(_ x: Double?) -> String { x.map { String(format: "%.2f", $0) } ?? "" }
+        func a(_ x: KotlinDouble?) -> String { x.map { String(format: "%.0f", $0.doubleValue) } ?? "" }
+        func a(_ x: Double?) -> String { x.map { String(format: "%.0f", $0) } ?? "" }
+        igc.writeComment(text: "SKYNETTO,\(hms),\(v(d.nettoEst)),\(v(d.netto)),\(v(d.airspeedEst)),\(v(d.airspeed)),\(v(d.ias)),\(a(d.headingEst)),\(a(d.vvHeading))")
+        if let vw = d.wind, vw.fromVario {
+            let cw = d.windCircles
+            igc.writeComment(text: "SKYWIND,\(hms),\(v(cw?.speed)),\(a(cw?.fromDeg)),\(v(vw.speed)),\(a(vw.fromDeg))")
+        }
+    }
+
     private func handleFix(_ raw: Fix) {
         computer.onFix(raw: raw)
         igc?.writeFix(fix: computer.enrich(raw: raw))
         let d = computer.data
+        writeNettoComparison(d, raw.timeMs)
         if demo == nil { live.onFix(d, config: liveConfig) }   // never send the simulator's made-up positions
         if let idx = d.task.justTagged?.intValue { onTagged(idx, d) }
         updateLanding(d)
