@@ -153,35 +153,49 @@ final class RemoteButtons: NSObject {
 
     // MARK: brightness keys (AeroRemote "Brightness — brighter / darker")
 
-    private var briObs: NSObjectProtocol?
+    private var briTimer: Timer?
     private var keepBri: CGFloat = 0.5
     private var briResetting = false
     private var briLast: CGFloat = 0.5
+    private var briFrom: CGFloat?        // brightness before a change started
+    private var briSince = Date()
 
-    /// iOS acts on brightness keys itself (one step is 1/16 of the range) and tells apps only that the brightness
-    /// changed. A sudden one-step jump is taken as the key; slow or small changes (the Control Centre slider, auto
-    /// brightness) are real and kept. The screen is kept a step below full and above dark, or a key would change nothing.
+    /// iOS acts on brightness keys itself (one step is 1/16 of the range, faded in over a moment) and tells apps
+    /// nothing about the key. SkyNav looks at the brightness 8 times a second: a change that starts from rest and
+    /// ends within half a second, about one step in size, is taken as the key; slower or bigger changes (the Control
+    /// Centre slider, auto brightness) are real and kept. The screen is kept a step below full and above dark, or a
+    /// key would change nothing. (Dec 2026: watching only for "brightness changed" notices missed the key.)
     private func brightnessKeys(_ on: Bool) {
-        if let o = briObs { NotificationCenter.default.removeObserver(o); briObs = nil }
+        briTimer?.invalidate(); briTimer = nil; briFrom = nil
         guard on else { return }
         keepBri = min(max(UIScreen.main.brightness, 0.07), 0.93)
         setBrightness(keepBri)
-        briObs = NotificationCenter.default.addObserver(forName: UIScreen.brightnessDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self, !self.briResetting else { return }
-            let n = UIScreen.main.brightness
-            let d = n - self.briLast
-            self.briLast = n
-            if d > 0.035 && d < 0.1, RemoteKeys.key("bri+") { self.setBrightness(self.keepBri) }
-            else if d < -0.035 && d > -0.1, RemoteKeys.key("bri-") { self.setBrightness(self.keepBri) }
-            else { self.keepBri = min(max(n, 0.07), 0.93) }   // a real change (slider, auto brightness): kept
+        briTimer = Timer.scheduledTimer(withTimeInterval: 0.125, repeats: true) { [weak self] _ in self?.briTick() }
+    }
+
+    private func briTick() {
+        if briResetting { return }
+        let n = UIScreen.main.brightness
+        let moving = abs(n - briLast) > 0.002
+        briLast = n
+        if moving {
+            if briFrom == nil { briFrom = keepBri; briSince = Date() }
+            return
         }
+        guard let from = briFrom else { return }
+        briFrom = nil
+        let d = n - from
+        let quick = Date().timeIntervalSince(briSince) < 0.9
+        if quick && d > 0.03 && d < 0.12, RemoteKeys.key("bri+") { setBrightness(keepBri) }
+        else if quick && d < -0.03 && d > -0.12, RemoteKeys.key("bri-") { setBrightness(keepBri) }
+        else { keepBri = min(max(n, 0.07), 0.93) }   // a real change (slider, auto brightness): kept
     }
 
     private func setBrightness(_ v: CGFloat) {
         briResetting = true
         UIScreen.main.brightness = v
         briLast = v
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.briResetting = false; self.briLast = UIScreen.main.brightness }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.briResetting = false; self.briLast = UIScreen.main.brightness; self.briFrom = nil }
     }
     private var keyboardsWatched = false
 
