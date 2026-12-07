@@ -170,22 +170,29 @@ final class RemoteButtons: NSObject {
         guard on else { return }
         keepBri = min(max(UIScreen.main.brightness, 0.07), 0.93)
         setBrightness(keepBri)
+        briStill = 0
         briTimer = Timer.scheduledTimer(withTimeInterval: 0.125, repeats: true) { [weak self] _ in self?.briTick() }
     }
+
+    private var briStill = 0
 
     private func briTick() {
         if briResetting { return }
         let n = UIScreen.main.brightness
-        let moving = abs(n - briLast) > 0.002
+        let before = briLast
         briLast = n
-        if moving {
-            if briFrom == nil { briFrom = keepBri; briSince = Date() }
+        if abs(n - before) > 0.002 {
+            // measured from where the screen really was (not where SkyNav last put it: iOS may have finished its own
+            // fade after SkyNav set it back, and then every other press was missed — iPad, Dec 2026)
+            if briFrom == nil { briFrom = before; briSince = Date() }
+            briStill = 0
             return
         }
-        guard let from = briFrom else { return }
+        briStill += 1
+        guard let from = briFrom, briStill >= 3 else { return }   // settled for ~0.4 s: iOS's fade is over
         briFrom = nil
         let d = n - from
-        let quick = Date().timeIntervalSince(briSince) < 0.9
+        let quick = Date().timeIntervalSince(briSince) < 1.5
         if quick && d > 0.03 && d < 0.12, RemoteKeys.key("bri+") { setBrightness(keepBri) }
         else if quick && d < -0.03 && d > -0.12, RemoteKeys.key("bri-") { setBrightness(keepBri) }
         else { keepBri = min(max(n, 0.07), 0.93) }   // a real change (slider, auto brightness): kept
@@ -194,8 +201,11 @@ final class RemoteButtons: NSObject {
     private func setBrightness(_ v: CGFloat) {
         briResetting = true
         UIScreen.main.brightness = v
-        briLast = v
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.briResetting = false; self.briLast = UIScreen.main.brightness; self.briFrom = nil }
+        // set again a moment later, in case iOS was still fading towards the key's level
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { UIScreen.main.brightness = v }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            self.briResetting = false; self.briLast = UIScreen.main.brightness; self.briFrom = nil; self.briStill = 0
+        }
     }
     private var keyboardsWatched = false
 
