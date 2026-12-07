@@ -25,7 +25,15 @@ class GpsSource(private val ctx: Context, private val handler: Handler, private 
     private var prev: Location? = null
     private val altConverter by lazy { if (Build.VERSION.SDK_INT >= 34) AltitudeConverter() else null }
 
-    private val listener = LocationListener { loc -> handle(loc) }
+    // A full LocationListener, not the one-line lambda: on Android 8–10 the other three methods have no default body,
+    // so the first GPS status change crashed SkyNav there (AbstractMethodError, Huawei MediaPad on Android 8.0).
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(loc: android.location.Location) = handle(loc)
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+    }
 
     @SuppressLint("MissingPermission")
     fun start() {
