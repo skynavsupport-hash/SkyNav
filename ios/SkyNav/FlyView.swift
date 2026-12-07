@@ -108,22 +108,7 @@ struct FlyView: View {
                                          edgePadding: UIEdgeInsets(top: 80, left: 30, bottom: 80, right: 30), animated: true, completionHandler: nil)
         }
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
-        // In flight a pan pauses following and auto zoom; they come back by themselves 10 s after the last touch,
-        // and at once when you come back to SkyNav from another app (as Android's). On the ground the map stays.
-        .onReceive(NotificationCenter.default.publisher(for: .skyNavMapTouched)) { _ in lastMapTouch = Date() }
-        // whatever switched following off (a pan, a stray touch of a glove on a big iPad screen, Show area…): in flight
-        // it comes back once the map has been left alone for 10 s
-        .task {
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-                if !follow, engine.data.phase == FlightPhase.flying,
-                   lastMapTouch.map({ Date().timeIntervalSince($0) >= 10 }) ?? true { follow = true }
-            }
-        }
-        .onChange(of: follow) { f in if !f { lastMapTouch = Date() } }   // counts from when it was switched off
-        .onChange(of: scenePhase) { p in
-            if p == .active, engine.data.phase == FlightPhase.flying { follow = true }
-        }
+        .modifier(AutoFollow(follow: $follow, lastMapTouch: $lastMapTouch, engine: engine, scenePhase: scenePhase))
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .alert("Exit SkyNav?", isPresented: $confirmExit) {
             Button("Exit", role: .destructive) { engine.turnOff() }
@@ -440,3 +425,30 @@ struct VoicePanel: View {
     }
 }
 
+
+
+/// In flight, following comes back by itself (as Android's): 10 s after whatever switched it off (a pan, a stray touch
+/// of a glove on a big iPad screen, Show area…), and at once when you come back to SkyNav from another app. On the
+/// ground the map stays where you leave it. (Its own modifier: the flying screen's body is already long for the compiler.)
+private struct AutoFollow: ViewModifier {
+    @Binding var follow: Bool
+    @Binding var lastMapTouch: Date?
+    let engine: FlightEngine
+    let scenePhase: ScenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .skyNavMapTouched)) { _ in lastMapTouch = Date() }
+            .onChange(of: follow) { f in if !f { lastMapTouch = Date() } }   // counts from when it was switched off
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    let quiet = lastMapTouch.map { Date().timeIntervalSince($0) >= 10 } ?? true
+                    if !follow && quiet && engine.data.phase == FlightPhase.flying { follow = true }
+                }
+            }
+            .onChange(of: scenePhase) { p in
+                if p == .active && engine.data.phase == FlightPhase.flying { follow = true }
+            }
+    }
+}
