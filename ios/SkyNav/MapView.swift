@@ -527,8 +527,12 @@ struct SkyMapView: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             // the pilot moved the map: stop following until re-centred
-            if reason.contains(.gesturePan) {
-                DispatchQueue.main.async { self.parent.follow = false }
+            if reason.contains(.gesturePan) || reason.contains(.gesturePinch) || reason.contains(.gestureRotate) {
+                DispatchQueue.main.async {
+                    if reason.contains(.gesturePan) { self.parent.follow = false }
+                    // the flying screen brings following back 10 s after the last touch in flight
+                    NotificationCenter.default.post(name: .skyNavMapTouched, object: nil)
+                }
             }
         }
     }
@@ -681,4 +685,9 @@ final class OfflineDownloader: ObservableObject {
 enum MapZoomNudge {
     static var handler: ((Double) -> Void)?
     static func nudge(_ d: Double) { handler?(d) }
+}
+
+extension Notification.Name {
+    /// The pilot moved the map by hand (pan, pinch, rotate)
+    static let skyNavMapTouched = Notification.Name("skyNavMapTouched")
 }

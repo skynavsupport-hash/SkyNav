@@ -11,6 +11,9 @@ struct FlyView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var mapHandle = MapHandle()
     @State private var follow = true
+    /// last time the pilot moved the map by hand: in flight, following comes back 10 s after it (as Android's)
+    @State private var lastMapTouch: Date?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var sheet: Sheet?
     @State private var noReadout = false
     @State private var confirmExit = false
@@ -105,6 +108,17 @@ struct FlyView: View {
                                          edgePadding: UIEdgeInsets(top: 80, left: 30, bottom: 80, right: 30), animated: true, completionHandler: nil)
         }
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
+        // In flight a pan pauses following and auto zoom; they come back by themselves 10 s after the last touch,
+        // and at once when you come back to SkyNav from another app (as Android's). On the ground the map stays.
+        .onReceive(NotificationCenter.default.publisher(for: .skyNavMapTouched)) { _ in lastMapTouch = Date() }
+        .task(id: lastMapTouch) {
+            guard lastMapTouch != nil else { return }
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            if !Task.isCancelled, !follow, engine.data.phase == FlightPhase.flying { follow = true }
+        }
+        .onChange(of: scenePhase) { p in
+            if p == .active, engine.data.phase == FlightPhase.flying { follow = true }
+        }
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .alert("Exit SkyNav?", isPresented: $confirmExit) {
             Button("Exit", role: .destructive) { engine.turnOff() }

@@ -154,7 +154,9 @@ class FlightComputer {
             turnRate.add(fix.timeMs, KMath.toRadians(dTrk) / ((fix.timeMs - prevTrackMs) / 1000.0))
         }
         prevTrack = trk; prevTrackMs = fix.timeMs
-        if (!flying || wind == null || wind.fromVario) { nettoEstAvg.clear(); avgNettoEstAvg.clear(); return null to null }
+        // any wind will do: found in circles, or the Vector Vario's own (it used to switch off with a Vector Vario's wind,
+        // leaving both netto tiles empty when the vario's own netto didn't arrive)
+        if (!flying || wind == null) { nettoEstAvg.clear(); avgNettoEstAvg.clear(); return null to null }
         val gs = fix.groundSpeed
         val r = KMath.toRadians(trk)
         val ae = gs * kotlin.math.sin(r) - wind.east; val an = gs * kotlin.math.cos(r) - wind.north
