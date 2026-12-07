@@ -111,11 +111,16 @@ struct FlyView: View {
         // In flight a pan pauses following and auto zoom; they come back by themselves 10 s after the last touch,
         // and at once when you come back to SkyNav from another app (as Android's). On the ground the map stays.
         .onReceive(NotificationCenter.default.publisher(for: .skyNavMapTouched)) { _ in lastMapTouch = Date() }
-        .task(id: lastMapTouch) {
-            guard lastMapTouch != nil else { return }
-            try? await Task.sleep(nanoseconds: 10_000_000_000)
-            if !Task.isCancelled, !follow, engine.data.phase == FlightPhase.flying { follow = true }
+        // whatever switched following off (a pan, a stray touch of a glove on a big iPad screen, Show area…): in flight
+        // it comes back once the map has been left alone for 10 s
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                if !follow, engine.data.phase == FlightPhase.flying,
+                   lastMapTouch.map({ Date().timeIntervalSince($0) >= 10 }) ?? true { follow = true }
+            }
         }
+        .onChange(of: follow) { f in if !f { lastMapTouch = Date() } }   // counts from when it was switched off
         .onChange(of: scenePhase) { p in
             if p == .active, engine.data.phase == FlightPhase.flying { follow = true }
         }
