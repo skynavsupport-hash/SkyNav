@@ -124,6 +124,9 @@ class LineAssembler(private val onLine: (String) -> Unit) {
 class NmeaGps(private val onFix: (Fix) -> Unit) {
     private var ggaMsl: Double? = null; private var ggaSep = 0.0; private var ggaHdop = 2.0; private var ggaMs = 0L
     private var ggaTod = -1L
+    /** The last position given (lat, lon, ms) and course, for varios that send no course or speed. */
+    private var lastPos: Triple<Double, Double, Long>? = null
+    private var lastCourse: Double? = null
     /** The time of the last position given: varios that send RMC once per satellite system ($GPRMC, $GNRMC,
      *  $GLRMC… for the same second) would otherwise give the same fix two or three times a second. */
     private var lastRmcTod = -1L
@@ -183,8 +186,16 @@ class NmeaGps(private val onFix: (Fix) -> Unit) {
                 val ms = (day ?: (currentTimeMillis() / 86_400_000L * 86_400_000L)) + t
                 // height from the GGA of the same second (or a recent one)
                 val msl = ggaMsl?.takeIf { currentTimeMillis() - ggaMs < 3000 || ggaTod == t } ?: return
-                val spd = (f.getOrNull(7)?.toDoubleOrNull() ?: 0.0) * 0.514444
-                val crs = f.getOrNull(8)?.toDoubleOrNull() ?: 0.0
+                // some varios leave course (and speed) empty: then from the last position, as the phone's own GPS does
+                // (with course read as 0° every second, turns and so circling, wind and netto were never found)
+                val prev = lastPos
+                val dt = if (prev != null) (ms - prev.third) / 1000.0 else 0.0
+                val moved = if (prev != null) Geo.distance(prev.first, prev.second, lat, lon) else 0.0
+                val spd = f.getOrNull(7)?.toDoubleOrNull()?.let { it * 0.514444 }
+                    ?: if (prev != null && dt in 0.2..5.0) moved / dt else 0.0
+                val crs = f.getOrNull(8)?.toDoubleOrNull()
+                    ?: if (prev != null && moved >= 1.0) Geo.bearing(prev.first, prev.second, lat, lon) else (lastCourse ?: 0.0)
+                lastPos = Triple(lat, lon, ms); lastCourse = crs
                 lastRmcTod = t
                 onFix(Fix(ms, lat, lon, msl + ggaSep, msl, null, spd, crs, (ggaHdop * 4.0).toFloat().coerceIn(2f, 50f)))
             }

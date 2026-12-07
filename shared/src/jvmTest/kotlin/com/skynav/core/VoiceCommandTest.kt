@@ -113,6 +113,19 @@ class NmeaGpsTest {
         g.feed("\$GNRMC,101010.00,A,3351.200,S,07024.300,W,10.0,180.0,221126,,,A")
         assertEquals(1, got.size); assertEquals(-33.8533, got[0].lat, 1e-4); assertEquals(-70.405, got[0].lon, 1e-4)
     }
+    /** A vario that leaves course and speed empty: both from the positions (it was 0° and 0 m/s every second). */
+    @Test fun emptyCourseFromPositions() {
+        val got = ArrayList<Fix>()
+        val g = NmeaGps { got += it }
+        // heading east: 0.010' of longitude in one second at 48° N ≈ 12.4 m/s
+        g.feed("\$GPGGA,120000,4800.000,N,01100.000,E,1,08,0.9,1000.0,M,47.0,M,,")
+        g.feed("\$GPRMC,120000,A,4800.000,N,01100.000,E,,,231126,,")
+        g.feed("\$GPGGA,120001,4800.000,N,01100.010,E,1,08,0.9,1000.0,M,47.0,M,,")
+        g.feed("\$GPRMC,120001,A,4800.000,N,01100.010,E,,,231126,,")
+        assertEquals(2, got.size)
+        assertEquals(90.0, got[1].track, 1.0)
+        assertEquals(0.010 / 60 * 111_195.0 * kotlin.math.cos(Math.toRadians(48.0)), got[1].groundSpeed, 0.3)
+    }
     @Test fun xctracerOwnSentence() {
         val got = ArrayList<Fix>()
         val g = NmeaGps { got += it }
