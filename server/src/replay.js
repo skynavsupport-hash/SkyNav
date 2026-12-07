@@ -5,7 +5,7 @@ import { CUSPOTS } from "./cloudspots.js";
 // (no backticks or ${...}) because it is embedded in a page template in index.js.
 
 // shown on the page, so it is easy to see which version the browser is running
-export const REPLAY_BUILD = "2026-12-05a";
+export const REPLAY_BUILD = "2026-12-07a";
 
 // Pure part: IGC parsing and flight analysis (tested with node, see server/test/replay.test.mjs)
 export const REPLAY_CORE = String.raw`
@@ -221,8 +221,24 @@ function nettoCompare(f,A){
   var wd=W.length>=3 ? {n:W.length, sb:W.reduce(function(a,x){ return a+(x.es-x.vs); },0)/W.length, sm:W.reduce(function(a,x){ return a+Math.abs(x.es-x.vs); },0)/W.length,
     dm:W.filter(function(x){ return x.ed!=null&&x.vd!=null&&x.vs>1.5; }).reduce(function(a,x,i,arr){ return a+Math.abs(ang(x.ed,x.vd))/arr.length; },0),
     dn:W.filter(function(x){ return x.ed!=null&&x.vd!=null&&x.vs>1.5; }).length} : null;
+  // The same after averaging both over 10 s and 20 s and lining them up in time (best shift within ±5 s): second by
+  // second the estimate jitters more and reacts about a second later, which hides how well they agree over a thermal
+  // or a glide (Ketan's flight, 5 Dec: 45 % within 0.3 m/s second by second, 82 % at 10 s, 89 % at 20 s)
+  var aligned=function(w){
+    if(L.length<60) return null;
+    var t0=L[0].t, n=Math.round((L[L.length-1].t-t0)/1000)+1, E=new Array(n), V=new Array(n);
+    L.forEach(function(x){ var i=Math.round((x.t-t0)/1000); E[i]=x.est; V[i]=x.vv; });
+    var avg=function(a){ var o=new Array(n); for(var i=0;i<n;i++){ var s=0,c=0; for(var j=Math.max(0,i-w+1);j<=i;j++) if(a[j]!=null){ s+=a[j]; c++; } o[i]=c>=w/2?s/c:null; } return o; };
+    var Ea=avg(E), Va=avg(V), best=null;
+    for(var k=-5;k<=5;k++){ var d=[];
+      for(var i=0;i<n;i++){ var j=i+k; if(j<0||j>=n||Ea[j]==null||Va[i]==null) continue; d.push(Ea[j]-Va[i]); }
+      if(d.length<30) continue;
+      var bias=d.reduce(function(a,b){return a+b;},0)/d.length, mae=d.reduce(function(a,b){return a+Math.abs(b);},0)/d.length;
+      var r={n:d.length, bias:bias, mae:mae, within:d.filter(function(x){ return Math.abs(x)<=0.3; }).length/d.length, shift:k};
+      if(!best||r.mae<best.mae) best=r; }
+    return best; };
   return {all:L.length>=20?stat(L):null, glide:stat(L.filter(function(x){ return !inTh(x.t); })), circ:stat(L.filter(function(x){ return inTh(x.t); })),
-    asBias:asd, asMae:asm, head:hd, wind:wd, L:L, W:W};
+    a10:aligned(10), a20:aligned(20), asBias:asd, asMae:asm, head:hd, wind:wd, L:L, W:W};
 }
 function nettoSvg(L){   // both nettos over the flight (estimate dashed)
   var W=300, H=80, t0=L[0].t, t1=L[L.length-1].t, lo=-3, hi=3;
@@ -1459,7 +1475,9 @@ function showInsights(on){
     var row=function(name,x){ return x ? '<tr><td>'+name+'</td><td>'+(x.bias>=0?'+':'')+x.bias.toFixed(2)+' m/s average, ±'+x.mae.toFixed(2)+' typical; within 0.3 m/s '+Math.round(x.within*100)+'% of the time</td></tr>' : ''; };
     var sg=function(x,d){ return (x>=0?'+':'')+x.toFixed(d); };
     h+='<h3>≈ SkyNav estimates vs Vector Vario</h3><table>'+
-      (nc.all?'<tr><td colspan="2"><b>Netto</b></td></tr>'+row('Whole flight',nc.all)+row('On glides',nc.glide)+row('Circling',nc.circ):'')+
+      (nc.all?'<tr><td colspan="2"><b>Netto</b>, second by second</td></tr>'+row('Whole flight',nc.all)+row('On glides',nc.glide)+row('Circling',nc.circ):'')+
+      (nc.a10||nc.a20?'<tr><td colspan="2"><b>Netto</b>, both averaged and lined up in time (what matters over a thermal or a glide)</td></tr>'+
+        row('Averaged 10 s',nc.a10)+row('Averaged 20 s',nc.a20):'')+
       (nc.asBias!=null?'<tr><td>Airspeed</td><td>'+sg(nc.asBias*3.6,1)+' km/h average vs the vario\'s TAS, ±'+(nc.asMae*3.6).toFixed(1)+' typical</td></tr>':'')+
       (nc.head?'<tr><td>Heading (glides)</td><td>'+sg(nc.head.bias,0)+'° average vs its compass, ±'+nc.head.mae.toFixed(0)+'° typical</td></tr>':'')+
       (nc.wind?'<tr><td>Wind (from circles)</td><td>speed '+sg(nc.wind.sb*3.6,1)+' km/h average vs measured, ±'+(nc.wind.sm*3.6).toFixed(1)+' typical'+

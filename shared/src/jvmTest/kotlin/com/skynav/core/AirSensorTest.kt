@@ -122,7 +122,7 @@ class AirSensorTest {
         repeat(12000) { i ->
             s = sim.step(0.1); t += 100
             fc.onPressure(1013.25 * Math.pow(1 - s.altitude / 44330.0, 5.255), t)
-            truth.addLast(s.vario + if (s.circling) 1.3 else 1.1); while (truth.size > 30) truth.removeFirst()
+            truth.addLast(s.vario + if (s.circling) 1.3 else 1.1); while (truth.size > 50) truth.removeFirst()   // 5 s, as the estimate
             if (i % 10 == 9) {
                 fc.onFix(Fix(t, s.lat, s.lon, s.altitude, s.altitude, null, s.groundSpeed, s.track, 4f))
                 val e = fc.data.nettoEst

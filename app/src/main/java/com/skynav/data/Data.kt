@@ -332,7 +332,7 @@ class Settings(ctx: Context) {
 
     /** Averaging time of netto: the Vector Vario's and SkyNav's estimate alike, seconds. */
     var nettoAvgSec: Int
-        get() = p.getInt("nettoAvg", 3)
+        get() = p.getInt("nettoAvg", 5)
         set(v) = p.edit().putInt("nettoAvg", v).apply()
 
     /** Averaging time of the L/D tile, seconds. */

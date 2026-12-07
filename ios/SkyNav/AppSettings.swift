@@ -188,7 +188,7 @@ final class AppSettings: ObservableObject {
     var landSplit: Bool { get { rd("landSplit", false) } set { put("landSplit", newValue) } }
     var textSize: Int { get { rd("textSize", 1) } set { put("textSize", newValue) } }
     var varioAvgSec: Double { get { rd("varioAvg", 1.0) } set { put("varioAvg", newValue) } }
-    var nettoAvgSec: Int { get { rd("nettoAvg", 3) } set { put("nettoAvg", newValue) } }
+    var nettoAvgSec: Int { get { rd("nettoAvg", 5) } set { put("nettoAvg", newValue) } }
     var avgSec: Int { get { rd("avgSec", 30) } set { put("avgSec", newValue) } }
     var altUnit: String { get { rd("uAlt", "M") } set { put("uAlt", newValue) } }
     var speedUnit: String { get { rd("uSpeed", "KMH") } set { put("uSpeed", newValue) } }

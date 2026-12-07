@@ -25,7 +25,7 @@ data class FlightData(
     /** Averaging time of [glideRatio], seconds (Settings: 5 s quick … 60 s steady). */
     val glideAvgSec: Int = 20,
     /** Netto's averaging time, s (Settings), for the netto tiles' names. */
-    val nettoAvgSec: Int = 3,
+    val nettoAvgSec: Int = 5,
     val wind: Wind? = null,
     /** From the vario's air sensors (null when it has none or they stopped): °C, %, m/s, °C per minute. */
     val airTemp: Double? = null,
@@ -42,7 +42,7 @@ data class FlightData(
     val vvGlide: Double? = null,
     val vvHeading: Double? = null,
     val gLoad: Double? = null,
-    /** SkyNav's own netto estimate for any vario (m/s, ~3 s average) and the airspeed it used (m/s): ground
+    /** SkyNav's own netto estimate for any vario (m/s, ~5 s average by default) and the airspeed it used (m/s): ground
      *  velocity minus the wind from circling, and the wing's polar. Null on the ground or before a wind is known. */
     val nettoEst: Double? = null,
     val airspeedEst: Double? = null,
@@ -132,12 +132,14 @@ class FlightComputer {
     /** Vario number on the tiles: smoothing time, s (Settings; the sound uses the instant value). */
     var varioAvgSec: Double = 1.0
     /** Netto (the Vector Vario's and SkyNav's estimate): averaging time, s (Settings). */
-    var nettoAvgSec: Int = 3
+    // 5 s by default (it was 3): a test flight against a Vector Vario showed SkyNav's estimate within 0.3 m/s of the
+    // vario's netto 63 % of the time at 5 s, 50 % at 3 s, for about a second more delay
+    var nettoAvgSec: Int = 5
         set(v) { field = v; nettoAvg.windowMs = v * 1000L; nettoEstAvg.windowMs = v * 1000L }
-    private val nettoAvg = RollingAverage(3_000)
+    private val nettoAvg = RollingAverage(5_000)
     /** The wing's speed polar for the netto estimate (Settings → Wing). */
     var polar: Polar = Polar.of("B")
-    private val nettoEstAvg = RollingAverage(3_000)
+    private val nettoEstAvg = RollingAverage(5_000)
     private var prevTrack = Double.NaN; private var prevTrackMs = 0L
     private val turnRate = RollingAverage(3_000)
 
