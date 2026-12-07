@@ -7,13 +7,19 @@ name: iPhone app (.ipa)
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Mac to build on (pick macos-15-intel when GitHub has no Apple-silicon Macs free)"
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-15-intel, macos-14]
 
 permissions:
   contents: write
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
