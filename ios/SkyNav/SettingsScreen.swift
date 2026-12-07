@@ -1024,7 +1024,8 @@ struct RemoteKeysSetup: View {
             ForEach(RemoteKeys.Act.allCases, id: \.self) { a in row(a) }
             if let n = note { Text(n).font(.system(size: 13)).foregroundStyle(Sky.text) }
             Text("On the flying screen: zoom works as the + / − buttons (an auto zoom becomes closer or wider). Panning leaves follow mode; " +
-                 "\"Back to my position\" follows you again. A key set to volume up or down: the phone's own volume button does the same.")
+                 "\"Back to my position\" follows you again. A key set to volume up or down: the phone's own volume button does the same. " +
+                 "Volume up not noticed? Turn the volume down a little first: at full volume it changes nothing.")
                 .font(.system(size: 12)).foregroundStyle(Sky.dim)
             HStack {
                 Spacer()

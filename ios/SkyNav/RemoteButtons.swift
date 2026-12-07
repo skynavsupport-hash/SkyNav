@@ -208,8 +208,14 @@ final class RemoteButtons: NSObject {
         }
     }
 
-    private func setVolume(_ v: Float) {
-        guard let slider = volView?.subviews.compactMap({ $0 as? UISlider }).first else { return }
+    private func setVolume(_ v: Float, retries: Int = 5) {
+        // the volume view makes its slider only once laid out: right after it's added (when SkyNav starts listening)
+        // there was none yet, so the volume stayed at maximum and "volume up" could never be noticed (iPad, Dec 2026)
+        volView?.setNeedsLayout(); volView?.layoutIfNeeded()
+        guard let slider = volView?.subviews.compactMap({ $0 as? UISlider }).first else {
+            if retries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.setVolume(v, retries: retries - 1) } }
+            return
+        }
         resetting = true
         slider.value = v
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.resetting = false }
