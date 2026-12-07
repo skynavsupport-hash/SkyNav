@@ -1019,13 +1019,14 @@ struct RemoteKeysSetup: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Pair the remote in the iPhone's Bluetooth settings first. Then tap an action and press the key you want for it. " +
-                 "An iPhone app sees only some keys: volume up/down, play/pause, next, previous, and the keys of remotes that work as a keyboard (arrows, Enter…). Others do nothing here.")
+                 "An iPhone app sees only some keys: volume up/down, brightness up/down, play/pause, next, previous, and the keys of remotes that work as a keyboard (arrows, Enter…). Others do nothing here.")
                 .font(.system(size: 13)).foregroundStyle(Sky.dim)
             ForEach(RemoteKeys.Act.allCases, id: \.self) { a in row(a) }
             if let n = note { Text(n).font(.system(size: 13)).foregroundStyle(Sky.text) }
             Text("On the flying screen: zoom works as the + / − buttons (an auto zoom becomes closer or wider). Panning leaves follow mode; " +
                  "\"Back to my position\" follows you again. A key set to volume up or down: the phone's own volume button does the same. " +
-                 "Volume up not noticed? Turn the volume down a little first: at full volume it changes nothing.")
+                 "Volume up not noticed? Turn the volume down a little first: at full volume it changes nothing. " +
+                 "With a key set to brightness up or down, SkyNav keeps the screen one step below full brightness (otherwise \"brighter\" changes nothing) and puts it back after each press.")
                 .font(.system(size: 12)).foregroundStyle(Sky.dim)
             HStack {
                 Spacer()

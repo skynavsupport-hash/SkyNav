@@ -24,7 +24,9 @@ enum AudioMode {
  * pressing them. iOS lets an app see three kinds of remote keys, and all three are learned the same way:
  *  - keys of remotes that work as a keyboard (arrows, Enter, page up/down, letters…), through GameController;
  *  - volume up / down (SkyNav catches the change and puts the volume back);
- *  - play/pause, next, previous (media remotes and headphone buttons; SkyNav's sound then stops mixing with music).
+ *  - play/pause, next, previous (media remotes and headphone buttons; SkyNav's sound then stops mixing with music);
+ *  - brightness up / down (AeroRemote and other media remotes): iOS changes the screen brightness itself, SkyNav notices
+ *    the one-step jump and puts the brightness back (so it keeps the screen a step below full, to see "brighter").
  * Other keys never reach an app on iPhone, so the learner simply doesn't see them.
  */
 enum RemoteKeys {
@@ -61,11 +63,14 @@ enum RemoteKeys {
     static var saved: [Act: String] { read(AppSettings.shared.remoteKeys) }
     static var usesMedia: Bool { saved.values.contains { ["play", "next", "prev"].contains($0) } }
     static var usesVolume: Bool { saved.values.contains { $0 == "vol+" || $0 == "vol-" } }
+    static var usesBrightness: Bool { saved.values.contains { $0 == "bri+" || $0 == "bri-" } }
 
     static func name(_ k: String) -> String {
         switch k {
         case "vol+": return "Volume up"
         case "vol-": return "Volume down"
+        case "bri+": return "Brightness up"
+        case "bri-": return "Brightness down"
         case "play": return "Play / pause"
         case "next": return "Next track"
         case "prev": return "Previous track"
@@ -143,6 +148,40 @@ final class RemoteButtons: NSObject {
         if !keyboardsWatched { keyboardsWatched = true; RemoteKeys.watchKeyboards() }
         headset(s.headsetKeys || RemoteKeys.usesMedia || RemoteKeys.learning)
         volumeButton(s.volumeKeyRemote || RemoteKeys.usesVolume || RemoteKeys.learning)
+        brightnessKeys(RemoteKeys.usesBrightness || RemoteKeys.learning)
+    }
+
+    // MARK: brightness keys (AeroRemote "Brightness — brighter / darker")
+
+    private var briObs: NSObjectProtocol?
+    private var keepBri: CGFloat = 0.5
+    private var briResetting = false
+    private var briLast: CGFloat = 0.5
+
+    /// iOS acts on brightness keys itself (one step is 1/16 of the range) and tells apps only that the brightness
+    /// changed. A sudden one-step jump is taken as the key; slow or small changes (the Control Centre slider, auto
+    /// brightness) are real and kept. The screen is kept a step below full and above dark, or a key would change nothing.
+    private func brightnessKeys(_ on: Bool) {
+        if let o = briObs { NotificationCenter.default.removeObserver(o); briObs = nil }
+        guard on else { return }
+        keepBri = min(max(UIScreen.main.brightness, 0.07), 0.93)
+        setBrightness(keepBri)
+        briObs = NotificationCenter.default.addObserver(forName: UIScreen.brightnessDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, !self.briResetting else { return }
+            let n = UIScreen.main.brightness
+            let d = n - self.briLast
+            self.briLast = n
+            if d > 0.035 && d < 0.1, RemoteKeys.key("bri+") { self.setBrightness(self.keepBri) }
+            else if d < -0.035 && d > -0.1, RemoteKeys.key("bri-") { self.setBrightness(self.keepBri) }
+            else { self.keepBri = min(max(n, 0.07), 0.93) }   // a real change (slider, auto brightness): kept
+        }
+    }
+
+    private func setBrightness(_ v: CGFloat) {
+        briResetting = true
+        UIScreen.main.brightness = v
+        briLast = v
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.briResetting = false; self.briLast = UIScreen.main.brightness }
     }
     private var keyboardsWatched = false
 
