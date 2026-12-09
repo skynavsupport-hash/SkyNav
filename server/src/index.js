@@ -94,6 +94,19 @@ async function handle(req, env) {
     }
     const hub = env.HUB.get(env.HUB.idFromName("global"));
     if (url.pathname === "/privacy" || url.pathname === "/privacy/") return new Response(site(privacyPage(env), "", { wrap: 800, mail: mailOf(env) }), { headers: HTML });
+    // India airspace (OpenAir) converted from the official eAIP every week by .github/workflows/india-airspace.yml:
+    // served from the repository, kept 6 h at the edge
+    if (url.pathname === "/airspace/india.txt") {
+      const cache = caches.default, key = new Request("https://skynav.co.in/airspace/india.txt");
+      let r = await cache.match(key);
+      if (!r) {
+        const g = await fetch("https://raw.githubusercontent.com/skynavsupport-hash/SkyNav/main/airspace/india.txt");
+        if (!g.ok) return new Response("India airspace not available right now", { status: 503 });
+        r = new Response(await g.text(), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=21600", "access-control-allow-origin": "*" } });
+        await cache.put(key, r.clone());
+      }
+      return r;
+    }
     if (url.pathname === "/delete-data" || url.pathname === "/delete-data/") return new Response(site(deleteDataPage(env), "", { wrap: 800, mail: mailOf(env) }), { headers: HTML });
     if (url.pathname === "/guide" || url.pathname === "/guide/" || url.pathname === "/help") return new Response(guideHtml(env), { headers: HTML });
     // kk7 thermal and skyway tiles for the web pages, through here and cached a week, so kk7 serves each tile once for

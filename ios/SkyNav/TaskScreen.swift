@@ -38,6 +38,7 @@ enum TaskLibrary {
 struct TaskFilesView: View {
     @EnvironmentObject var engine: FlightEngine
     @State private var importing = false
+    @State private var indiaBusy = false
     @State private var scanning = false
     @State private var showQr = false
     @State private var picking = false
@@ -103,6 +104,13 @@ struct TaskFilesView: View {
                     if !engine.airspaceList.isEmpty { Button("Clear") { confirmClear = "airspace" }.buttonStyle(.borderless) }
                 }
                 Button { importing = true } label: { Label("Import airspace file (OpenAIR)", systemImage: "doc") }
+                Button {
+                    indiaBusy = true
+                    _Concurrency.Task { @MainActor in engine.status = await engine.downloadIndiaAirspace(); indiaBusy = false }
+                } label: { Label(indiaBusy ? "Downloading…" : "Download India airspace (official AAI eAIP)", systemImage: "arrow.down.circle") }
+                .disabled(indiaBusy)
+                Text("India airspace: control zones and areas, ATZs, prohibited, restricted and danger areas and TRA/TSA from the AIP of the Airports Authority of India, updated every 28 days (it replaces the airspace loaded now). TRA/TSA count only when activated (AUP/UUP), and NOTAMs and AIP supplements aren't included: check them before you fly.")
+                    .font(.system(size: 12)).foregroundStyle(Sky.dim)
                 Text("Warnings: restricted, danger, prohibited and controlled airspace (A–D, CTR, TMA, TMZ/RMZ), as set in Settings → Airspace warnings. Flight levels use standard pressure, so they're approximate.")
                     .font(.system(size: 12)).foregroundStyle(Sky.dim)
             }

@@ -1,0 +1,51 @@
+# India airspace for SkyNav from the official eAIP (Airports Authority of India): downloads the current edition's
+# airspace pages, converts them to OpenAir (tools/eaip) and keeps airspace/india.txt up to date. The app downloads it
+# through skynav.co.in/airspace/india.txt. Runs every week (a new AIRAC edition comes every 28 days) or by hand.
+name: India airspace (eAIP)
+
+on:
+  schedule:
+    - cron: "23 3 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the current edition
+        id: ed
+        run: |
+          for line in $(python3 tools/eaip/edition.py | tr ' ' '|'); do
+            f=${line%%|*}; d=${line##*|}
+            if curl -fsS -o /dev/null -A "Mozilla/5.0 SkyNav" "https://aim-india.aai.aero.in/eaip/$f/eAIP/Menu-en-GB.html"; then
+              echo "folder=$f" >> $GITHUB_OUTPUT; echo "date=$d" >> $GITHUB_OUTPUT; echo "edition $f ($d)"; exit 0
+            fi
+          done
+          echo "::error::no eAIP edition found"; exit 1
+      - name: Download its airspace pages
+        run: |
+          mkdir eaip && cd eaip
+          B="https://aim-india.aai.aero.in/eaip/${{ steps.ed.outputs.folder }}/eAIP"
+          curl -fsS -A "Mozilla/5.0 SkyNav" "$B/Menu-en-GB.html" -o menu.html
+          for p in "ENR 2.1" "ENR 2.2" "ENR 5.1" "ENR 5.2"; do
+            curl -fsS --retry 3 -A "Mozilla/5.0 SkyNav" "$B/IN-${p// /%20}-en-GB.html" -o "IN-$p.html"
+          done
+          grep -oE "IN-AD 2\.1[A-Z]{4}-en-GB\.html" menu.html | sort -u > ad.txt
+          while read f; do curl -fsS --retry 2 -A "Mozilla/5.0 SkyNav" "$B/${f// /%20}" -o "$f" || echo "failed $f"; sleep 0.2; done < ad.txt
+      - name: Convert
+        run: |
+          pip install --quiet beautifulsoup4 lxml
+          mkdir -p airspace
+          python3 tools/eaip/eaip_india.py eaip airspace/india.txt "${{ steps.ed.outputs.folder }} effective ${{ steps.ed.outputs.date }}" | tee report.txt
+          test $(grep -c "^AC " airspace/india.txt) -gt 200    # a broken download must not replace a good file
+      - name: Keep it
+        run: |
+          git add airspace/india.txt
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git -c user.name=skynav-bot -c user.email=bot@skynav.co.in commit -qm "India airspace: eAIP ${{ steps.ed.outputs.folder }} ($(grep -c '^AC ' airspace/india.txt) areas)"
+          git push

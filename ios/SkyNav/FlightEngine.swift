@@ -855,6 +855,23 @@ final class FlightEngine: ObservableObject {
         }
     }
 
+    /// Task screen → India airspace: the official eAIP (Airports Authority of India), converted every week on the
+    /// SkyNav server; replaces the airspace loaded now.
+    @MainActor func downloadIndiaAirspace() async -> String {
+        guard let url = URL(string: "https://skynav.co.in/airspace/india.txt") else { return "" }
+        do {
+            let (data, resp) = try await URLSession.shared.data(from: url)
+            guard (resp as? HTTPURLResponse)?.statusCode == 200, let text = String(data: data, encoding: .utf8) else {
+                return "Couldn't download the India airspace: server answered \((resp as? HTTPURLResponse)?.statusCode ?? 0)"
+            }
+            let r = importText(text, name: "india.txt")
+            let ed = text.range(of: #"effective \d{4}-\d{2}-\d{2}"#, options: .regularExpression).map { String(text[$0].dropFirst(10)) }
+            return r.hasSuffix("airspaces loaded") ? "India airspace loaded: " + r.replacingOccurrences(of: " airspaces loaded", with: " areas") + (ed.map { " (eAIP of \($0))" } ?? "") : r
+        } catch {
+            return "Couldn't download the India airspace: no connection"
+        }
+    }
+
     /// Task screen → Clear waypoints / airspace.
     func clearWaypoints() {
         waypointList = []; wptVersion += 1
