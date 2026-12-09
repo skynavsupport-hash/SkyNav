@@ -274,7 +274,8 @@ private struct TaskEventBanner: View {
     @State private var closed: Int64 = 0
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { t in
-            if let e = event, e.atMs != closed {
+            // the start is shown once, by the green TASK STARTED banner (with the next turnpoint and its distance)
+            if let e = event, e.atMs != closed, e.kind != .started {
                 let life: Int64 = e.kind == .goal ? 30_000 : 6_000
                 if Int64(t.date.timeIntervalSince1970 * 1000) - e.atMs < life { banner(e) }
             }
@@ -316,11 +317,12 @@ private struct StartBanner: View {
         if let task, task.sssIndex >= 0 {
             let t = d.task
             if t.started {
-                if let at = t.startCrossedMs?.int64Value, now - at <= 10_000 {
+                // (a start "in the future": the simulator's clock runs ahead of the phone's; once it stops, gone at once)
+                if let at = t.startCrossedMs?.int64Value, now - at <= 10_000, now >= at - 2_000 {
                     let blink = now - at < 3_000 && (now / 500) % 2 == 0
                     VStack(spacing: 2) {
                         Text("TASK STARTED").font(Condensed.font(24)).foregroundStyle(.black)
-                        bannerText("Start time " + Self.hms.string(from: Date(timeIntervalSince1970: Double(at) / 1000)) + " · next: \(t.nextName)", 19, .semibold)
+                        bannerText("Start time " + Self.hms.string(from: Date(timeIntervalSince1970: Double(at) / 1000)) + " · next: \(t.nextName)" + (t.distanceToNext > 0 ? " " + Fmt.shared.distStr(m: t.distanceToNext) : ""), 19, .semibold)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity)
                     .background(Sky.climb.opacity(blink ? 0.7 : 0.5), in: RoundedRectangle(cornerRadius: 14))

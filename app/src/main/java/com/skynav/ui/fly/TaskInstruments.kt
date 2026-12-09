@@ -134,13 +134,14 @@ fun StartBanner(d: FlightData, task: com.skynav.core.Task?, windowMin: Int, modi
     val startedAt = t.startCrossedMs
     if (t.started) {
         // shown 10 s (blinking the first 3), see-through so the map shows under it
-        if (startedAt == null || nowMs - startedAt > 10_000) return
+        // (a start "in the future": the simulator's clock runs ahead of the phone's; once it stops, gone at once)
+        if (startedAt == null || nowMs - startedAt > 10_000 || nowMs < startedAt - 2_000) return
         val blink = nowMs - startedAt < 3_000 && (nowMs / 500) % 2 == 0L
         Column(modifier.fillMaxWidth().background(Sky.climb.copy(alpha = if (blink) 0.7f else 0.5f), RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("TASK STARTED", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 24.sp, fontFamily = com.skynav.ui.Condensed)
             Text("Start time " + java.text.SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(java.util.Date(startedAt)) +
-                " · next: ${t.nextName}", color = Color.Black, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, textAlign = TextAlign.Center)
+                " · next: ${t.nextName}" + (if (t.distanceToNext > 0) " ${Fmt.distStr(t.distanceToNext)}" else ""), color = Color.Black, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, textAlign = TextAlign.Center)
         }
         return
     }

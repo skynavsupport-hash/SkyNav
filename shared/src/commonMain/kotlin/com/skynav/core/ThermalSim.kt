@@ -42,6 +42,8 @@ class ThermalSim(
     /** Turns to make in this thermal (tour: 3–5, else until 450 m gained). */
     private var turnsHere = 99.0
     private var corner = 0
+    /** On the last leg with height enough to glide in: no more thermals, straight to the goal (as a pilot would). */
+    var finalGlide = false; private set
     /** Gliding down to land (the tour flown, or after 25 minutes). */
     var landing = false; private set
     /** Circling in a thermal now (the demo's fast forward drops back to real time for these). */
@@ -88,9 +90,13 @@ class ThermalSim(
             if (route == null && t > 25 * 60 && !circling) landing = true
         }
         if (landing) return land(dt)
+        // the last leg: as soon as the height is enough to glide to the goal (over the ground on the way), leave the
+        // thermal and go — a pilot doesn't climb more than he needs (Dec 2026: it climbed on and landed short)
+        if (tour && !finalGlide && canGlideHome()) { finalGlide = true; circling = false }
         val dx = thermal.x - x; val dy = thermal.y - y
         val dist = hypot(dx, dy)
-        if (!circling) {
+        if (finalGlide) heading = headingToGoal()
+        else if (!circling) {
             // fly straight at the thermal, then roll in just before reaching it (a little off-centre)
             heading = atan2(dx, dy)
             if (dist < 45) {
@@ -131,9 +137,45 @@ class ThermalSim(
      */
     fun glideAhead(dt: Double) {
         if (!tour || route == null || circling || landing || landed) return
-        if (hypot(thermal.x - x, thermal.y - y) < 700) return
+        if (finalGlide) { val (ge, gn) = groundPos(); val (cx, cy, r) = corners.last(); if (hypot(cx - ge, cy - gn) - r < 700) return }
+        else if (hypot(thermal.x - x, thermal.y - y) < 700) return
         x += airspeed * sin(heading) * dt
         y += airspeed * cos(heading) * dt
+    }
+
+    private fun groundPos(): Pair<Double, Double> = (x + windEast * t) to (y + windNorth * t)
+    private fun groundAtXY(e: Double, n: Double): Double {
+        val lat = lat0 + n / 111_320.0; val lon = lon0 + e / (111_320.0 * cos(KMath.toRadians(lat0)))
+        return runCatching { groundAt?.invoke(lat, lon) }.getOrNull() ?: ground0
+    }
+
+    /** Ground speed towards the goal, and the air heading that keeps the track on it (wind allowed for). */
+    private fun goalVector(): Triple<Double, Double, Double> {
+        val (ge, gn) = groundPos(); val (cx, cy, _) = corners.last()
+        val d = hypot(cx - ge, cy - gn).coerceAtLeast(1.0)
+        val ue = (cx - ge) / d; val un = (cy - gn) / d
+        val along = windEast * ue + windNorth * un
+        val pe = windEast - along * ue; val pn = windNorth - along * un      // crosswind
+        val fwd = sqrt((airspeed * airspeed - pe * pe - pn * pn).coerceAtLeast(1.0))
+        return Triple(fwd + along, -pe + fwd * ue, -pn + fwd * un)          // ground speed, air vector east/north
+    }
+    private fun headingToGoal(): Double { val (_, ae, an) = goalVector(); return atan2(ae, an) }
+
+    /** On the last leg, high enough to reach the goal's cylinder with 150 m to spare over it and 100 m over the ground
+     *  on the way (checked at 4 points along the line)? */
+    private fun canGlideHome(): Boolean {
+        if (corner != corners.size - 1) return false
+        val (ge, gn) = groundPos(); val (cx, cy, r) = corners.last()
+        val d = (hypot(cx - ge, cy - gn) - r * 0.8).coerceAtLeast(0.0)
+        val gs = goalVector().first
+        if (gs < 3.0) return false
+        val sinkPerM = 1.1 / gs
+        if (alt - d * sinkPerM < groundAtXY(cx, cy) + 150) return false
+        for (k in 1..4) {
+            val f = k / 5.0
+            if (alt - d * f * sinkPerM < groundAtXY(ge + (cx - ge) * f, gn + (cy - gn) * f) + 100) return false
+        }
+        return true
     }
 
     private fun aglHere(): Double {
@@ -142,8 +184,8 @@ class ThermalSim(
         return alt - (runCatching { groundAt?.invoke(lat, lon) }.getOrNull() ?: ground0)
     }
 
-    /** The landing: a spiral at 5 m/s to 250 m above the ground, then a straight glide (the last 60 m into
-     *  wind), stopping on the ground. */
+    /** The landing, at the goal (or where the tour ended): a spiral at 4 m/s to 250 m above the ground, then slow
+     *  circles down to 60 m, all over the same spot (drifting with the wind), then a short final into wind. */
     private fun land(dt: Double): State {
         val ge = x + windEast * t; val gn = y + windNorth * t
         val lat = lat0 + gn / 111_320.0
@@ -152,9 +194,10 @@ class ThermalSim(
         val agl = alt - ground
         if (agl <= 0.5) { alt = ground; landed = true; lastLat = lat; lastLon = lon; vario = 0.0
             return State(lat, lon, alt, 0.0, 0.0, KMath.toDegrees(heading), false) }
-        // into wind for the final, else on along the way it was going
-        if (agl < 60) heading = atan2(-windEast, -windNorth)
-        val sink = if (agl > 250) 5.0 else 1.1   // a spiral down to 250 m, then the approach glide
+        // circles over the landing spot, then into wind for the last 60 m (it used to glide on for kilometres and
+        // came down on a hillside far from the goal)
+        if (agl < 60) heading = atan2(-windEast, -windNorth) else heading += turnDir * turnRate * dt
+        val sink = when { agl > 250 -> 4.0; agl >= 60 -> 1.4; else -> 1.1 }
         vario = -sink + 0.15 * sin(t * 1.3)
         alt += vario * dt
         x += airspeed * sin(heading) * dt

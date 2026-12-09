@@ -1328,6 +1328,8 @@ private fun TaskEventBanner(modifier: Modifier = Modifier) {
         if (shown == e) shown = null
     }
     val e = shown ?: return
+    // the start is shown once, by the green TASK STARTED banner (with the next turnpoint and its distance)
+    if (e.kind == com.skynav.service.TaskEvent.Kind.STARTED) return
     val (title, colour) = when (e.kind) {
         com.skynav.service.TaskEvent.Kind.GOAL -> "GOAL!  ${e.name}" to Color(0x800A9D58)
         com.skynav.service.TaskEvent.Kind.ESS -> "ESS  ${e.name}  ✓" to Color(0x800A9D58)

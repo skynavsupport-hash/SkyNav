@@ -725,6 +725,7 @@ class FlightService : LifecycleService() {
         if (demo == null) return
         handler.removeCallbacks(demoTick)
         demo = null
+        FlyQuiet.stop(applicationContext)
         mates = emptyList(); demoThermals.clear(); testPlane = null; testCase = 0
         FlightRepository.setTraffic(emptyList()); FlightRepository.setFlightNear(null); FlightRepository.setTrafficAlert(null)
         com.skynav.core.TaskClock.offsetMs = 0
@@ -745,7 +746,9 @@ class FlightService : LifecycleService() {
     private fun onPhase(phase: FlightPhase, d: FlightData) {
         when (phase) {
             FlightPhase.FLYING -> {
-                if (demo == null) { openIgc(); wasFlying = true; FlyQuiet.start(applicationContext) }   // quiet in flight
+                if (demo == null) { openIgc(); wasFlying = true }
+                // quiet in flight: in the RealTime simulator too, as in a real flight (it ends on landing or stop)
+                FlyQuiet.start(applicationContext)
                 // Write the buffered launch run, then start the audio
                 preTakeoff.forEach { f ->
                     igc?.writeFix(f)
@@ -1074,6 +1077,7 @@ class FlightService : LifecycleService() {
         FlyQuiet.stop(applicationContext)
         handler.removeCallbacks(demoTick)
         demo = null
+        FlyQuiet.stop(applicationContext)
         FlightRepository.setDemo(false)
         gps.stop()
         baro.stop()
