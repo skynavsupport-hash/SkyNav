@@ -349,9 +349,12 @@ private const val GAP = 0.008f
 private fun snapTo(v: Float, cands: List<Float>, thr: Float): Float? =
     cands.minByOrNull { kotlin.math.abs(it - v) }?.takeIf { kotlin.math.abs(it - v) < thr }
 
-// ---- Edit grid: 12 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
+// ---- Edit grid: 24 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
 // keep an even gap; sizes therefore come in steps and equal sizes are easy to reach.
-const val GRID_COLS = 12
+const val GRID_COLS = 24
+/** Narrowest tile: 3 of the 24 columns, so 8 tiles fit side by side (was 2 of 12: 6). Old layouts (12 columns) keep
+ *  their places and sizes exactly: every old column is two new ones. */
+const val MIN_COLS = 3
 const val GRID_ROWS = 40
 private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
@@ -366,7 +369,7 @@ var gridTopRows = 0
 typealias Cells = com.skynav.core.GridBlock
 
 fun cellsOf(t: TileSpec): Cells {
-    val cols = kotlin.math.round((t.w + 2 * GM_X) / GW).toInt().coerceIn(2, GRID_COLS)
+    val cols = kotlin.math.round((t.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS)
     val rows = kotlin.math.round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS + gridTopRows)
     val col = kotlin.math.round((t.x - GM_X) / GW).toInt().coerceIn(0, GRID_COLS - cols)
     val row = kotlin.math.round((t.y - GM_Y) / GH).toInt().coerceIn(-gridTopRows, GRID_ROWS - rows)
@@ -380,7 +383,7 @@ fun gridMove(raw: TileSpec): TileSpec { val c = cellsOf(raw); return raw.onCells
 
 /** Resize on the grid from the bottom-right corner: the top-left corner stays where it is. */
 fun gridResize(start: Cells, raw: TileSpec, base: TileSpec): TileSpec {
-    val cols = kotlin.math.round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(2, GRID_COLS - start.col)
+    val cols = kotlin.math.round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS - start.col)
     val rows = kotlin.math.round((raw.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS - start.row)
     return base.onCells(start.copy(cols = cols, rows = rows))
 }
@@ -555,7 +558,7 @@ fun FreeTiles(
         if (editing) {
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val faint = Sky.text.copy(alpha = 0.10f); val mid = Sky.text.copy(alpha = 0.22f)
-                for (k in 1 until GRID_COLS) { val x = size.width * k / GRID_COLS; drawLine(if (k % 3 == 0) mid else faint, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f) }
+                for (k in 1 until GRID_COLS) { val x = size.width * k / GRID_COLS; drawLine(if (k % 6 == 0) mid else faint, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f) }
                 for (k in (1 - topRows) until GRID_ROWS) { val y = top + H * k / GRID_ROWS; drawLine(if (k % 4 == 0) mid else faint, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f) }
             }
         }
@@ -789,7 +792,7 @@ fun FreeTiles(
                 if (idx < 0) TextButton(enabled = chosen.isNotEmpty(), onClick = {
                     remember0()
                     val add = chosen.mapIndexed { k, inst ->
-                        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % 3) * 4, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 4, 4)) }
+                        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % 3) * 8, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 8, 4)) }
                     work = work.mapIndexed { pi, p -> if (pi != page) p else p + add }
                     chosen.clear(); picking = null
                 }) { Text(if (chosen.isEmpty()) "Add" else "Add ${chosen.size}") }

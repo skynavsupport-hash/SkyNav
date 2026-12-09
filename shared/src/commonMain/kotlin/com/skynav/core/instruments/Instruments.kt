@@ -332,9 +332,12 @@ private const val GAP = 0.008f
 private fun snapTo(v: Float, cands: List<Float>, thr: Float): Float? =
     cands.minByOrNull { abs(it - v) }?.takeIf { abs(it - v) < thr }
 
-// ---- Edit grid: 12 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
+// ---- Edit grid: 24 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
 // keep an even gap; sizes therefore come in steps and equal sizes are easy to reach.
-const val GRID_COLS = 12
+const val GRID_COLS = 24
+/** Narrowest tile: 3 of the 24 columns, so 8 tiles fit side by side (was 2 of 12: 6). Old layouts (12 columns) keep
+ *  their places and sizes exactly: every old column is two new ones. */
+const val MIN_COLS = 3
 const val GRID_ROWS = 40
 private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
@@ -349,7 +352,7 @@ var gridTopRows = 0
 typealias Cells = GridBlock
 
 fun cellsOf(t: TileSpec): Cells {
-    val cols = round((t.w + 2 * GM_X) / GW).toInt().coerceIn(2, GRID_COLS)
+    val cols = round((t.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS)
     val rows = round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS + gridTopRows)
     val col = round((t.x - GM_X) / GW).toInt().coerceIn(0, GRID_COLS - cols)
     val row = round((t.y - GM_Y) / GH).toInt().coerceIn(-gridTopRows, GRID_ROWS - rows)
@@ -363,7 +366,7 @@ fun gridMove(raw: TileSpec): TileSpec { val c = cellsOf(raw); return raw.onCells
 
 /** Resize on the grid from the bottom-right corner: the top-left corner stays where it is. */
 fun gridResize(start: Cells, raw: TileSpec, base: TileSpec): TileSpec {
-    val cols = round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(2, GRID_COLS - start.col)
+    val cols = round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS - start.col)
     val rows = round((raw.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS - start.row)
     return base.onCells(start.copy(cols = cols, rows = rows))
 }
@@ -488,7 +491,7 @@ object Pages {
     }
     /** Tiles picked in "Add tiles", side by side three to a row (as Android). */
     fun addTiles(insts: List<Inst>): List<TileSpec> = insts.mapIndexed { k, inst ->
-        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(GridBlock((k % 3) * 4, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 4, 4))
+        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(GridBlock((k % 3) * 8, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 8, 4))
     }
     /** The name under a tile's value: "Altitude"-style capitalised label; L/D and netto name their averaging time. */
     fun tileName(inst: Inst, d: FlightData): String = when (inst) {

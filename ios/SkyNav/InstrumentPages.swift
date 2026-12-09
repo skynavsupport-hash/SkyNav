@@ -440,7 +440,7 @@ struct InstrumentPagesView: View {
     }
 }
 
-/// The edit grid: 12 columns × 40 rows, every third column and fourth row a little stronger.
+/// The edit grid: 24 columns × 40 rows, every sixth column and fourth row a little stronger.
 private struct EditGrid: View {
     var top: CGFloat = 0       // the top bar's strip, above row 0
     var topRows = 0
@@ -450,7 +450,7 @@ private struct EditGrid: View {
             for k in 1..<cols {
                 let x = size.width * CGFloat(k) / CGFloat(cols)
                 var p = Path(); p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
-                ctx.stroke(p, with: .color(Sky.text.opacity(k % 3 == 0 ? 0.22 : 0.10)), lineWidth: 0.5)
+                ctx.stroke(p, with: .color(Sky.text.opacity(k % 6 == 0 ? 0.22 : 0.10)), lineWidth: 0.5)
             }
             let h = size.height - top
             for k in (1 - topRows)..<rows {
