@@ -153,10 +153,14 @@ struct SkyMapView: UIViewRepresentable {
 
         /// Writes the chosen base map + overlays as a style file (MapLibre and the offline downloader read it).
         /// The installed region pack under the map's position (SkyNav maps then come from it, fully offline).
+        /// The region pack for what the map shows: where it's centred (also when panned to another area), else the
+        /// pilot (as Android). It used the pilot's position only, so a pack for Bir never showed when looking at Bir
+        /// from elsewhere, and a pack elsewhere left Bir without map and relief.
         private func pack() -> InstalledPack? {
+            guard parent.settings.mapType == .skynav || parent.settings.mapType == .skynavDark else { return nil }
             let d = parent.engine.data
-            guard d.hasFix, parent.settings.mapType == .skynav || parent.settings.mapType == .skynavDark else { return nil }
-            return PackStore.shared.packAt(d.lat, d.lon)
+            guard let c = parent.engine.viewCentre ?? (d.hasFix ? (d.lat, d.lon) : nil) else { return nil }
+            return PackStore.shared.packAt(c.0, c.1)
         }
 
         private func key(_ s: AppSettings) -> String {
