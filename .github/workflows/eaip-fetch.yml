@@ -9,6 +9,9 @@ on:
         description: "eAIP edition folder (e.g. eaip-v2-11-2026)"
         default: eaip-v2-11-2026
 
+permissions:
+  contents: write
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -27,7 +30,10 @@ jobs:
           wc -l ad.txt
           while read f; do curl -fsS -A "Mozilla/5.0 SkyNav" "$B/${f// /%20}" -o "$f" || echo "failed $f"; sleep 0.3; done < ad.txt
           ls | wc -l; du -sh .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: eaip
-          path: eaip
+      - name: Keep them on the eaip-data branch (one compressed file)
+        run: |
+          tar czf eaip.tgz eaip && ls -la eaip.tgz
+          mkdir out && mv eaip.tgz out/ && cd out
+          git init -q -b eaip-data && git add eaip.tgz
+          git -c user.name=skynav-bot -c user.email=bot@skynav.co.in commit -qm "eAIP pages ${{ inputs.edition }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" eaip-data
