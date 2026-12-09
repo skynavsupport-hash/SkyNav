@@ -17,7 +17,7 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "0.9.80"
+    MARKETING_VERSION: "0.9.81"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     # Set your Apple team here (or in Xcode → Signing & Capabilities). A free personal team works for your own iPhone.

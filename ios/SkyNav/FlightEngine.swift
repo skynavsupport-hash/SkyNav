@@ -593,7 +593,8 @@ final class FlightEngine: ObservableObject {
         let ord: Int32 = alert.map { $0.ordinal } ?? -1
         let inside = alert == AirspaceAlert.inside
         let worse = alert != nil && (lastAirspaceAlert < 0 || ord < lastAirspaceAlert)
-        if worse || (inside && now - lastAirspaceToneMs > 10_000) {
+        // the double beep every 4 s while inside (the voice once a minute)
+        if worse || (inside && now - lastAirspaceToneMs > 4_000) {
             if inside { AlertTones.double() } else { AlertTones.beep() }
             lastAirspaceToneMs = now
             // spoken too (system sounds stay silent with the ringer switch off): when it gets worse, once a minute inside
@@ -737,6 +738,10 @@ final class FlightEngine: ObservableObject {
         if phase == FlightPhase.flying {
             if demo == nil { openIgc() }      // the simulator's flight isn't recorded
             DispatchQueue.main.async { self.track.clear() }
+        } else if phase == FlightPhase.onGround {
+            // a false start (a GPS jump, a drive), as Android: the recording is thrown away, nothing saved
+            if demo != nil || igc == nil { return }
+            discardRecording()
         } else if phase == FlightPhase.landed {
             if demo != nil { return }
             if endingByHand { endingByHand = false; finishLanding(save: true); return }
@@ -767,15 +772,27 @@ final class FlightEngine: ObservableObject {
         }
     }
 
+    /// flightQueue: close the recording without saving it: moved to igc/discarded (the last 20 kept, as Android), not in
+    /// Tracklogs and not sent anywhere.
+    private func discardRecording() {
+        guard let w = igc else { return }
+        w.close(); igc = nil
+        guard let u = igcURL else { return }
+        let dir = u.deletingLastPathComponent().appendingPathComponent("discarded", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dest = dir.appendingPathComponent(u.lastPathComponent)
+        if (try? FileManager.default.moveItem(at: u, to: dest)) == nil { try? FileManager.default.removeItem(at: u) }
+        let old = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .sorted { ($0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast) >
+                      ($1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast) }
+        for f in old.dropFirst(20) { try? FileManager.default.removeItem(at: f) }
+        DispatchQueue.main.async { self.status = "Recording discarded" }
+    }
+
     /// flightQueue: close the recording (kept or thrown away) and get ready for the next flight.
     private func finishLanding(save: Bool) {
         autoEnd?.cancel(); autoEnd = nil
-        if save { closeIgc() }
-        else if let w = igc {
-            w.close(); igc = nil
-            if let u = igcURL { try? FileManager.default.removeItem(at: u) }
-            DispatchQueue.main.async { self.status = "Recording discarded" }
-        }
+        if save { closeIgc() } else { discardRecording() }
         computer.resetForNextFlight()
         DispatchQueue.main.async { self.landingPrompt = false; self.track.clear() }
     }

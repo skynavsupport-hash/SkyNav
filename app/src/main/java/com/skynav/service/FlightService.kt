@@ -465,7 +465,8 @@ class FlightService : LifecycleService() {
         val alert = d.airspaceWarnings.firstOrNull()?.alert
         val now = System.currentTimeMillis()
         val worse = alert != null && (lastAirspaceAlert == null || alert.ordinal < lastAirspaceAlert!!.ordinal)
-        val repeat = alert == AirspaceAlert.INSIDE && now - lastAirspaceToneMs > 10_000
+        // the double beep every 4 s while inside (the voice once a minute)
+        val repeat = alert == AirspaceAlert.INSIDE && now - lastAirspaceToneMs > 4_000
         if (worse || repeat) {
             // a soft double beep inside, one beep near (the harsh alarm was too much; the words say the rest)
             tg.startTone(if (alert == AirspaceAlert.INSIDE) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP,
