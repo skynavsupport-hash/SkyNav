@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -126,6 +127,8 @@ fun StartBanner(d: FlightData, task: com.skynav.core.Task?, windowMin: Int, modi
     var nowMs by remember { mutableLongStateOf(com.skynav.core.TaskClock.nowMs()) }
     LaunchedEffect(Unit) { while (true) { nowMs = com.skynav.core.TaskClock.nowMs(); delay(250) } }
     val t = d.task
+    // ✕ closes the countdown / START OPEN for this gate (it comes back for the next gate, and TASK STARTED still shows)
+    var closedGate by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
 
     // ---- just started: flash for one minute
     val startedAt = t.startCrossedMs
@@ -149,6 +152,7 @@ fun StartBanner(d: FlightData, task: com.skynav.core.Task?, windowMin: Int, modi
     var countdown = gate - secOfDay
     if (countdown < -43_200) countdown += 86_400 // gate "tomorrow" in UTC terms
     if (countdown > windowMin * 60 || countdown < -30 * 60) return
+    if (closedGate == gate) return
 
     val sss = task.points[task.sssIndex]
     val dist = if (d.hasFix) com.skynav.core.Geo.distance(d.lat, d.lon, sss.waypoint.lat, sss.waypoint.lon) else -1.0
@@ -162,7 +166,8 @@ fun StartBanner(d: FlightData, task: com.skynav.core.Task?, windowMin: Int, modi
         countdown <= 60 -> Sky.warn.copy(alpha = 0.55f) to Color.Black
         else -> Sky.panelSolid.copy(alpha = 0.45f) to Sky.text
     }
-    Column(modifier.fillMaxWidth().background(bg, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().background(bg, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (countdown > 0) "START IN" else "START OPEN", color = fg, fontWeight = FontWeight.Bold, fontSize = 22.sp)
             if (countdown > 0) Spacer(Modifier.width(16.dp))
@@ -175,6 +180,9 @@ fun StartBanner(d: FlightData, task: com.skynav.core.Task?, windowMin: Int, modi
                 if (!ready) (if (exit) " – fly into the cylinder first" else " – stay outside until the gate opens") else "",
             color = fg, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, maxLines = 2, textAlign = TextAlign.Center,
         )
+    }
+        Text("✕", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.TopEnd).clickable { closedGate = gate }.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
 

@@ -224,7 +224,10 @@ struct InstrumentPagesView: View {
             let p = min(page, max(all.count - 1, 0))
             let tiles = all.indices.contains(p) ? all[p] : []
             // the whole screen, the top bar's strip too (its buttons stay on top): tile positions count from below it
-            let top = min(topRoom, geo.size.height * 0.3)
+            // the view goes edge to edge, so the screen's own top margin (notch, Dynamic Island) is added back here: row 0
+            // stays just below the top bar's buttons, as before
+            let safeTop = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
+            let top = min(topRoom + safeTop, geo.size.height * 0.3)
             let base = CGSize(width: geo.size.width, height: max(geo.size.height - top, 1))
             let topRows = Int(floor(top / (base.height / CGFloat(Pages.shared.gridRows))))
             let _ = { Pages.shared.topRows = Int32(topRows) }()

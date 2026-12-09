@@ -241,6 +241,30 @@ fun FlyScreen(
     // ---- Voice commands: tap the mic, say "find Mangesh", "go to TP1", "go to Mangesh", "show page 2" …
     val voice = remember { VoiceListener(ctx) }
     DisposableEffect(Unit) { onDispose { voice.stop() } }
+
+    // Full screen while flying, as XCTrack: no status bar and no navigation bar (a swipe from the edge shows them for a
+    // moment), and the map and tiles also under the camera cut-out. Back to normal when the flying screen closes.
+    val act = ctx as? android.app.Activity
+    DisposableEffect(act) {
+        val w = act?.window
+        if (w != null) {
+            val c = androidx.core.view.WindowCompat.getInsetsController(w, w.decorView)
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            if (android.os.Build.VERSION.SDK_INT >= 28) w.attributes = w.attributes.apply {
+                layoutInDisplayCutoutMode = if (android.os.Build.VERSION.SDK_INT >= 30) android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    else android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        onDispose {
+            if (w != null) {
+                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                if (android.os.Build.VERSION.SDK_INT >= 28) w.attributes = w.attributes.apply {
+                    layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                }
+            }
+        }
+    }
     var vListening by remember { mutableStateOf(false) }
     var vHeard by remember { mutableStateOf("") }
     var vMsg by remember { mutableStateOf<String?>(null) }
@@ -737,7 +761,12 @@ fun FlyScreen(
 
         // the tiles keep their place: the side view floats over the bottom of the screen, half see-through
         // the whole screen: the top bar's strip too (its buttons stay on top), positions counted from below it
-        if (!split) Tiles(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 4.dp), topRoom = 64.dp)
+        // edge to edge, as XCTrack: under the status bar, the camera cut-out and the gesture bar too (Dec 2026: the
+        // safe-area margins left strips the pilot couldn't use). Positions still count from below the top bar.
+        if (!split) {
+            val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+            Tiles(Modifier.fillMaxSize(), topRoom = 64.dp + safeTop)
+        }
 
         if (!split && sideH > 0.dp && sideCalc != null) MovableSideView(sideCalc, sideH, settings)
 

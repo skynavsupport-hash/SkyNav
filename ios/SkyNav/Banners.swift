@@ -307,6 +307,8 @@ private struct StartBanner: View {
     let d: FlightData
     let task: SkyTask?
     let windowMin: Int
+    /// ✕ closes the countdown / START OPEN for this gate (it comes back for the next gate; TASK STARTED still shows)
+    @State private var closedGate: Int?
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in content(now: TaskClock.shared.nowMs()) }
     }
@@ -323,14 +325,20 @@ private struct StartBanner: View {
                     .padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity)
                     .background(Sky.climb.opacity(blink ? 0.7 : 0.5), in: RoundedRectangle(cornerRadius: 14))
                 }
-            } else if let gateInfo = countdown(task, now) {
-                countdownView(task, gateInfo)
+            } else if let g = countdown(task, now), g.gate != closedGate {
+                countdownView(task, g.left)
+                    .overlay(alignment: .topTrailing) {
+                        Button { closedGate = g.gate } label: {
+                            Text("✕").font(.system(size: 22, weight: .bold)).foregroundStyle(g.left <= 60 ? Color.black : Sky.text)
+                                .padding(.horizontal, 12).padding(.vertical, 6)
+                        }
+                    }
             }
         }
     }
     private static let hms: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f }()
 
-    private func countdown(_ task: SkyTask, _ now: Int64) -> Int? {
+    private func countdown(_ task: SkyTask, _ now: Int64) -> (left: Int, gate: Int)? {
         let gates = task.startGates.map { Int(truncating: $0) }
         guard !gates.isEmpty else { return nil }
         let secOfDay = Int((now / 1000) % 86_400)
@@ -338,7 +346,7 @@ private struct StartBanner: View {
         var c = gate - secOfDay
         if c < -43_200 { c += 86_400 }
         if c > windowMin * 60 || c < -30 * 60 { return nil }
-        return c
+        return (c, gate)
     }
 
     private func countdownView(_ task: SkyTask, _ countdown: Int) -> some View {

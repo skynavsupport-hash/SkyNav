@@ -36,10 +36,10 @@ struct FlyView: View {
             AroundGliderLayer(cam: mapHandle.cam, map: mapHandle.map, d: d, settings: settings,
                               heading: engine.heading, compassHeading: engine.compassHeading, shownWind: ForecastStore.shared.windToShow(d))
 
-            // the instrument pages (shared layouts, as on Android), over the whole screen, the top bar's strip too
-            // (its buttons stay on top); tile positions count from below that strip, so layouts keep their places
+            // the instrument pages (shared layouts, as on Android), over the whole screen edge to edge, the top bar's
+            // strip and the safe-area margins too (its buttons stay on top); tile positions count from below that strip
             InstrumentPagesView(data: d, topRoom: 64)
-                .padding(.bottom, 4)
+                .ignoresSafeArea()
 
             // the side view floats over the bottom of the screen, half see-through (Layers → Side view)
             if settings.layer(.sideView), engine.sideNeeded, !engine.sideClosed, let sv = engine.sideView {
@@ -101,6 +101,9 @@ struct FlyView: View {
             RemoteKeys.flying = { a in remoteAction(a) }
         }
         .onDisappear { RemoteKeys.flying = nil }
+        // full screen while flying, as XCTrack: no status bar, and the home indicator fades away
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
         .onChange(of: mapHandle.showBox) { b in
             guard let b, let m = mapHandle.map else { return }
             follow = false; sheet = nil; mapHandle.showBox = nil
