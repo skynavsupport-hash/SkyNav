@@ -894,7 +894,7 @@ private fun EditBar(
         // see-through while a tile is being dragged under it
         .graphicsLayer { alpha = if (busy) 0.2f else 1f }
         // in landscape no wider than in portrait (the screen's shorter side), so the tiles beside it stay in view
-        .fillMaxWidth().widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { minOf(it.screenWidthDp, it.screenHeightDp) }.dp)
+        .widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { minOf(it.screenWidthDp, it.screenHeightDp) }.dp).fillMaxWidth()   // (the limit first: after fillMaxWidth it did nothing)
         .background(Sky.panelSolid.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(10.dp)) {
         // Drag handle: a full-width strip on top with a small bar in the middle (like a bottom sheet)
         // Drag handle strip, with the Minimise chip in its top-left corner (above "Edit")
