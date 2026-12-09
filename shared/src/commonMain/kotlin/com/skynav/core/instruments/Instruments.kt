@@ -332,12 +332,13 @@ private const val GAP = 0.008f
 private fun snapTo(v: Float, cands: List<Float>, thr: Float): Float? =
     cands.minByOrNull { abs(it - v) }?.takeIf { abs(it - v) < thr }
 
-// ---- Edit grid: 24 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
+// ---- Edit grid: 48 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
 // keep an even gap; sizes therefore come in steps and equal sizes are easy to reach.
-const val GRID_COLS = 24
-/** Narrowest tile: 3 of the 24 columns, so 8 tiles fit side by side (was 2 of 12: 6). Old layouts (12 columns) keep
- *  their places and sizes exactly: every old column is two new ones. */
-const val MIN_COLS = 3
+const val GRID_COLS = 48
+/** Narrowest tile: 6 of the 48 columns, so 8 fit side by side; 7 columns gives 7 across (six of 7 and one of 6) and
+ *  8 columns 6 across: sizes go up in half the earlier steps. Old layouts (12 or 24 columns) keep their places and sizes
+ *  exactly, as every old column is a whole number of new ones. */
+const val MIN_COLS = 6
 const val GRID_ROWS = 40
 private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
@@ -491,7 +492,7 @@ object Pages {
     }
     /** Tiles picked in "Add tiles", side by side three to a row (as Android). */
     fun addTiles(insts: List<Inst>): List<TileSpec> = insts.mapIndexed { k, inst ->
-        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(GridBlock((k % 3) * 8, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 8, 4))
+        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(GridBlock((k % 3) * 16, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 16, 4))
     }
     /** The name under a tile's value: "Altitude"-style capitalised label; L/D and netto name their averaging time. */
     fun tileName(inst: Inst, d: FlightData): String = when (inst) {

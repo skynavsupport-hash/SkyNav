@@ -349,12 +349,13 @@ private const val GAP = 0.008f
 private fun snapTo(v: Float, cands: List<Float>, thr: Float): Float? =
     cands.minByOrNull { kotlin.math.abs(it - v) }?.takeIf { kotlin.math.abs(it - v) < thr }
 
-// ---- Edit grid: 24 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
+// ---- Edit grid: 48 columns × 40 rows. A tile covers whole cells, drawn with a small margin so neighbours
 // keep an even gap; sizes therefore come in steps and equal sizes are easy to reach.
-const val GRID_COLS = 24
-/** Narrowest tile: 3 of the 24 columns, so 8 tiles fit side by side (was 2 of 12: 6). Old layouts (12 columns) keep
- *  their places and sizes exactly: every old column is two new ones. */
-const val MIN_COLS = 3
+const val GRID_COLS = 48
+/** Narrowest tile: 6 of the 48 columns, so 8 fit side by side; 7 columns gives 7 across (six of 7 and one of 6) and
+ *  8 columns 6 across: sizes go up in half the earlier steps. Old layouts (12 or 24 columns) keep their places and sizes
+ *  exactly, as every old column is a whole number of new ones. */
+const val MIN_COLS = 6
 const val GRID_ROWS = 40
 private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
@@ -558,7 +559,7 @@ fun FreeTiles(
         if (editing) {
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val faint = Sky.text.copy(alpha = 0.10f); val mid = Sky.text.copy(alpha = 0.22f)
-                for (k in 1 until GRID_COLS) { val x = size.width * k / GRID_COLS; drawLine(if (k % 6 == 0) mid else faint, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f) }
+                for (k in 1 until GRID_COLS) { val x = size.width * k / GRID_COLS; drawLine(if (k % 12 == 0) mid else faint, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f) }
                 for (k in (1 - topRows) until GRID_ROWS) { val y = top + H * k / GRID_ROWS; drawLine(if (k % 4 == 0) mid else faint, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f) }
             }
         }
@@ -792,7 +793,7 @@ fun FreeTiles(
                 if (idx < 0) TextButton(enabled = chosen.isNotEmpty(), onClick = {
                     remember0()
                     val add = chosen.mapIndexed { k, inst ->
-                        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % 3) * 8, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 8, 4)) }
+                        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % 3) * 16, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 16, 4)) }
                     work = work.mapIndexed { pi, p -> if (pi != page) p else p + add }
                     chosen.clear(); picking = null
                 }) { Text(if (chosen.isEmpty()) "Add" else "Add ${chosen.size}") }
