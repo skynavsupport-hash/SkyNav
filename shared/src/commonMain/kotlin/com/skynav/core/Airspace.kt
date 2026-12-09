@@ -111,6 +111,20 @@ object AirspaceInfo {
         AltRef.AGL -> "${(l.value / 0.3048).toInt()} ft (${l.value.toInt()} m) above ground"
     }
 
+    /** The spoken warning: "Airspace. Inside Pune, class D." / "Airspace Pune ahead, 400 metres." */
+    fun spoken(w: AirspaceWarning): String {
+        val n = w.airspace.name.replace(Regex("[\\[\\]()_*]"), " ").replace(Regex("\\s+"), " ").trim()
+        val c = when (w.airspace.cls) { "P" -> "prohibited"; "R" -> "restricted"; "Q" -> "danger area"; "CTR" -> "control zone"; else -> "class ${w.airspace.cls}" }
+        return when (w.alert) {
+            AirspaceAlert.INSIDE -> "Airspace. Inside $n, $c."
+            AirspaceAlert.NEAR -> Units.distPair(w.horizontal).let { (v, u) -> "Airspace $n ahead, $v ${word(u)}." }
+            AirspaceAlert.BELOW -> "Airspace $n, ${Units.alt(w.vertical)} ${word(Units.alt.label)} above you."
+            AirspaceAlert.ABOVE -> "Airspace $n, ${Units.alt(w.vertical)} ${word(Units.alt.label)} below you."
+        }
+    }
+
+    private fun word(u: String) = when (u) { "m" -> "metres"; "ft" -> "feet"; "km" -> "kilometres"; "mi" -> "miles"; "nm" -> "nautical miles"; else -> u }
+
     /** One airspace as a few lines: name, what it is, from–to, its notes. */
     fun text(a: Airspace): String = buildString {
         append(kind(a.cls)).append('\n')

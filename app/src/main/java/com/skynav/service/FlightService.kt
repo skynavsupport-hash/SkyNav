@@ -77,6 +77,7 @@ class FlightService : LifecycleService() {
     private var ceilingState = 0
     private var lastCeilingTone = 0L
     private var lastAirspaceToneMs = 0L
+    private var lastAirspaceSaidMs = 0L
 
     private val app get() = application as SkyNavApp
 
@@ -470,6 +471,11 @@ class FlightService : LifecycleService() {
                 900,
             )
             lastAirspaceToneMs = now
+            // spoken too: when it gets worse, and once a minute while inside
+            if (worse || now - lastAirspaceSaidMs > 60_000) {
+                d.airspaceWarnings.firstOrNull()?.let { speak(com.skynav.core.AirspaceInfo.spoken(it), always = true) }
+                lastAirspaceSaidMs = now
+            }
         }
         lastAirspaceAlert = alert
     }

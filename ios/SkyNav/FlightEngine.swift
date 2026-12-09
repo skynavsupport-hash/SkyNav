@@ -91,7 +91,7 @@ final class FlightEngine: ObservableObject {
     private var trafficCfg = AppSettings.shared.trafficSettings()
     private var ceilingM = 0.0, ceilingWarnM = 100.0
     private var ceilingState = 0, lastCeilingToneMs: Int64 = 0
-    private var lastAirspaceAlert: Int32 = -1, lastAirspaceToneMs: Int64 = 0
+    private var lastAirspaceAlert: Int32 = -1, lastAirspaceToneMs: Int64 = 0, lastAirspaceSaidMs: Int64 = 0
     private var responseLevel: Int32 = -1
     private var testUntilMs: Int64 = 0
     private var lastReadoutMs: Int64 = 0
@@ -593,6 +593,12 @@ final class FlightEngine: ObservableObject {
         if worse || (inside && now - lastAirspaceToneMs > 10_000) {
             AudioServicesPlaySystemSound(inside ? 1005 : 1057)
             lastAirspaceToneMs = now
+            // spoken too (system sounds stay silent with the ringer switch off): when it gets worse, once a minute inside
+            if worse || now - lastAirspaceSaidMs > 60_000, let w = d.airspaceWarnings.first {
+                let t = AirspaceInfo.shared.spoken(w: w)
+                DispatchQueue.main.async { self.voice.say(t) }
+                lastAirspaceSaidMs = now
+            }
         }
         lastAirspaceAlert = ord
     }
