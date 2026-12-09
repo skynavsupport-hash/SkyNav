@@ -124,6 +124,7 @@ struct FlyView: View {
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .modifier(AutoFollow(follow: $follow, lastMapTouch: $lastMapTouch, engine: engine, scenePhase: scenePhase))
         .modifier(AirspaceTapSheet(handle: mapHandle, engine: engine))
+        .modifier(LandingPrompt(engine: engine))
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .alert("Exit SkyNav?", isPresented: $confirmExit) {
             Button("Exit", role: .destructive) { engine.turnOff() }
@@ -478,6 +479,30 @@ private struct AutoFollow: ViewModifier {
             }
             .onChange(of: scenePhase) { p in
                 if p == .active && engine.data.phase == FlightPhase.flying { follow = true }
+            }
+    }
+}
+
+
+/// "Has your flight ended?" after a landing was detected, as Android: save, still flying, or discard (asked once more:
+/// a real flight thrown away by a slip of the finger can't be brought back). Saved by itself after 2 minutes.
+private struct LandingPrompt: ViewModifier {
+    @ObservedObject var engine: FlightEngine
+    @State private var confirmDiscard = false
+    func body(content: Content) -> some View {
+        content
+            .alert("Has your flight ended?", isPresented: Binding(get: { engine.landingPrompt && !confirmDiscard }, set: { _ in })) {
+                Button("Yes, save flight") { engine.answerLanding(save: true) }
+                Button("No, still flying") { engine.answerLanding(save: nil) }
+                Button("Discard: not a flight", role: .destructive) { confirmDiscard = true }
+            } message: {
+                Text("You seem to have landed. The flight will be saved automatically in 2 minutes if you don't answer.")
+            }
+            .alert("Discard this recording?", isPresented: $confirmDiscard) {
+                Button("Discard", role: .destructive) { confirmDiscard = false; engine.answerLanding(save: false) }
+                Button("Keep it", role: .cancel) { confirmDiscard = false }
+            } message: {
+                Text("It won't be saved in Tracklogs or sent anywhere. Use this for ground handling, drives or a false start, not for a real flight.")
             }
     }
 }

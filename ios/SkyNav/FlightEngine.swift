@@ -424,8 +424,10 @@ final class FlightEngine: ObservableObject {
         guard started else { return }
         if isDemo { stopDemo() }
         flightQueue.async {
-            if self.computer.data.phase == FlightPhase.flying { self.computer.forceLanded() }   // saves the flight
+            if self.computer.data.phase == FlightPhase.flying { self.endingByHand = true; self.computer.forceLanded() }   // saves the flight
+            self.autoEnd?.cancel(); self.autoEnd = nil
             self.closeIgc()
+            DispatchQueue.main.async { self.landingPrompt = false }
         }
         location.stop(); baro.stop(); motion.stop(); audio.stop(); live.stop()
         bluetooth.disconnect(forget: false)
@@ -526,10 +528,10 @@ final class FlightEngine: ObservableObject {
     private func checkTraffic(_ d: FlightData) {
         let r = trafficWatch.check(list: trafficNow, d: d, s: trafficCfg, nowMs: nowMs())
         if r.alarm {
-            AudioServicesPlaySystemSound(1005)                     // alarm tone
+            AlertTones.alarm()                                     // heard with the ringer on silent too
             AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
         } else if r.beep {
-            AudioServicesPlaySystemSound(1057)                     // short beep
+            AlertTones.beep()
         }
         let say = r.say
         DispatchQueue.main.async {
@@ -581,7 +583,7 @@ final class FlightEngine: ObservableObject {
             let margin = ceilingM - d.altitude
             let state = margin < 0 ? 2 : (margin <= ceilingWarnM ? 1 : 0)
             if state > ceilingState || (state == 2 && now - lastCeilingToneMs > 5_000) {
-                AudioServicesPlaySystemSound(state == 2 ? 1007 : 1057)
+                if state == 2 { AlertTones.double() } else { AlertTones.beep() }
                 if state == 2 { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
                 lastCeilingToneMs = now
             }
@@ -592,7 +594,7 @@ final class FlightEngine: ObservableObject {
         let inside = alert == AirspaceAlert.inside
         let worse = alert != nil && (lastAirspaceAlert < 0 || ord < lastAirspaceAlert)
         if worse || (inside && now - lastAirspaceToneMs > 10_000) {
-            AudioServicesPlaySystemSound(inside ? 1007 : 1057)
+            if inside { AlertTones.double() } else { AlertTones.beep() }
             lastAirspaceToneMs = now
             // spoken too (system sounds stay silent with the ringer switch off): when it gets worse, once a minute inside
             if worse || now - lastAirspaceSaidMs > 60_000, let w = d.airspaceWarnings.first {
@@ -677,10 +679,10 @@ final class FlightEngine: ObservableObject {
         DispatchQueue.main.async {
             self.taskEvent = ev
             if goal {
-                AudioServicesPlaySystemSound(1025)
+                AlertTones.goal()
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             } else {
-                for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.26 * Double(k)) { AudioServicesPlaySystemSound(1057) } }
+                AlertTones.tagged()
                 UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             }
             if let w = words, self.settings.announcements {
@@ -693,7 +695,7 @@ final class FlightEngine: ObservableObject {
 
     /// ☰ → Start flight manually / End flight now.
     func startFlightManually() { flightQueue.async { self.computer.forceTakeoff(nowMs: nowMs()); self.publish(force: true) } }
-    func endFlightNow() { flightQueue.async { self.computer.forceLanded(); self.publish(force: true) } }
+    func endFlightNow() { flightQueue.async { self.endingByHand = true; self.computer.forceLanded(); self.publish(force: true) } }
     /// ✕ on the flight alert: not this aircraft again while it stays within the alert distance.
     func dismissFlight(_ id: String) { flightQueue.async { self.trafficWatch.dismiss(id: id); if self.computer.data.hasFix { self.checkTraffic(self.computer.data) } } }
 
@@ -737,9 +739,45 @@ final class FlightEngine: ObservableObject {
             DispatchQueue.main.async { self.track.clear() }
         } else if phase == FlightPhase.landed {
             if demo != nil { return }
-            closeIgc()
-            computer.resetForNextFlight()
+            if endingByHand { endingByHand = false; finishLanding(save: true); return }
+            // as Android: ask "Has your flight ended?", and save by itself after 2 minutes without an answer
+            DispatchQueue.main.async { self.landingPrompt = true }
+            autoEnd?.cancel()
+            let w = DispatchWorkItem { [weak self] in self?.finishLanding(save: true) }
+            autoEnd = w
+            flightQueue.asyncAfter(deadline: .now() + 120, execute: w)
         }
+    }
+
+    /// "Has your flight ended?" (after a landing was detected): shown until answered or saved after 2 minutes.
+    @Published var landingPrompt = false
+    private var autoEnd: DispatchWorkItem?
+    /// ☰ End flight now / turning SkyNav off: the landing that follows is saved without asking.
+    private var endingByHand = false
+
+    /// The pilot's answer: save the flight, throw it away (not a flight), or still flying.
+    func answerLanding(save: Bool? ) {
+        flightQueue.async {
+            if let save { self.finishLanding(save: save) }
+            else {
+                self.autoEnd?.cancel(); self.autoEnd = nil
+                self.computer.resumeFlying()
+                DispatchQueue.main.async { self.landingPrompt = false }
+            }
+        }
+    }
+
+    /// flightQueue: close the recording (kept or thrown away) and get ready for the next flight.
+    private func finishLanding(save: Bool) {
+        autoEnd?.cancel(); autoEnd = nil
+        if save { closeIgc() }
+        else if let w = igc {
+            w.close(); igc = nil
+            if let u = igcURL { try? FileManager.default.removeItem(at: u) }
+            DispatchQueue.main.async { self.status = "Recording discarded" }
+        }
+        computer.resetForNextFlight()
+        DispatchQueue.main.async { self.landingPrompt = false; self.track.clear() }
     }
 
     private func openIgc() {
