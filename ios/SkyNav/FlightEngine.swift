@@ -783,8 +783,8 @@ final class FlightEngine: ObservableObject {
         let dest = dir.appendingPathComponent(u.lastPathComponent)
         if (try? FileManager.default.moveItem(at: u, to: dest)) == nil { try? FileManager.default.removeItem(at: u) }
         let old = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
-            .sorted { ($0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast) >
-                      ($1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast) }
+            .sorted { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) >
+                      ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) }
         for f in old.dropFirst(20) { try? FileManager.default.removeItem(at: f) }
         DispatchQueue.main.async { self.status = "Recording discarded" }
     }
