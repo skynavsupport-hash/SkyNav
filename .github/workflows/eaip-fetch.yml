@@ -1,0 +1,33 @@
+# Downloads the Indian eAIP pages SkyNav turns into airspace (AAI, aim-india.aai.aero.in) and keeps them as an
+# artifact, to build and check the converter. Run by hand: Actions → "India eAIP pages" → Run workflow.
+name: India eAIP pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "eAIP edition folder (e.g. eaip-v2-11-2026)"
+        default: eaip-v2-11-2026
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download
+        run: |
+          mkdir eaip && cd eaip
+          B="https://aim-india.aai.aero.in/eaip/${{ inputs.edition }}/eAIP"
+          curl -fsS -A "Mozilla/5.0 SkyNav" "$B/Menu-en-GB.html" -o menu.html
+          for p in "ENR 2.1" "ENR 2.2" "ENR 5.1" "ENR 5.2" "ENR 5.3" "ENR 5.5"; do
+            curl -fsS -A "Mozilla/5.0 SkyNav" "$B/IN-${p// /%20}-en-GB.html" -o "IN-$p.html" || echo "failed $p"
+          done
+          # aerodromes: AD 2.17 (ATS airspace) is inside each aerodrome's page
+          grep -oE "IN-AD 2\.1[A-Z]{4}-en-GB\.html" menu.html | sort -u > ad.txt
+          wc -l ad.txt
+          while read f; do curl -fsS -A "Mozilla/5.0 SkyNav" "$B/${f// /%20}" -o "$f" || echo "failed $f"; sleep 0.3; done < ad.txt
+          ls | wc -l; du -sh .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eaip
+          path: eaip
