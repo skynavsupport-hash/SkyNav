@@ -311,6 +311,10 @@ class Settings(ctx: Context) {
     var airspaceChecked: String
         get() = p.getString("airChk", "") ?: ""
         set(v) = p.edit().putString("airChk", v).apply()
+    /** Full screen while flying (off by default): no status or navigation bar, map and tiles to the very edges. */
+    var fullScreen: Boolean
+        get() = p.getBoolean("fullScreen", false)
+        set(v) = p.edit().putBoolean("fullScreen", v).apply()
     /** Airspace warnings (banner and sound) at all; they also stay quiet while Layers → Airspace is off. */
     var airspaceWarn: Boolean
         get() = p.getBoolean("airWarn", true)

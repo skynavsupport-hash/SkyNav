@@ -184,6 +184,8 @@ struct InstrumentPagesView: View {
     let data: FlightData
     /// The top bar's height: tiles may go up there too (under its buttons); positions count from below it.
     var topRoom: CGFloat = 0
+    /// Settings → Full screen: the view goes edge to edge, so the screen's own top margin is added to [topRoom]
+    var fullScreen = false
     @EnvironmentObject var engine: FlightEngine
     @ObservedObject private var settings = AppSettings.shared
     @State private var page = 0
@@ -226,7 +228,7 @@ struct InstrumentPagesView: View {
             // the whole screen, the top bar's strip too (its buttons stay on top): tile positions count from below it
             // the view goes edge to edge, so the screen's own top margin (notch, Dynamic Island) is added back here: row 0
             // stays just below the top bar's buttons, as before
-            let safeTop = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
+            let safeTop = !fullScreen ? 0 : UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
             let top = min(topRoom + safeTop, geo.size.height * 0.3)
             let base = CGSize(width: geo.size.width, height: max(geo.size.height - top, 1))
             let topRows = Int(floor(top / (base.height / CGFloat(Pages.shared.gridRows))))

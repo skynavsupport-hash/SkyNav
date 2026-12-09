@@ -40,8 +40,9 @@ struct FlyView: View {
 
             // the instrument pages (shared layouts, as on Android), over the whole screen edge to edge, the top bar's
             // strip and the safe-area margins too (its buttons stay on top); tile positions count from below that strip
-            InstrumentPagesView(data: d, topRoom: 64)
-                .ignoresSafeArea()
+            InstrumentPagesView(data: d, topRoom: 64, fullScreen: settings.fullScreen)
+                .padding(.bottom, settings.fullScreen ? 0 : 4)
+                .ignoresSafeArea(edges: settings.fullScreen ? .all : [])
 
             // the side view floats over the bottom of the screen, half see-through (Layers → Side view)
             if settings.layer(.sideView), engine.sideNeeded, !engine.sideClosed, let sv = engine.sideView {
@@ -85,7 +86,7 @@ struct FlyView: View {
             .padding(.horizontal, 6)
             // full screen: at the sides the buttons go to the edges as the tiles do (in landscape the notch sits
             // mid-side, away from the corner buttons); top and bottom keep the safe area
-            .ignoresSafeArea(edges: .horizontal)
+            .ignoresSafeArea(edges: settings.fullScreen ? .horizontal : [])
 
             // re-centre: appears when you've panned away from the glider (right edge, as on Android)
             if !follow {
@@ -111,8 +112,8 @@ struct FlyView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { wideTop = UIScreen.main.bounds.width > UIScreen.main.bounds.height }
         }
         // full screen while flying, as XCTrack: no status bar, and the home indicator fades away
-        .statusBarHidden(true)
-        .persistentSystemOverlays(.hidden)
+        .statusBarHidden(settings.fullScreen)
+        .persistentSystemOverlays(settings.fullScreen ? .hidden : .automatic)
         .onChange(of: mapHandle.showBox) { b in
             guard let b, let m = mapHandle.map else { return }
             follow = false; sheet = nil; mapHandle.showBox = nil

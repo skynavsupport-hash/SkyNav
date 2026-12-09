@@ -169,6 +169,8 @@ final class AppSettings: ObservableObject {
     var trafficAmberM: Int { get { rd("trafficAmberM", 1000) } set { put("trafficAmberM", newValue) } }
 
     // Airspace warnings
+    /// Full screen while flying (off by default): no status bar, the home bar fades, map and tiles to the very edges.
+    var fullScreen: Bool { get { rd("fullScreen", false) } set { put("fullScreen", newValue) } }
     /// Where the loaded airspace came from: "india" (the India download, kept up to date by itself) or "" (a file),
     /// the effective date of the India eAIP edition loaded, and the day it was last checked for a newer one.
     var airspaceSource: String { get { rd("airSrc", "") } set { put("airSrc", newValue) } }

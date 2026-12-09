@@ -242,11 +242,13 @@ fun FlyScreen(
     val voice = remember { VoiceListener(ctx) }
     DisposableEffect(Unit) { onDispose { voice.stop() } }
 
-    // Full screen while flying, as XCTrack: no status bar and no navigation bar (a swipe from the edge shows them for a
-    // moment), and the map and tiles also under the camera cut-out. Back to normal when the flying screen closes.
+    // Full screen while flying (Settings → Display & units → Full screen, off by default), as XCTrack: no status bar
+    // and no navigation bar (a swipe from the edge shows them for a moment), and the map and tiles also under the camera
+    // cut-out. Back to normal when the flying screen closes.
     val act = ctx as? android.app.Activity
-    DisposableEffect(act) {
-        val w = act?.window
+    val full = settings.fullScreen
+    DisposableEffect(act, full) {
+        val w = act?.window?.takeIf { full }
         if (w != null) {
             val c = androidx.core.view.WindowCompat.getInsetsController(w, w.decorView)
             c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -769,8 +771,10 @@ fun FlyScreen(
         // edge to edge, as XCTrack: under the status bar, the camera cut-out and the gesture bar too (Dec 2026: the
         // safe-area margins left strips the pilot couldn't use). Positions still count from below the top bar.
         if (!split) {
-            val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-            Tiles(Modifier.fillMaxSize(), topRoom = 64.dp + safeTop)
+            if (full) {
+                val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+                Tiles(Modifier.fillMaxSize(), topRoom = 64.dp + safeTop)
+            } else Tiles(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 4.dp), topRoom = 64.dp)
         }
 
         if (!split && sideH > 0.dp && sideCalc != null) MovableSideView(sideCalc, sideH, settings)
@@ -792,7 +796,8 @@ fun FlyScreen(
         // ---- Top bar (on the map in the split screen too, with 🔊 in its first row)
         // full screen: only the top's cut-out is kept clear (a camera hole in portrait); at the sides the buttons go to
         // the edges, as the tiles do (a landscape cut-out sits mid-side, away from the corner buttons)
-        if (!editing) Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+        if (!editing) Column(Modifier.fillMaxWidth().then(if (full) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier.safeDrawingPadding())
+            .padding(horizontal = 8.dp, vertical = 4.dp)) {
             TopBar(compact = split)
         }
         // split screen: the flight alert at the bottom of the map, out of the way of the task banners

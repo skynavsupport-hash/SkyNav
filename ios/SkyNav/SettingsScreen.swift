@@ -633,6 +633,8 @@ private struct DisplaySection: View {
                          label(si.varioNames(), si.varioLabels(), s.varioUnit), label(si.distNames(), si.distLabels(), s.distUnit)].joined(separator: " · "),
                      open: $open, id: "display") {
             SToggle("Keep screen on while flying screen is open", $s.keepScreenOn)
+            SToggle("Full screen while flying", $s.fullScreen)
+            SNote("No status bar, the home bar fades away, and the map and tiles go to the very edges of the screen.")
             SButton(pagesReset ? "✓ Instrument pages reset" : "Reset Instrument pages") {
                 askPagesReset = true
             }

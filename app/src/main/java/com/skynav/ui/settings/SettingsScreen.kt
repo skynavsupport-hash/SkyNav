@@ -381,6 +381,10 @@ fun SettingsScreen(
                     listOf(altU, speedU, varioU, distU).joinToString(" · ") { unitLabel(it) },
                 open == "display", fold("display")) {
                 Toggle("Keep screen on while flying screen is open", screenOn) { screenOn = it; s.keepScreenOn = it }
+                var fullScr by remember { mutableStateOf(s.fullScreen) }
+                Toggle("Full screen while flying", fullScr) { fullScr = it; s.fullScreen = it }
+                Text("No status or navigation bar (swipe from the edge to see them), and the map and tiles to the very edges, under the camera cut-out too.",
+                    color = Sky.dim, fontSize = 12.sp)
                 var landSplit by remember { mutableStateOf(s.landSplit) }
                 Toggle("Landscape split screen", landSplit) { landSplit = it; s.landSplit = it }
                 Text(if (autoRot) "In landscape: the map with all its controls on the left half (the aircraft flight alert at its bottom); your tiles, as cards, and the side view below them on the right half (arrange the tiles there by holding one). For tablets and phones on a landscape mount."
