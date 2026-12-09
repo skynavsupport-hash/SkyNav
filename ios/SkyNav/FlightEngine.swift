@@ -576,11 +576,12 @@ final class FlightEngine: ObservableObject {
     /// warning band or a nearer airspace alert, a repeating alarm while above the ceiling or inside an airspace.
     private func checkCeilingAndAirspace(_ d: FlightData) {
         let now = nowMs()
-        if ceilingM > 0 && d.hasFix {
+        // (only in flight; softer sounds than the alarm, Dec 2026)
+        if ceilingM > 0 && d.hasFix && d.phase == FlightPhase.flying {
             let margin = ceilingM - d.altitude
             let state = margin < 0 ? 2 : (margin <= ceilingWarnM ? 1 : 0)
             if state > ceilingState || (state == 2 && now - lastCeilingToneMs > 5_000) {
-                AudioServicesPlaySystemSound(state == 2 ? 1005 : 1057)
+                AudioServicesPlaySystemSound(state == 2 ? 1007 : 1057)
                 if state == 2 { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
                 lastCeilingToneMs = now
             }
@@ -591,7 +592,7 @@ final class FlightEngine: ObservableObject {
         let inside = alert == AirspaceAlert.inside
         let worse = alert != nil && (lastAirspaceAlert < 0 || ord < lastAirspaceAlert)
         if worse || (inside && now - lastAirspaceToneMs > 10_000) {
-            AudioServicesPlaySystemSound(inside ? 1005 : 1057)
+            AudioServicesPlaySystemSound(inside ? 1007 : 1057)
             lastAirspaceToneMs = now
             // spoken too (system sounds stay silent with the ringer switch off): when it gets worse, once a minute inside
             if worse || now - lastAirspaceSaidMs > 60_000, let w = d.airspaceWarnings.first {

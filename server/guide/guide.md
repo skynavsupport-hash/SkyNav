@@ -9,15 +9,14 @@ SkyNav is a free paragliding flight computer for Android: vario, moving map, com
 - Optional: a Bluetooth vario (for example an Ultrabip) for an instant vario if your phone has no barometer.
 - Optional: a SkyLines account if you want to appear on FlyXC.app.
 
+<a href="/iphone" style="display:flex;align-items:center;gap:14px;margin:18px 0 8px;padding:14px 18px;border-radius:14px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#1f4fd1,#3a7bf0);box-shadow:0 4px 14px rgba(31,79,209,.25)"><span style="flex:none;width:44px;height:44px;border-radius:11px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="1.5" width="12" height="21" rx="2.6" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="10" y="3.6" width="4" height="1.1" rx=".55" fill="#fff"/><circle cx="12" cy="19.4" r="1" fill="#fff"/></svg></span><span style="flex:1;line-height:1.4"><b style="font-size:17px;display:block">On an iPhone? Install SkyNav for iPhone</b><span style="font-size:14px;opacity:.92">Test version with the same features, installed from a Windows PC or a Mac: steps and download on the iPhone page.</span></span><span style="flex:none;background:#fff;color:#1f4fd1;font-weight:700;font-size:14px;padding:8px 14px;border-radius:9px;white-space:nowrap">iPhone app →</span></a>
+
 ## 1. Install
 
-SkyNav is in closed testing on Google Play. Send the developer the Gmail address you use on the Play Store; once you've been added:
-
-1. On your phone, open the tester link [play.google.com/apps/testing/com.skynav4all.skynav](https://play.google.com/apps/testing/com.skynav4all.skynav) and tap **Become a tester**.
-2. Tap **Download it on Google Play** and install SkyNav. During testing it doesn't appear in a Play Store search.
-3. **Updates** come through the Play Store, usually overnight and without a notification. To update at once: Play Store → profile picture → **Manage apps & device → Updates available**, or open the tester link again and tap **Update**. Your settings, flights and maps are kept.
-
-Please keep SkyNav installed and stay a tester for at least 14 days: Google needs this before the app can be published for everyone.
+<p style="font-size:1.1em;line-height:1.5;margin:10px 0"><strong>SkyNav is free on Google Play</strong> (Android 8 or newer). It's in open testing for now: anyone can install it, and the newest test versions come with it.</p>
+<p><a href="https://play.google.com/store/apps/details?id=com.skynav4all.skynav" style="display:inline-block;background:#01875f;color:#fff;font-weight:700;text-decoration:none;padding:11px 22px;border-radius:10px">▶ Get it on Google Play</a></p>
+<p>Join the SkyNav pilots' WhatsApp group for news and help: <a href="https://chat.whatsapp.com/C497Ew0p8Rx8HSlXpDA1zn" style="display:inline-block;background:#25d366;color:#fff;font-weight:700;text-decoration:none;padding:6px 14px;border-radius:9px;margin-left:4px">Join on WhatsApp</a></p>
+<p><strong>Updates</strong> come through the Play Store, usually overnight and without a notification. To update at once: Play Store → profile picture → <strong>Manage apps &amp; device → Updates available</strong>. Your settings, flights and maps are kept.</p>
 
 **Permissions to allow on first start**
 

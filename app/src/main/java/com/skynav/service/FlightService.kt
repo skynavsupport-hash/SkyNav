@@ -451,12 +451,13 @@ class FlightService : LifecycleService() {
         d.task.justTagged?.let { idx -> onTagged(idx, d, tg) }
         // Altitude ceiling: one beep when entering the warning band, repeating alarm while above it
         val ceil = app.settings.ceiling.toDouble()
-        if (ceil > 0 && d.hasFix) {
+        // (only in flight; a softer double beep, not the harsh alarm, Dec 2026)
+        if (ceil > 0 && d.hasFix && d.phase == FlightPhase.FLYING) {
             val margin = ceil - d.altitude
             val nowMs = System.currentTimeMillis()
             val state = when { margin < 0 -> 2; margin <= app.settings.ceilingWarn -> 1; else -> 0 }
             if (state > ceilingState || (state == 2 && nowMs - lastCeilingTone > 5_000)) {
-                tg.startTone(if (state == 2) ToneGenerator.TONE_CDMA_HIGH_L else ToneGenerator.TONE_PROP_BEEP2, if (state == 2) 800 else 300)
+                tg.startTone(if (state == 2) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP, if (state == 2) 500 else 200)
                 lastCeilingTone = nowMs
             }
             ceilingState = state
@@ -466,10 +467,9 @@ class FlightService : LifecycleService() {
         val worse = alert != null && (lastAirspaceAlert == null || alert.ordinal < lastAirspaceAlert!!.ordinal)
         val repeat = alert == AirspaceAlert.INSIDE && now - lastAirspaceToneMs > 10_000
         if (worse || repeat) {
-            tg.startTone(
-                if (alert == AirspaceAlert.INSIDE) ToneGenerator.TONE_CDMA_HIGH_L else ToneGenerator.TONE_PROP_BEEP2,
-                900,
-            )
+            // a soft double beep inside, one beep near (the harsh alarm was too much; the words say the rest)
+            tg.startTone(if (alert == AirspaceAlert.INSIDE) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP,
+                if (alert == AirspaceAlert.INSIDE) 500 else 200)
             lastAirspaceToneMs = now
             // spoken too: when it gets worse, and once a minute while inside
             if (worse || now - lastAirspaceSaidMs > 60_000) {

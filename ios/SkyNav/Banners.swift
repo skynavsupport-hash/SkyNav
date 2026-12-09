@@ -73,7 +73,7 @@ struct StatusBanners: View {
             if let g = d.goTo { GoToBanner(g: g, d: d) { engine.goTo(nil) } }
             TaskEventBanner(event: engine.taskEvent)
             StartBanner(d: d, task: engine.task, windowMin: s.startWindowMin)
-            CeilingBanner(altitude: d.altitude, hasFix: d.hasFix, ceiling: s.ceiling, warnBand: s.ceilingWarn)
+            CeilingBanner(altitude: d.altitude, hasFix: d.hasFix && d.phase == FlightPhase.flying, ceiling: s.ceiling, warnBand: s.ceilingWarn)
             AirspaceBanner(warnings: d.airspaceWarnings)
             if !engine.status.isEmpty {
                 HStack {

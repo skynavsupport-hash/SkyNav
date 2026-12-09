@@ -1116,7 +1116,7 @@ private fun StatusBannersList(demo: Boolean, running: Boolean, data: FlightData,
     data.goTo?.let { g -> GoToBanner(g, data, Modifier.padding(top = 6.dp)) { FlightService.send(ctx, FlightService.ACTION_GOTO_CLEAR) } }
     TaskEventBanner(Modifier.padding(top = 6.dp))
     StartBanner(data, task, settings.startWindowMin, Modifier.padding(top = 6.dp))
-    CeilingBanner(data.altitude, data.hasFix, settings.ceiling.toDouble(), settings.ceilingWarn.toDouble(), Modifier.padding(top = 6.dp))
+    CeilingBanner(data.altitude, data.hasFix && data.phase == com.skynav.core.FlightPhase.FLYING, settings.ceiling.toDouble(), settings.ceilingWarn.toDouble(), Modifier.padding(top = 6.dp))
     AirspaceBanner(data.airspaceWarnings, Modifier.padding(top = 6.dp))
     offlineJobs.forEach { j ->
         Row(Modifier.padding(top = 6.dp).background(Sky.panel, RoundedCornerShape(8.dp)).padding(start = 8.dp),
