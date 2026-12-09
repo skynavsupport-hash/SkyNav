@@ -357,15 +357,19 @@ private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
 private const val GW = 1f / GRID_COLS
 private const val GH = 1f / GRID_ROWS
+/** Grid rows above row 0: the strip of the top bar (☰, clock, buttons), where tiles may go too, under the buttons.
+ *  Tile positions stay fractions of the area below that strip, so layouts made before keep their places; a tile
+ *  up there simply has a negative y. Set by [FreeTiles] from the screen's size. */
+var gridTopRows = 0
 
 /** Cells of a tile: column, row, width in columns, height in rows (see core/TileGrid for the layout helpers). */
 typealias Cells = com.skynav.core.GridBlock
 
 fun cellsOf(t: TileSpec): Cells {
     val cols = kotlin.math.round((t.w + 2 * GM_X) / GW).toInt().coerceIn(2, GRID_COLS)
-    val rows = kotlin.math.round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS)
+    val rows = kotlin.math.round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS + gridTopRows)
     val col = kotlin.math.round((t.x - GM_X) / GW).toInt().coerceIn(0, GRID_COLS - cols)
-    val row = kotlin.math.round((t.y - GM_Y) / GH).toInt().coerceIn(0, GRID_ROWS - rows)
+    val row = kotlin.math.round((t.y - GM_Y) / GH).toInt().coerceIn(-gridTopRows, GRID_ROWS - rows)
     return Cells(col, row, cols, rows)
 }
 
@@ -500,6 +504,8 @@ fun FreeTiles(
     minBg: Float = 0f,
     /** Tiles as cards with an edge (split screen): black on the light theme, white on the dark one. */
     cardEdge: Boolean = false,
+    /** The top bar's height: tiles may go up there too (under its buttons); positions count from below it. */
+    topRoom: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val ownPage = remember(profile) { mutableIntStateOf(profile.startPage) }
     var page by (pageState ?: ownPage)
@@ -534,9 +540,12 @@ fun FreeTiles(
     val recording by com.skynav.service.FlightRepository.running.collectAsState()
 
     BoxWithConstraints(modifier) {
-        val W = constraints.maxWidth.toFloat()
-        val H = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
+        val W = constraints.maxWidth.toFloat()
+        val top = with(density) { topRoom.toPx() }.coerceAtMost(constraints.maxHeight * 0.3f)
+        val H = constraints.maxHeight - top          // the area tile positions are fractions of
+        val topRows = if (H > 0f) kotlin.math.floor(top / (H / GRID_ROWS)).toInt() else 0
+        gridTopRows = topRows
         val tiles = (if (editing) work else layout).getOrElse(page) { emptyList() }
 
         fun update(i: Int, t: TileSpec) {
@@ -547,7 +556,7 @@ fun FreeTiles(
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val faint = Sky.text.copy(alpha = 0.10f); val mid = Sky.text.copy(alpha = 0.22f)
                 for (k in 1 until GRID_COLS) { val x = size.width * k / GRID_COLS; drawLine(if (k % 3 == 0) mid else faint, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 1f) }
-                for (k in 1 until GRID_ROWS) { val y = size.height * k / GRID_ROWS; drawLine(if (k % 4 == 0) mid else faint, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f) }
+                for (k in (1 - topRows) until GRID_ROWS) { val y = top + H * k / GRID_ROWS; drawLine(if (k % 4 == 0) mid else faint, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f) }
             }
         }
         val selCells = selected?.takeIf { extra.isEmpty() }?.let { tiles.getOrNull(it) }?.let { cellsOf(it) }
@@ -555,7 +564,7 @@ fun FreeTiles(
 
         tiles.forEachIndexed { i, t ->
             val xDp = with(density) { (t.x * W).toDp() }
-            val yDp = with(density) { (t.y * H).toDp() }
+            val yDp = with(density) { (top + t.y * H).toDp() }
             val wDp = with(density) { (t.w * W).toDp() }
             val hDp = with(density) { (t.h * H).toDp() }
             val shown = t.inst.show(d)
@@ -601,7 +610,7 @@ fun FreeTiles(
                                     // the whole group by the same whole cells, kept inside the screen
                                     val c0 = cellsOf(gridMove(nr))
                                     val minDc = -groupStart.values.minOf { it.col }; val maxDc = GRID_COLS - groupStart.values.maxOf { it.col + it.cols }
-                                    val minDr = -groupStart.values.minOf { it.row }; val maxDr = GRID_ROWS - groupStart.values.maxOf { it.row + it.rows }
+                                    val minDr = -topRows - groupStart.values.minOf { it.row }; val maxDr = GRID_ROWS - groupStart.values.maxOf { it.row + it.rows }
                                     val dc = (c0.col - st.col).coerceIn(minDc, maxDc); val dr = (c0.row - st.row).coerceIn(minDr, maxDr)
                                     val c = st.copy(col = st.col + dc, row = st.row + dr)
                                     if (c != last) {

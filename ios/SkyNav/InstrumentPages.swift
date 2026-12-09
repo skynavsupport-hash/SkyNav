@@ -182,6 +182,8 @@ struct InstrumentText: View {
 
 struct InstrumentPagesView: View {
     let data: FlightData
+    /// The top bar's height: tiles may go up there too (under its buttons); positions count from below it.
+    var topRoom: CGFloat = 0
     @EnvironmentObject var engine: FlightEngine
     @ObservedObject private var settings = AppSettings.shared
     @State private var page = 0
@@ -221,12 +223,17 @@ struct InstrumentPagesView: View {
             let all = pagesNow
             let p = min(page, max(all.count - 1, 0))
             let tiles = all.indices.contains(p) ? all[p] : []
+            // the whole screen, the top bar's strip too (its buttons stay on top): tile positions count from below it
+            let top = min(topRoom, geo.size.height * 0.3)
+            let base = CGSize(width: geo.size.width, height: max(geo.size.height - top, 1))
+            let topRows = Int(floor(top / (base.height / CGFloat(Pages.shared.gridRows))))
+            let _ = { Pages.shared.topRows = Int32(topRows) }()
             let selCells: GridBlock? = (extra.isEmpty ? selected : nil).flatMap { tiles.indices.contains($0) ? Pages.shared.cells(t: tiles[$0]) : nil }
             ZStack(alignment: .topLeading) {
                 Color.clear.allowsHitTesting(false)
-                if editing { EditGrid().allowsHitTesting(false) }
+                if editing { EditGrid(top: top, topRows: topRows).allowsHitTesting(false) }
                 ForEach(Array(tiles.enumerated()), id: \.offset) { i, t in
-                    tile(t, index: i, page: p, size: geo.size, selCells: selCells)
+                    tile(t, index: i, page: p, size: base, top: top, selCells: selCells)
                 }
                 PageArrows(data: data, count: all.count, editing: editing, engine: engine) { delta in
                     let n = max(all.count, 1)
@@ -261,7 +268,7 @@ struct InstrumentPagesView: View {
 
     // MARK: tiles
 
-    @ViewBuilder private func tile(_ t: TileSpec, index i: Int, page p: Int, size: CGSize, selCells: GridBlock?) -> some View {
+    @ViewBuilder private func tile(_ t: TileSpec, index i: Int, page p: Int, size: CGSize, top: CGFloat, selCells: GridBlock?) -> some View {
         let W = size.width, H = size.height
         let w = CGFloat(t.w) * W, h = CGFloat(t.h) * H
         let shown = t.inst.show(d: data, forecast: { alt in data.hasFix ? ForecastStore.shared.now(lat: data.lat, lon: data.lon, altitude: alt?.doubleValue) : nil },
@@ -303,9 +310,9 @@ struct InstrumentPagesView: View {
         }
         .simultaneousGesture(TapGesture().onEnded { tapTile(i) }, including: editing ? .all : .none)
         .simultaneousGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("tiles"))
-            .onChanged { v in dragChanged(i, page: p, v: v, size: size) }
+            .onChanged { v in dragChanged(i, page: p, v: v, size: size, top: top) }
             .onEnded { _ in raw = nil; dragging = nil }, including: sel ? .all : .none)
-        .position(x: CGFloat(t.x) * W + w / 2, y: CGFloat(t.y) * H + h / 2)
+        .position(x: CGFloat(t.x) * W + w / 2, y: top + CGFloat(t.y) * H + h / 2)
     }
 
     private func tapTile(_ i: Int) {
@@ -315,14 +322,14 @@ struct InstrumentPagesView: View {
         else { extra.insert(i) }
     }
 
-    private func dragChanged(_ i: Int, page p: Int, v: DragGesture.Value, size: CGSize) {
+    private func dragChanged(_ i: Int, page p: Int, v: DragGesture.Value, size: CGSize, top: CGFloat) {
         guard editing, work.indices.contains(p), work[p].indices.contains(i) else { return }
         let W = Float(size.width), H = Float(size.height)
         if raw == nil {
             let cur = work[p][i]
             raw = cur; let st = Pages.shared.cells(t: cur); startCells = st; lastCells = st; saveUndo()
             // which corner the touch is nearer to (in proportion to the tile's size)
-            let lx = (Float(v.startLocation.x) / W - cur.x) / cur.w, ly = (Float(v.startLocation.y) / H - cur.y) / cur.h
+            let lx = (Float(v.startLocation.x) / W - cur.x) / cur.w, ly = (Float(v.startLocation.y - top) / H - cur.y) / cur.h
             let single = group.count <= 1
             resize = single && lx + ly > 1
             if single { groupMembers = []; groupStart = [] }
@@ -432,6 +439,8 @@ struct InstrumentPagesView: View {
 
 /// The edit grid: 12 columns × 40 rows, every third column and fourth row a little stronger.
 private struct EditGrid: View {
+    var top: CGFloat = 0       // the top bar's strip, above row 0
+    var topRows = 0
     var body: some View {
         Canvas { ctx, size in
             let cols = Int(Pages.shared.gridCols), rows = Int(Pages.shared.gridRows)
@@ -440,8 +449,9 @@ private struct EditGrid: View {
                 var p = Path(); p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: size.height))
                 ctx.stroke(p, with: .color(Sky.text.opacity(k % 3 == 0 ? 0.22 : 0.10)), lineWidth: 0.5)
             }
-            for k in 1..<rows {
-                let y = size.height * CGFloat(k) / CGFloat(rows)
+            let h = size.height - top
+            for k in (1 - topRows)..<rows {
+                let y = top + h * CGFloat(k) / CGFloat(rows)
                 var p = Path(); p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y))
                 ctx.stroke(p, with: .color(Sky.text.opacity(k % 4 == 0 ? 0.22 : 0.10)), lineWidth: 0.5)
             }

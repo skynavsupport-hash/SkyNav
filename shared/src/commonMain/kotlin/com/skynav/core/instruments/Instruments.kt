@@ -340,15 +340,19 @@ private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
 private const val GW = 1f / GRID_COLS
 private const val GH = 1f / GRID_ROWS
+/** Grid rows above row 0: the strip of the top bar, where tiles may go too (under its buttons). Positions stay
+ *  fractions of the area below that strip, so earlier layouts keep their places; a tile up there has a negative y.
+ *  Set by the tile view from the screen's size ([Pages.topRows]). */
+var gridTopRows = 0
 
 /** Cells of a tile: column, row, width in columns, height in rows (see core/TileGrid for the layout helpers). */
 typealias Cells = GridBlock
 
 fun cellsOf(t: TileSpec): Cells {
     val cols = round((t.w + 2 * GM_X) / GW).toInt().coerceIn(2, GRID_COLS)
-    val rows = round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS)
+    val rows = round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS + gridTopRows)
     val col = round((t.x - GM_X) / GW).toInt().coerceIn(0, GRID_COLS - cols)
-    val row = round((t.y - GM_Y) / GH).toInt().coerceIn(0, GRID_ROWS - rows)
+    val row = round((t.y - GM_Y) / GH).toInt().coerceIn(-gridTopRows, GRID_ROWS - rows)
     return Cells(col, row, cols, rows)
 }
 
@@ -457,6 +461,10 @@ object Pages {
     // ---- the grid editor, exactly as Android's FreeTiles
     val gridCols: Int get() = GRID_COLS
     val gridRows: Int get() = GRID_ROWS
+    /** Grid rows in the top bar's strip above the tile area (see [gridTopRows]). */
+    var topRows: Int
+        get() = gridTopRows
+        set(v) { gridTopRows = v }
     fun cells(t: TileSpec): GridBlock = cellsOf(t)
     fun onCells(t: TileSpec, c: GridBlock): TileSpec = t.onCells(c)
     /** Dragging: the raw (unsnapped) tile put on the grid. */
@@ -467,7 +475,7 @@ object Pages {
     fun groupMove(page: List<TileSpec>, members: List<Int>, start: List<GridBlock>, wantDc: Int, wantDr: Int): List<TileSpec> {
         if (start.isEmpty()) return page
         val dc = wantDc.coerceIn(-start.minOf { it.col }, GRID_COLS - start.maxOf { it.col + it.cols })
-        val dr = wantDr.coerceIn(-start.minOf { it.row }, GRID_ROWS - start.maxOf { it.row + it.rows })
+        val dr = wantDr.coerceIn(-gridTopRows - start.minOf { it.row }, GRID_ROWS - start.maxOf { it.row + it.rows })
         return page.mapIndexed { i, t ->
             val k = members.indexOf(i)
             if (k < 0) t else t.onCells(start[k].copy(col = start[k].col + dc, row = start[k].row + dr))

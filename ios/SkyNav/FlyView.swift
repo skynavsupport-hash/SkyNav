@@ -36,9 +36,10 @@ struct FlyView: View {
             AroundGliderLayer(cam: mapHandle.cam, map: mapHandle.map, d: d, settings: settings,
                               heading: engine.heading, compassHeading: engine.compassHeading, shownWind: ForecastStore.shared.windToShow(d))
 
-            // the instrument pages (shared layouts, as on Android), over the whole screen
-            InstrumentPagesView(data: d)
-                .padding(.top, 64).padding(.bottom, 4)
+            // the instrument pages (shared layouts, as on Android), over the whole screen, the top bar's strip too
+            // (its buttons stay on top); tile positions count from below that strip, so layouts keep their places
+            InstrumentPagesView(data: d, topRoom: 64)
+                .padding(.bottom, 4)
 
             // the side view floats over the bottom of the screen, half see-through (Layers → Side view)
             if settings.layer(.sideView), engine.sideNeeded, !engine.sideClosed, let sv = engine.sideView {

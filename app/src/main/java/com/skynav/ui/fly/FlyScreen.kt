@@ -473,7 +473,7 @@ fun FlyScreen(
     // The simulator follows the layer as a real flight does (it used to show it with the layer off too).
     val (sideCalc, sideH) = rememberSideView(data, airspace, app.terrain, settings, layers.sideView, editing)
     // ---- Instrument tiles (between the top bar and the bottom controls)
-    @Composable fun Tiles(modifier: Modifier) = FreeTiles(
+    @Composable fun Tiles(modifier: Modifier, topRoom: androidx.compose.ui.unit.Dp = 0.dp) = FreeTiles(
         d = data, layout = pagesShown, profile = profile, editing = editing,
         onEditingChange = { editing = it },
         onForecastTap = { fcInfo = true },
@@ -493,7 +493,7 @@ fun FlyScreen(
         },
         modifier = modifier,
         // split screen: the page arrows go on the map, the tiles are cards on the panel
-        pageState = splitPage, showArrows = !split, minBg = if (split) 0.9f else 0f, cardEdge = split,
+        pageState = splitPage, showArrows = !split, minBg = if (split) 0.9f else 0f, cardEdge = split, topRoom = topRoom,
     )
     /** The compass needle (tap: north-up / heading-up), with the wind when the compass ring is off. */
     @Composable fun MapNeedle() = CameraScope(cameraTick, map) { mapBearing ->
@@ -736,7 +736,8 @@ fun FlyScreen(
         if (settings.windFixed && data.hasFix) FixedWindBadge(data, settings, editing, cameraTick, map)
 
         // the tiles keep their place: the side view floats over the bottom of the screen, half see-through
-        if (!split) Tiles(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 64.dp, bottom = 4.dp))
+        // the whole screen: the top bar's strip too (its buttons stay on top), positions counted from below it
+        if (!split) Tiles(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 4.dp), topRoom = 64.dp)
 
         if (!split && sideH > 0.dp && sideCalc != null) MovableSideView(sideCalc, sideH, settings)
 
