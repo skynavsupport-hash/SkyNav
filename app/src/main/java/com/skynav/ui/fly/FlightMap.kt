@@ -853,11 +853,15 @@ fun FlightMap(
 
     // ---- Phase 2 layers. Airspace & waypoints refresh when the pilot moves ~20 km (cheap).
     val areaKey = (data.lat * 5).toInt() to (data.lon * 5).toInt()
-    LaunchedEffect(style, airspace, areaKey) {
+    // the airspace within 150 km of what the map shows (the pilot, or wherever it was panned to), and only the classes
+    // chosen in Settings → Airspace warnings: what's shown is what warns
+    val airCentre = center ?: LatLng(0.0, 0.0)
+    val airKey = (airCentre.latitude * 5).toInt() to (airCentre.longitude * 5).toInt()
+    val airClasses = (context.applicationContext as com.skynav.SkyNavApp).settings.airspaceClasses
+    LaunchedEffect(style, airspace, airKey, airClasses) {
         val s = style ?: return@LaunchedEffect
-        // Without GPS (planning on the ground) show everything; in flight only the surrounding 150 km
-        val json = if (data.hasFix) NavLayers.airspaceJson(airspace, data.lat, data.lon)
-            else NavLayers.airspaceJson(airspace, 0.0, 0.0, radiusM = 1e9)
+        val json = if (center != null) NavLayers.airspaceJson(airspace, airCentre.latitude, airCentre.longitude, classes = airClasses)
+            else NavLayers.airspaceJson(airspace, 0.0, 0.0, radiusM = 1e9, classes = airClasses)
         s.getSourceAs<GeoJsonSource>(NavLayers.SRC_AIR)?.setGeoJson(json)
     }
     LaunchedEffect(style, waypoints, areaKey) {

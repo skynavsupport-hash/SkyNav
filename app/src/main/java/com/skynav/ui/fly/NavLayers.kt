@@ -362,7 +362,8 @@ object NavLayers {
 
     // ---------------- GeoJSON builders ----------------
 
-    fun airspaceJson(list: List<Airspace>, lat: Double, lon: Double, radiusM: Double = 150_000.0): String = MapOverlays.airspaceJson(list, lat, lon, radiusM)
+    fun airspaceJson(list: List<Airspace>, lat: Double, lon: Double, radiusM: Double = 150_000.0, classes: Set<String>? = null): String =
+        MapOverlays.airspaceJson(list, lat, lon, radiusM, classes)
 
     fun cylindersJson(task: Task?, state: TaskState): String = MapOverlays.cylindersJson(task, state)
 

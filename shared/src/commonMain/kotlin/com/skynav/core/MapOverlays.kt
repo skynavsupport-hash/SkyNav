@@ -226,10 +226,12 @@ object MapOverlays {
         return coord(sb, lat, lon).append("}}").toString()
     }
 
-    fun airspaceJson(list: List<Airspace>, lat: Double, lon: Double, radiusM: Double = 150_000.0): String {
+    /** The airspace within [radiusM] of (lat, lon); with [classes], only those (the ones chosen to warn of). */
+    fun airspaceJson(list: List<Airspace>, lat: Double, lon: Double, radiusM: Double = 150_000.0, classes: Set<String>? = null): String {
         val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
         var first = true
         for (a in list) {
+            if (classes != null && a.cls !in classes) continue
             if (!a.isNear(lat, lon, radiusM)) continue
             if (!first) sb.append(','); first = false
             sb.append("""{"type":"Feature","properties":{"c":""").append(q(a.cls))

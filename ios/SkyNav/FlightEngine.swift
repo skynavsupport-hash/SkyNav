@@ -22,6 +22,8 @@ final class FlightEngine: ObservableObject {
     @Published private(set) var baroAvailable = false
     @Published private(set) var lastSavedFlight: URL?
     @Published var status = ""
+    /// Where the map is centred (set when it settles): the airspace is drawn around it
+    var viewCentre: (Double, Double)?
     /// Make the vario audible before takeoff (ground test). Switch off before flying.
     @Published var varioOnGround = false {
         didSet { let g = varioOnGround; flightQueue.async { self.varioOnGroundFlag = g } }
@@ -951,9 +953,17 @@ final class FlightEngine: ObservableObject {
         // airspace and waypoints are drawn within 150 / 100 km: redrawn after moving ~20 km
         let area = d.hasFix ? Int((d.lat * 5).rounded()) * 10_000 + Int((d.lon * 5).rounded()) : 0
         let lat = d.lat, lon = d.lon
+        // airspace: around what the map shows (the pilot, or where it was panned to), only the classes that warn
+        let vc = viewCentre ?? (d.hasFix ? (d.lat, d.lon) : nil)
+        let airArea = vc.map { Int(($0.0 * 5).rounded()) * 10_000 + Int(($0.1 * 5).rounded()) } ?? 0
+        let classes = AppSettings.shared.airspaceClasses
+        let airClassKey = Set(classes).sorted().joined().hashValue % 1000
+        let airClasses = Set(classes)
         var out: [(String, Int, () -> String)] = [
             (m.SRC_TRACK, Int(track.size), { self.track.json() }),
-            (m.SRC_AIR, airVersion * 1_000_003 + area, { m.airspaceJson(list: self.airspaceList, lat: lat, lon: lon, radiusM: 150_000) }),
+            (m.SRC_AIR, airVersion * 1_000_003 + airArea * 1000 + airClassKey, {
+                vc.map { m.airspaceJson(list: self.airspaceList, lat: $0.0, lon: $0.1, radiusM: 150_000, classes: airClasses) }
+                    ?? m.airspaceJson(list: self.airspaceList, lat: 0, lon: 0, radiusM: 1e9, classes: airClasses) }),
             (m.SRC_WPT, wptVersion * 1_000_003 + area, { m.waypointsJson(list: self.waypointList, lat: lat, lon: lon, radiusM: 100_000) }),
             (m.SRC_CYL, taskVersion * 100_000 + Int(st.nextIndex) * 100 + (st.active ? 10 : 0) + (st.goalReached ? 5 : 0) + st.skipped.count,
                 { m.cylindersJson(task: self.task, state: st) }),

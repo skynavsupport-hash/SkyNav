@@ -470,6 +470,8 @@ struct SkyMapView: UIViewRepresentable {
         func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) { Diag.frame(); publishCamera(mapView) }
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             publishCamera(mapView)
+            // the airspace is drawn around what the map shows (also where it was panned to)
+            parent.engine.viewCentre = (mapView.centerCoordinate.latitude, mapView.centerCoordinate.longitude)
             // relative height colours: re-sampled once the map has settled (a new call cancels the wait)
             reliefGen += 1
             let g = reliefGen
