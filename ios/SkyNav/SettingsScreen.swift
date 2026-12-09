@@ -631,7 +631,7 @@ private struct DisplaySection: View {
                          label(si.varioNames(), si.varioLabels(), s.varioUnit), label(si.distNames(), si.distLabels(), s.distUnit)].joined(separator: " · "),
                      open: $open, id: "display") {
             SToggle("Keep screen on while flying screen is open", $s.keepScreenOn)
-            SButton(pagesReset ? "✓ Instrument pages reset" : "Reset instrument pages to the standard Task and XC layouts") {
+            SButton(pagesReset ? "✓ Instrument pages reset" : "Reset Instrument pages") {
                 askPagesReset = true
             }
             .alert("Reset instrument pages?", isPresented: $askPagesReset) {
@@ -819,8 +819,8 @@ private struct MapSection: View {
     var body: some View {
         SettingsFold(title: "Map", summary: "lee wind \(lee(s.leeWindHeight))" + (s.autoZoomXc ? " · auto zoom" : "") + (s.maptilerKey.isEmpty ? " · no satellite key" : " · satellite key set"),
                      open: $open, id: "map") {
-            SToggle("Auto zoom by height (XC without a task)", $s.autoZoomXc)
-            SToggle("+ / − zoom buttons on the map (gloves). While an auto zoom is on (thermal, task, XC, landing) they make it closer or wider, remembered for each until the app closes", $s.zoomButtons)
+            SToggle("Auto zoom by height", $s.autoZoomXc)
+            SToggle("Show +/− zoom buttons", $s.zoomButtons)
             SChoice("Convergence calm shading", [("REL", "Only where calmer than around"), ("ALL", "All wind under 8 km/h (like Windy)")], s.convCalmAll ? "ALL" : "REL") { s.convCalmAll = $0 == "ALL" }
             SChoice("Height colours (SkyNav map)", [("FIXED", "Fixed"), ("REL", "Relative to screen")], s.adaptiveColours ? "REL" : "FIXED") { s.adaptiveColours = $0 == "REL" }
             SChoice("Lee side: wind at", ["AUTO", "GROUND", "1200", "1500", "2000", "2500", "3000"].map { ($0, lee($0)) }, s.leeWindHeight) { s.leeWindHeight = $0 }
@@ -855,10 +855,8 @@ private struct LiveSection: View {
                 SChoice("Who sees my LiveTrack24 track", [(0, "Everyone"), (2, "Friends only"), (1, "Only me")], s.lt24Privacy) { s.lt24Privacy = $0 }
                 if Secrets.lt24AppKey.isEmpty { SNote("This build has no LiveTrack24 app key: sending is off.", color: Sky.warn) }
             }
-            SToggle("Other pilots (OGN): show everywhere (testing)", $s.othersAll)
-            SNote(s.othersAll ? "Layers → Other pilots (OGN) shows every paraglider and hang glider OGN hears worldwide (up to 300, nearest first, refreshed every minute). Turn off after testing."
-                  : "Layers → Other pilots (OGN) shows paragliders and hang gliders on other apps and trackers (OGN) within 30 km.")
-            SToggle("Public SkyNav live tracking: show me there too", $s.publicMap)
+            SNote("Layers → Other pilots (OGN) shows paragliders and hang gliders on other apps and trackers (OGN) within 60 km, as nearby SkyNav pilots.")
+            SToggle("Show me on the Public SkyNav live tracking", $s.publicMap)
             SToggle("Share my position while flying", $s.shareLive)
             SToggle("Show nearby SkyNav pilots on my map", $s.showNearby)
             SToggle("SkyLines: send my position (shows you on FlyXC.app)", $s.skylinesEnabled)

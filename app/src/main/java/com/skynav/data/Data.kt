@@ -386,9 +386,9 @@ class Settings(ctx: Context) {
     var zelloHold: Boolean
         get() = p.getBoolean("zelloHold", true)
         set(v) = p.edit().putBoolean("zelloHold", v).apply()
-    /** Other Pilots layer: every paraglider / hang glider OGN hears worldwide (testing) instead of within 30 km. */
+    /** Other Pilots layer: every paraglider / hang glider OGN hears worldwide (testing) instead of within 60 km (removed: always off). */
     var othersAll: Boolean
-        get() = p.getBoolean("othersAll", false)
+        get() = false   // the worldwide test view is gone: OGN pilots within the same 60 km as SkyNav pilots
         set(v) = p.edit().putBoolean("othersAll", v).apply()
     /** Bluetooth button (shutter remote…) as the mic button: its Android key code, 0 = none. */
     var btKey: Int

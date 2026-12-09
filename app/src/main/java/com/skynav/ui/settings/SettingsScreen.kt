@@ -395,7 +395,7 @@ fun SettingsScreen(
                     }) { Text("Reset", color = Sky.strongSink) } },
                     dismissButton = { TextButton(onClick = { askPagesReset = false }) { Text("Cancel") } },
                 )
-                TextButton(onClick = { askPagesReset = true }) { Text("Reset instrument pages to the standard Task and XC layouts") }
+                OutlinedButton(onClick = { askPagesReset = true }) { Text("Reset Instrument pages") }
                 Choice("Screen rotation", listOf("PORTRAIT" to "Portrait", "AUTO" to "Automatic"), if (autoRot) "AUTO" else "PORTRAIT") {
                     autoRot = it == "AUTO"; s.autoRotate = autoRot
                     (ctx as? com.skynav.ui.MainActivity)?.applyRotation()
@@ -496,8 +496,8 @@ fun SettingsScreen(
                 // all the opacities on one scale: 10–100 % in 5 % steps
                 @Composable fun Opacity(label: String, v: Float, set: (Float) -> Unit) =
                     Labeled("$label ${Math.round(v * 100)}%") { Slider(v, { set(Math.round(it * 20) / 20f) }, valueRange = 0.1f..1f, steps = 17) }
-                Toggle("Auto zoom by height (XC without a task)", autoZoomXc) { autoZoomXc = it; s.autoZoomXc = it }
-                Toggle("+ / − zoom buttons on the map (gloves). While an auto zoom is on (thermal, task, XC, landing) they make it closer or wider, remembered for each until the app closes", zoomBtns) { zoomBtns = it; s.zoomButtons = it }
+                Toggle("Auto zoom by height", autoZoomXc) { autoZoomXc = it; s.autoZoomXc = it }
+                Toggle("Show +/− zoom buttons", zoomBtns) { zoomBtns = it; s.zoomButtons = it }
                 Choice("Convergence calm shading", listOf("REL" to "Only where calmer than around", "ALL" to "All wind under 8 km/h (like Windy)"),
                     if (calmAll) "ALL" else "REL") { calmAll = it == "ALL"; s.convCalmAll = calmAll }
                 Choice("Height colours (SkyNav map)", listOf("FIXED" to "Fixed", "REL" to "Relative to screen"),
@@ -563,12 +563,9 @@ fun SettingsScreen(
                         }) { Text("Copy session times") }
                     }
                 }
-                var othersAll by remember { mutableStateOf(s.othersAll) }
-                Toggle("Other pilots (OGN): show everywhere (testing)", othersAll) { othersAll = it; s.othersAll = it }
-                Text(if (othersAll) "Layers → Other pilots (OGN) shows every paraglider and hang glider OGN hears worldwide (up to 300, nearest first, refreshed every minute). Turn off after testing."
-                    else "Layers → Other pilots (OGN) shows paragliders and hang gliders on other apps and trackers (OGN) within 30 km.",
+                Text("Layers → Other pilots (OGN) shows paragliders and hang gliders on other apps and trackers (OGN) within 60 km, as nearby SkyNav pilots.",
                     color = Sky.dim, fontSize = 12.sp)
-                Toggle("Public SkyNav live tracking: show me there too", publicMap) { publicMap = it; s.publicMap = it }
+                Toggle("Show me on the Public SkyNav live tracking", publicMap) { publicMap = it; s.publicMap = it }
                 Toggle("Share my position while flying", shareLive) { shareLive = it; s.shareLive = it }
                 Toggle("Show nearby SkyNav pilots on my map", showNearby) { showNearby = it; s.showNearby = it }
                 Toggle("SkyLines: send my position (shows you on FlyXC.app)", sky) { sky = it; s.skylinesEnabled = it }

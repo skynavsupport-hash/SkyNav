@@ -103,7 +103,7 @@ data class LayerVisibility(
     val convergence: Boolean = false,
     /** Landing zone rings when you're low (the height is set in Settings → Map). */
     val landing: Boolean = true,
-    /** Paragliders and hang gliders flying with other apps or trackers (OGN), within 30 km. */
+    /** Paragliders and hang gliders flying with other apps or trackers (OGN), within 60 km. */
     val others: Boolean = false,
     /** Aircraft with ADS-B (airliners, many helicopters) within 50 km, with warnings when one comes close. */
     val traffic: Boolean = false,

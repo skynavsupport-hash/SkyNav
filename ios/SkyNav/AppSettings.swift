@@ -251,7 +251,7 @@ final class AppSettings: ObservableObject {
     var triggersOpacity: Double { get { rd("trigOp", 0.75) } set { put("trigOp", newValue) } }
 
     // Pilots nearby & live tracking
-    var othersAll: Bool { get { rd("othersAll", false) } set { put("othersAll", newValue) } }
+    var othersAll: Bool { get { false } set { put("othersAll", newValue) } }   // the worldwide test view is gone
 
     // SkyNav Buddies (Android's BuddyFilter): only the ticked ones on the map, and what their labels show
     var buddyOnlyChosen: Bool { get { rd("buddyOnlyChosen", false) } set { put("buddyOnlyChosen", newValue) } }

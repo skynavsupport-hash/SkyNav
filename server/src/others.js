@@ -13,7 +13,7 @@
 // however many SkyNav pilots are in it. Cells nobody asked about for CELL_IDLE_S are forgotten.
 import { connect } from "cloudflare:sockets";
 
-export const OTHERS_KM = 30;      // pilots shown within this distance of the phone
+export const OTHERS_KM = 60;      // pilots shown within this distance of the phone
 export const STALE_S = 180;       // dropped this long after their last position (as SkyNav buddies)
 const REFRESH_S = 45;             // a cell is fetched again after this
 const LISTEN_MS = 6000;           // how long we listen to the OGN stream per refresh
@@ -180,8 +180,9 @@ export class OtherPilots {
   async near(lat, lon, nowS, waitUntil, skip = []) {
     const me = { lat, lon };
     const keys = new Set();
-    // the cells the 30 km circle touches (a cell is ~55 km: usually 1–6)
-    for (const dLat of [-1, 0, 1]) for (const dLon of [-1, 0, 1]) {
+    // the cells the 60 km circle touches (a cell is ~55 km: usually 4–9)
+    const steps = [-1, -0.5, 0, 0.5, 1];   // a cell is narrower than the circle's radius: half steps miss none
+    for (const dLat of steps) for (const dLon of steps) {
       const c = this.cellOf(lat + dLat * OTHERS_KM / 111, lon + dLon * OTHERS_KM / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180))));
       if (keys.has(c.key)) continue;
       keys.add(c.key);

@@ -20,7 +20,7 @@ export { Comps };
 //
 //   POST /api/pos         {id,name,glider,lat,lon,alt,vario,spd,trk,t,share}
 //                         -> {pilots:[{name,glider,lat,lon,alt,vario,t,id}]} within NEAR_KM
-//                         + op:true -> others:[{id,src,type,name,lat,lon,alt,vario,trk,t}] (OGN paragliders/hang gliders, 30 km)
+//                         + op:true -> others:[{id,src,type,name,lat,lon,alt,vario,trk,t}] (OGN paragliders/hang gliders, 60 km)
 //                         + at:true -> traffic:[{id,cs,type,k,lat,lon,alt,vr,gs,trk,t}] (ADS-B aircraft, 50 km)
 //   GET  /api/track/:id   -> {name,glider,points:[[t,lat,lon,alt,vario],...],last,spd (km/h)}
 //   GET  /live/:id        -> web page with the live map (auto-refresh)
