@@ -6,6 +6,12 @@ AC D
 AN Delhi Control Area- 2
 AH FL155
 AL FL100
+AR Limits: FL155 / FL100 Airspace is classified as Class D excluding the airspace classified as Class C given below: Airspace bounded by a circle of 60 NM radius
+AR centred at 283407N 077 Vertical Limit: FL 155/ FL 100 Area bounded by - 300000N 0750626E; 304459N 0745327E; 304559N 0745857E; 300000N 0750626E. FL 155 / FL 110
+AR Airspace classified as Class D. FL 155 / FL 100 Unit: Delhi ACC. Call sign: Delhi Control English H24. Frequency: 119.5 MHZ 120.9 MHZ 124.55 MHZ 125.7 MHZ
+AR 125.95 MHZ 132.15 MHZ 132.775 MHZ 132.85 MHZ 132.975 MHZ 133.9 MHZ 134.075 MHZ 134.5 MHZ. 1. Corridor bounded by coordinates 2952N 07551E; 2943N 07555E; 2933N
+AR 07519E; 2942N 07518E, 2952N 07551E from FL 90 to FL120 and A020 to A050 is reserved for Indian Air Force aircraft crossing ATS route. This Airspace is not
+AR available for civil flights. 2. ADS/CPDLC LOG ON VIDF 3. Operational Hours of Amritsar Control Area-2 will be notified through NOTAM. 4. Beyond Operational
 DP 28:50:00 N 075:16:56 E
 DP 30:45:59 N 074:58:57 E
 DP 30:51:59 N 075:19:56 E
@@ -48,26 +54,11 @@ DP 28:48:00 N 073:44:57 E
 DP 28:50:00 N 075:16:56 E
 
 AC D
-AN Delhi- LDP1 (Lower Delhi ACC North East) (border part approx.)
-AH FL255
-AL 155 ft MSL
-DP 28:34:01 N 077:05:37 E
-DP 27:20:08 N 077:57:11 E
-DP 26:35:13 N 079:02:28 E
-DP 27:13:01 N 079:21:54 E
-DP 27:20:01 N 079:28:54 E
-DP 27:43:01 N 079:50:54 E
-DP 28:25:51 N 080:30:28 E
-DP 28:36:12 N 080:40:21 E
-DP 31:30:10 N 078:42:45 E
-DP 30:05:50 N 078:36:33 E
-DP 28:59:57 N 077:40:17 E
-DP 28:34:01 N 077:05:37 E
-
-AC D
 AN Delhi- LDP2 (Lower Delhi ACC South East)
 AH FL255
-AL 155 ft MSL
+AL FL155
+AR Unit: Delhi ACC. Call sign: Delhi Control/Delhi Radar (RSR) English H24. Frequency: 125.7 MHZ 133.9 MHZ. Excluding SUA structures when with defence agencies
+AR (eAIP ENR 2.1)
 DP 28:34:01 N 077:05:37 E
 DP 27:20:08 N 077:57:11 E
 DP 26:35:13 N 079:02:28 E
@@ -82,62 +73,15 @@ DP 27:35:58 N 076:38:07 E
 DP 28:34:01 N 077:05:37 E
 
 AC D
-AN Delhi- LDP3 (Lower Delhi ACC South West) (border part approx.)
-AH FL255
-AL 155 ft MSL
-DP 28:34:01 N 077:05:37 E
-DP 27:35:58 N 076:38:07 E
-DP 26:32:57 N 076:22:43 E
-DP 27:22:10 N 074:38:41 E
-DP 26:13:36 N 072:55:43 E
-DP 25:00:00 N 073:32:11 E
-DP 24:58:47 N 073:30:46 E
-DP 24:57:32 N 073:29:24 E
-DP 24:56:12 N 073:28:07 E
-DP 24:54:48 N 073:26:55 E
-DP 24:53:21 N 073:25:49 E
-DP 24:51:50 N 073:24:50 E
-DP 25:23:48 N 070:39:53 E
-DP 28:27:53 N 072:13:35 E
-DP 28:27:33 N 075:19:02 E
-DP 28:34:01 N 077:05:37 E
-
-AC D
-AN Delhi- LDP4 (Lower Delhi ACC North West) (border part approx.)
-AH FL255
-AL 155 ft MSL
-DP 28:27:53 N 072:13:35 E
-DP 32:06:59 N 075:15:56 E
-DP 31:43:59 N 075:39:56 E
-DP 31:59:59 N 075:59:56 E
-DP 32:00:00 N 078:46:00 E
-DP 31:30:10 N 078:42:45 E
-DP 30:05:50 N 078:36:33 E
-DP 28:59:57 N 077:40:17 E
-DP 28:34:01 N 077:05:37 E
-DP 28:27:33 N 075:19:02 E
-DP 28:27:53 N 072:13:35 E
-
-AC D
-AN Delhi- UDP1 (Upper Delhi ACC North East) (border part approx.)
-AH FL460
-AL 255 ft MSL
-DP 27:20:08 N 077:57:11 E
-DP 25:53:58 N 080:01:31 E
-DP 26:24:01 N 080:11:54 E
-DP 26:45:31 N 080:53:40 E
-DP 27:09:22 N 081:33:00 E
-DP 27:34:24 N 082:44:43 E
-DP 31:30:10 N 078:42:45 E
-DP 30:05:50 N 078:36:33 E
-DP 28:59:57 N 077:40:17 E
-DP 28:23:11 N 078:15:01 E
-DP 27:20:08 N 077:57:11 E
-
-AC D
 AN Ahmedabad Control Area (border part approx.)
 AH FL460
 AL 1000 ft MSL
+AR Limits: • FL460/1000 ft AMSL up to 30 NM centred at 230416N 0723735E, excluding the airspace contained within Ahmedabad CTR. • FL460/FL065 between 30NM to 100NM
+AR centred at 230416N 0723735E, excluding the airspace contained within Bhavnagar CTA, Rajkot CTA and Udaipur CTA. • FL460/FL145 beyond 100NM centred at 230416N
+AR 0723735E. rspace is classified as Class D excluding airspace classified as Class C given below: Airspace bound by a circle of 30 NM radius centred at 230416N
+AR 0723735E; • FL285/5500 ft. AMSL excluding the airspace contained within Ahmedabad CTR. Airspace between circles of 30 NM and 100 NM radii centred at 230416N
+AR 0723735E: • FL285/FL065. Airspace beyond 100 NM within centred at 230416N 0723735E: • FL285/FL145. FL 460 / 1000FT AMSL D Unit: Ahmedabad APP. Call sign:
+AR Ahmedabad Approach / Ahmedabad Radar English H24. Frequency: 119.8 MHZ. 1. Aircraft below 1000 ft. AMSL between 15 NM and 30 NM from ARP of Ahmedabad Airport
 DP 25:00:00 N 076:00:00 E
 DP 21:00:00 N 076:00:00 E
 DP 21:21:03 N 074:08:57 E
@@ -253,6 +197,9 @@ AC D
 AN Amritsar Control Area- 1 (border part approx.)
 AH FL155
 AL 4000 ft MSL
+AR Unit: Amritsar APP. Call sign: Amritsar Approach English HO. Frequency: 119.05 MHZ 121.15 MHZ. 1. Airspace limited to Indian Territory. 2. Airspace excludes
+AR Transit Corridor between Bhatinda and Halwara, bounded by coordinates 301809N 0744331E; 305528N 0752213E; 305135N 0752558E; 301415N 0744717E between FL 100 to
+AR FL 120 and A020 to A050, which is reserved for Military Flights. (eAIP ENR 2.1)
 DP 32:06:59 N 075:15:56 E
 DP 32:06:02 N 075:16:33 E
 DP 32:05:05 N 075:17:07 E
@@ -277,6 +224,10 @@ AC D
 AN Amritsar Control Area- 2
 AH FL155
 AL FL95
+AR Unit: Amritsar APP. Call sign: Amritsar Control English H24. Frequency: 125.05 MHZ 128.725 MHZ. 1. Transit Corridor (Between Bhatinda and Halwara) bounded by
+AR coordinates 301809N 0744331E; 305528N 0752213E; 305135N 0752558E; 301415N 0744717E between FL 100 to FL 120 and A020 to A050 is reserved for Military Flights.
+AR 2. Operational Hours of Amritsar Control Area-2 is BTN 0400-1000 UTC daily. 3. Beyond Operational Hours of Amritsar Control Area-2, Airspace will be under the
+AR jurisdiction of Delhi ACC. 4.All Aircraft transiting through this airspace shall address FPLs to VIARZRZX. (eAIP ENR 2.1)
 DP 30:51:59 N 075:19:56 E
 DP 29:55:18 N 075:47:14 E
 DP 29:44:25 N 075:08:24 E
@@ -286,6 +237,10 @@ AC D
 AN Aurangabad Control Area
 AH FL145
 AL 2800 ft MSL
+AR Limits: • FL145/2800 ft. AMSL upto 25NM from 195152N 0752351E, excluding the airspace contained within Aurangabad CTR. • FL145/FL055 beyond 25NM from 195152N
+AR 0752351E, excluding the airspace contained within Shirdi CTR and CTA. FL 145 / 2800FT AMSL D Unit: Aurangabad Approach Control. Call sign: Aurangabad Approach
+AR English HO. Frequency: 118.35 MHZ 122.3 MHZ. Aircraft below 2800 ft AMSL between 10 NM and 25 NM from ARP of Aurangabad Airport may contact Aurangabad APP for
+AR traffic information. (eAIP ENR 2.1)
 DP 20:18:03 N 075:14:57 E
 DP 21:00:00 N 076:00:00 E
 DP 20:28:39 N 076:00:00 E
@@ -336,6 +291,8 @@ AC D
 AN Bhavnagar Control Area
 AH FL145
 AL 1100 ft MSL
+AR Unit: Bhavnagar Approach. Call sign: Bhavnagar Approach English HO. Frequency: 118.15 MHZ 120.8 MHZ. Aircraft below 1100 ft AMSL between 10 NM and 25 NM from
+AR ARP of Bhavnagar Airport may contact Bhavnagar APP for traffic information. (eAIP ENR 2.1)
 V X=21:45:16 N 072:11:26 E
 DC 25.00
 
@@ -343,6 +300,8 @@ AC D
 AN Bhogapuram CTA-1
 AH FL155
 AL 5500 ft MSL
+AR Unit: Bhogapuram APP. Call sign: Bhogapuram Approach English HO. Frequency: 120.05 MHZ 124.4 MHZ. Beyond operational hours of Bhogapuram Airport, the Airspace
+AR under Bhogapuram will be under Kolkata ACC/FIC and Chennai ACC/FIC as pplicable. (eAIP ENR 2.1)
 DP 17:55:01 N 083:06:04 E
 DP 17:49:09 N 083:39:37 E
 DP 18:07:31 N 084:32:37 E
@@ -352,6 +311,8 @@ AC D
 AN Bhogapuram CTA-2
 AH FL155
 AL FL105
+AR Unit: Bhogapuram APP. Call sign: Bhogapuram Approach English HO. Frequency: 120.05 MHZ 124.4 MHZ. Beyond operational hours of Bhogapuram Airport, the Airspace
+AR under Bhogapuram will be under Kolkata ACC/FIC and Chennai ACC/FIC as pplicable. (eAIP ENR 2.1)
 DP 18:07:31 N 084:32:37 E
 DP 18:14:29 N 084:52:38 E
 DP 18:18:36 N 084:51:44 E
@@ -486,6 +447,7 @@ AC D
 AN Bhogapuram CTA-3
 AH FL255
 AL FL155
+AR Unit: Kolkata ACC. Call sign: Kolkata Control/Kolkata Radar (RSR) English H24. Frequency: 132.35 MHZ. (eAIP ENR 2.1)
 DP 17:55:01 N 083:06:04 E
 DP 17:49:09 N 083:39:37 E
 DP 18:14:29 N 084:52:38 E
@@ -577,6 +539,9 @@ AC D
 AN Bhopal Control Area
 AH FL145
 AL 2500 ft MSL
+AR Limits: • FL145/2500 ft. AMSL upto 30NM from 231713N 0772013E excluding the airspace contained within Bhopal CTR. • FL145/FL055 beyond 30NM from 231713N
+AR 0772013E. FL 145 / FL 55 D Unit: Bhopal APP. Call sign: Bhopal Tower English H24. Frequency: 118.05 MHZ 118.55 MHZ. Aircraft below 2500 ft AMSL between 11 NM
+AR and 30 NM from ARP of Bhopal Airport may contact Bhopal APP for traffic information. (eAIP ENR 2.1)
 DP 24:05:00 N 076:28:45 E
 DP 24:05:00 N 078:32:40 E
 DP 22:40:00 N 078:32:40 E
@@ -591,6 +556,8 @@ AC D
 AN Calicut Control Area- A
 AH FL145
 AL 1200 ft MSL
+AR Unit: Calicut APP. Call sign: Calicut APP English H24. Frequency: 119.15 MHZ 122.95 MHZ 123.35 MHZ. 1. Aircraft below 1200 FT AMSL between 12NM and 25 NM from
+AR ARP of Calicut Aerodrome may contact Calicut APP for traffic information. (eAIP ENR 2.1)
 DP 11:15:59 N 076:21:14 E
 DP 11:15:00 N 076:31:00 E
 DP 10:55:00 N 076:29:00 E
@@ -704,6 +671,8 @@ AC D
 AN Calicut Control Area- B
 AH FL145
 AL 7500 ft MSL
+AR Unit: Calicut APP. Call sign: Calicut APP English H24. Frequency: 119.15 MHZ 122.95 MHZ 123.35 MHZ. 1. Aircraft below 1200 FT AMSL between 12NM and 25 NM from
+AR ARP of Calicut Aerodrome may contact Calicut APP for traffic information. (eAIP ENR 2.1)
 DP 10:43:18 N 075:54:24 E
 DP 10:43:18 N 075:00:00 E
 DP 11:30:00 N 075:00:00 E
@@ -757,6 +726,7 @@ AC D
 AN Chennai Control Area- Sector OCH
 AH FL460
 AL GND
+AR Unit: Chennai OCC. Call sign: Chennai Radio English H24. Frequency: 6583 KHZ 8861 KHZ 8909 KHZ. (eAIP ENR 2.1)
 DP 12:39:35 N 083:33:56 E
 DP 12:59:30 N 083:39:20 E
 DP 16:05:38 N 084:35:52 E
@@ -792,6 +762,11 @@ AC D
 AN Chennai Control Area- Sector UML UPB
 AH FL460
 AL GND
+AR Limits: Airspace outside ATS Route segment is classified as ‘G’ FL 460/SFC FL 460 / FL 255 GND D Unit: Chennai ACC (UML) OCC. Call sign: Chennai Control Radio
+AR Chennai Radar ( RSR ) English H24. Frequency: 128.7 MHZ 11285 KHZ 13318 KHZ 3470 KHZ 134.425 MHZ 5670 KHZ. 1. ADS-B based ATS surveillance services will be
+AR provided on opportunity basis within the portion of airspace bounded by coordinates: 081234N 0942500E, 085553N 0922347E, 122308N 0890452E and then along 220NM
+AR clockwise arc centered at Sri Vijaya Puram DVOR/DME PPB to 142804N 0901943E, 140000N 0920000E, 133000N 0942500E, to the point of origin. FL 460 / FL 155 2. ATS
+AR in the remaining airspace of Chennai Control Area- Sector UPB will be provided by Chennai Oceanic Control unit using HF and CPDLC (eAIP ENR 2.1)
 DP 11:00:00 N 072:00:00 E
 DP 11:00:00 N 073:06:00 E
 DP 10:15:00 N 074:07:00 E
@@ -840,6 +815,8 @@ AC D
 AN Cochin Control Area- A
 AH 5500 ft MSL
 AL 900 ft MSL
+AR Unit: Cochin APP. Call sign: Cochin Approach/Cochin Radar English H24. Frequency: 119.75 MHZ 133.15 MHZ. 1. Aircraft below 900 FT AMSL between 15 NM and 25 NM
+AR from ARP of Cochin International Airport may contact Cochin APP for traffic information. (eAIP ENR 2.1)
 V X=10:09:13 N 076:24:26 E
 DC 25.00
 
@@ -847,6 +824,9 @@ AC D
 AN Cochin Control Area- B
 AH FL145
 AL 5500 ft MSL
+AR Unit: Cochin APP. Call sign: Cochin Approach/Cochin Radar English H24. Frequency: 119.75 MHZ 133.15 MHZ. 1. Aircraft below 900 FT AMSL between 15 NM and 25 NM
+AR from ARP of Cochin International Airport may contact Cochin APP for traffic information. 2. Cochin Approach/Radar: 119.750MHZ (MAIN)/133.150MHZ (BACKUP) (eAIP
+AR ENR 2.1)
 DP 10:15:00 N 077:25:00 E
 DP 10:36:39 N 077:05:19 E
 DP 10:36:40 N 077:03:57 E
@@ -936,6 +916,7 @@ AC D
 AN Cochin Control Area- C
 AH FL255
 AL FL145
+AR Unit: Cochin ACC. Call sign: Cochin Control/Cochin Radar English H24. Frequency: 120.775 MHZ 133.15 MHZ. (eAIP ENR 2.1)
 DP 10:37:00 N 074:20:00 E
 DP 09:30:00 N 076:07:00 E
 DP 09:30:00 N 076:58:00 E
@@ -954,6 +935,8 @@ AC D
 AN Coimbatore Control Area- A
 AH 5500 ft MSL
 AL 2000 ft MSL
+AR Unit: Coimbatore APP. Call sign: Coimbatore Approach English H24. Frequency: 120.05 MHZ 126.55 MHZ. 1. Aircraft below 2000 FT AMSL between 13 NM and 25 NM from
+AR ARP of Coimbatore Aerodrome may contact Coimbatore APP/Sulur TWR for traffic information. (eAIP ENR 2.1)
 DP 11:14:03 N 076:40:25 E
 DP 11:15:10 N 076:41:07 E
 DP 11:16:15 N 076:41:52 E
@@ -1066,6 +1049,8 @@ AC D
 AN Coimbatore Control Area- B
 AH FL145
 AL 5500 ft MSL
+AR Unit: Coimbatore APP. Call sign: Coimbatore Approach English H24. Frequency: 120.05 MHZ 126.55 MHZ. 1. Aircraft below 2000 FT AMSL between 13 NM and 25 NM from
+AR ARP of Coimbatore Aerodrome may contact Coimbatore APP/Sulur TWR for traffic information. (eAIP ENR 2.1)
 DP 11:14:03 N 076:40:25 E
 DP 11:15:13 N 076:41:08 E
 DP 11:16:20 N 076:41:56 E
@@ -1127,6 +1112,9 @@ AC D
 AN DURGAPUR Control Area
 AH FL105
 AL FL65
+AR Unit: Panagarh APP. Call sign: Panagarh Approach English HJ. Frequency: 118.8 MHZ. 1. Under the control of Panagarh ATC when Panagarh is on watch and handed
+AR over to Durgapur when Panagarh is not available. 2. ATC Frequencies: i. Panagarh TWR: 124.000 MHz ii. Panagarh APP: 118.800 MHz iii. Durgapur TWR: 119.450 MHz
+AR 118.550 MHz (eAIP ENR 2.1)
 DP 23:28:16 N 087:33:53 E
 DP 23:28:24 N 087:25:47 E
 DP 23:15:00 N 087:09:00 E
@@ -1220,6 +1208,7 @@ AC D
 AN Delhi Control Area- 1
 AH FL100
 AL 5000 ft MSL
+AR Unit: Delhi Approach Control. Call sign: Delhi Approach/Delhi Radar English H24. Frequency: 118.825 MHZ 124.2 MHZ 126.35. (eAIP ENR 2.1)
 DP 28:37:00 N 077:15:55 E
 DP 28:37:00 N 077:29:55 E
 DP 28:34:00 N 077:48:55 E
@@ -1279,6 +1268,10 @@ AC D
 AN Chennai Control Area- Sector UPB
 AH FL460
 AL GND
+AR Unit: Chennai OCC -. Call sign: Chennai Radio English. Frequency: 124.45 MHZ 132.95 MHZ. 1. ADS-B based ATS surveillance services will be provided on
+AR opportunity basis within the portion of airspace bounded by coordinates: 081234N 0942500E, 085553N 0922347E, 122308N 0890452E and then along 220NM clockwise arc
+AR centered at Sri Vijaya Puram DVOR/DME PPB to 142804N 0901943E, 140000N 0920000E, 133000N 0942500E, to the point of origin. FL 460 / FL 155 2. ATS in the
+AR remaining airspace of Chennai Control Area- Sector UPB will be provided by Chennai Oceanic Control unit using HF and CPDLC (eAIP ENR 2.1)
 DP 15:42:00 N 085:54:00 E
 DP 14:28:04 N 090:19:43 E
 DP 14:00:00 N 092:00:00 E
@@ -1291,6 +1284,8 @@ AC D
 AN Lucknow Control Area - Sector A
 AH FL105
 AL FL50
+AR Unit: Lucknow ACC. Call sign: Lucknow Control English H24. Frequency: 120.45 MHZ. 1. Air Traffic Services within Restricted Areas, when not active, will be
+AR provided by Lucknow ACC under Flexible Use of Airspace. 2. Status of Restricted Area and its Controlling unit may be obtained from Lucknow ACC. (eAIP ENR 2.1)
 DP 27:43:01 N 079:50:54 E
 DP 26:58:01 N 081:00:54 E
 DP 26:47:18 N 081:24:36 E
@@ -1304,6 +1299,8 @@ AC D
 AN Lucknow Control Area - Sector B
 AH FL105
 AL FL60
+AR Unit: Lucknow ACC. Call sign: Lucknow Control English H24. Frequency: 120.45 MHZ. 1. Air Traffic Services within Restricted Areas, when not active, will be
+AR provided by Lucknow ACC under Flexible Use of Airspace. 2. Status of Restricted Area and its Controlling unit may be obtained from Lucknow ACC. (eAIP ENR 2.1)
 DP 26:47:18 N 081:24:36 E
 DP 26:28:01 N 082:00:53 E
 DP 25:53:01 N 081:32:53 E
@@ -1314,6 +1311,8 @@ AC D
 AN Lucknow Control Area - Sector East
 AH FL255
 AL FL105
+AR Unit: Lucknow ACC. Call sign: Lucknow Control English H24. Frequency: 120.45 MHZ. 1. Air Traffic Services within Restricted Areas, when not active, will be
+AR provided by Lucknow ACC under Flexible Use of Airspace. 2. Status of Restricted Area and its Controlling unit may be obtained from Lucknow ACC. (eAIP ENR 2.1)
 DP 27:34:24 N 082:44:43 E
 DP 27:09:22 N 081:33:00 E
 DP 26:45:31 N 080:53:40 E
@@ -1327,6 +1326,8 @@ AC D
 AN Madurai Control Area- A
 AH 5500 ft MSL
 AL 2000 ft MSL
+AR Unit: Madurai APP. Call sign: Madurai Approach English H24. Frequency: 118.45 MHZ 122.8 MHZ. 1. Aircraft below 2000 FT AMSL between 13 NM and 25 NM from ARP of
+AR Madurai Aerodrome may contact Madurai APP for traffic information. (eAIP ENR 2.1)
 V X=09:50:06 N 078:05:19 E
 DC 25.00
 
@@ -1334,6 +1335,8 @@ AC D
 AN Madurai Control Area- B
 AH FL145
 AL 5500 ft MSL
+AR Unit: Madurai APP. Call sign: Madurai Approach English H24. Frequency: 118.45 MHZ 122.8 MHZ. 1. Aircraft below 2000 FT AMSL between 13 NM and 25 NM from ARP of
+AR Madurai Aerodrome may contact Madurai APP for traffic information. (eAIP ENR 2.1)
 DP 09:56:38 N 077:40:51 E
 DP 10:15:00 N 077:25:00 E
 DP 10:18:00 N 077:27:00 E
@@ -1420,6 +1423,8 @@ AC D
 AN Mangalore Control Area- A
 AH FL145
 AL 1400 ft MSL
+AR Unit: Mangalore APP. Call sign: Mangalore Approach/ Mangalore Radar English HO. Frequency: 118.75 MHZ 122.1 MHZ 123.85 MHZ 125.05 MHZ. 1. Aircraft below 1400 FT
+AR AMSL between 12 NM and 25 NM from ARP of Mangalore airport may contact Mangalore APP for traffic information. (eAIP ENR 2.1)
 V X=12:57:43 N 074:53:23 E
 DC 25.00
 
@@ -1427,6 +1432,12 @@ AC D
 AN Mumbai Control Area AP1
 AH FL165
 AL 1100 ft MSL
+AR Limits: Area bounded by circle of radius 25NM centred at 190530N 0725158E, excluding the airspace contained within Common CTR for Mumbai and Navi Mumbai FL
+AR 165/1100 FT AMSL (Common CTR for Mumbai and Navi Mumbai Area bounded by 184851. FL 165/2500 FT AMSL Area bounded by lines joining points 190047N 0733852E,
+AR 190313N 0734514E then along the counter clockwise arc of circle of 50 NM radius centred at 190530N 07251 FL 165/FL 65 Airspace classified as Class D except for
+AR the airspace 25 NM around 190530N 0725158E, 4000 ft to FL 145 which is classified as class C. FL 165 / 1100FT AMSL D Unit: Mumbai APP. Call sign: Mumbai
+AR Approach/ Mumbai Radar English H24. Frequency: 119.3 MHZ 120.35 MHZ 124.65 MHZ 125.45 MHZ 126.975 MHZ 127.9 MHZ. 1. To help reduce R/T congestion, pilots shall
+AR not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when feasible depending upon traffic. (eAIP ENR 2.1)
 V X=19:05:30 N 072:51:58 E
 DC 25.00
 
@@ -1434,6 +1445,10 @@ AC D
 AN Mumbai Lower ACC L1
 AH FL285
 AL FL65
+AR Limits: FL 285/FL 165 within 50 NM centred at 190530N 0725158E. FL 285/FL 65 from 50 NM to 60 NM centred at 190530N 0725158E. FL 285/FL 95 within 60 NM to 100
+AR NM centred at 190530N 0725158E. Airspace classified as Class D FL 285 / FL 95 D Unit: Mumbai ACC. Call sign: Mumbai Control / Mumbai Radar English H24.
+AR Frequency: 133.425 MHZ. 1. To help reduce R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when
+AR feasible depending upon traffic. (eAIP ENR 2.1)
 DP 19:05:30 N 072:51:58 E
 DP 19:00:47 N 073:38:52 E
 DP 19:16:03 N 074:18:57 E
@@ -1466,6 +1481,10 @@ AC D
 AN Mumbai Lower ACC L2
 AH FL285
 AL FL65
+AR Limits: FL 285/FL 165 within 50 NM centred at 190530N 0725158E. FL 285/FL 65 from 50 NM to 60 NM centred at 190530N 0725158E. FL 285/FL 95 within 60 NM to 100
+AR NM centred at 190530N 0725158E. Airspace classified as Class D FL 285 / FL 65 D Unit: Mumbai ACC. Call sign: Mumbai Control / Mumbai Radar English H24.
+AR Frequency: 133.925 MHZ. 1. To help reduce R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when
+AR feasible depending upon traffic. (eAIP ENR 2.1)
 DP 19:05:30 N 072:51:58 E
 DP 19:00:47 N 073:38:52 E
 DP 18:59:53 N 073:37:30 E
@@ -1505,6 +1524,10 @@ AC D
 AN Mumbai Lower ACC L3
 AH FL285
 AL FL65
+AR Limits: FL 285/FL 165 within 50 NM centred at 190530N 0725158E. FL 285/FL 65 from 50 NM to 60 NM centred at 190530N 0725158E. FL 285/FL 95 within 60 NM to 100
+AR NM centred at 190530N 0725158E. Airspace classified as Class D FL 285 / FL 65 D Unit: Mumbai ACC. Call sign: Mumbai Control / Mumbai Radar English H24.
+AR Frequency: 133.925 MHZ. 1. To help reduce R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when
+AR feasible depending upon traffic. (eAIP ENR 2.1)
 DP 17:25:08 N 072:54:29 E
 DP 19:05:30 N 072:51:58 E
 DP 19:08:17 N 072:00:00 E
@@ -1548,6 +1571,10 @@ AC D
 AN Mumbai Lower ACC L4
 AH FL285
 AL FL65
+AR Limits: FL 285/FL 165 within 50 NM centred at 190530N 0725158E. FL 285/FL 65 from 50 NM to 60 NM centred at 190530N 0725158E. FL285/FL 95 within 60 NM to 100 NM
+AR centred at 190530N 0725158E. Airspace classified as Class D FL 285 / FL 65 D Unit: Mumbai ACC. Call sign: Mumbai Control / Mumbai Radar English H24. Frequency:
+AR 133.425 MHZ. 1. To help reduce R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when feasible
+AR depending upon traffic. (eAIP ENR 2.1)
 DP 20:44:29 N 072:38:24 E
 DP 19:05:30 N 072:51:58 E
 DP 19:08:17 N 072:00:00 E
@@ -1578,6 +1605,11 @@ AC D
 AN Mumbai Upper ACC U1
 AH FL460
 AL FL145
+AR Limits: 0N 0760000E, 191400N 0760000E, 192103N 0745957E, 191813N 0743646E, 191603N 0741857E, 190047N 0733852E, 190530N 0725158E 204429N 0723824E to the point of
+AR origin FL 460/FL 285 within 100 NM centred at 190530N 0725158E. FL 460/FL 145 between 100 NM to 150NM centred at 190530N 0725158E. FL 460/FL 195 beyond 150 NM
+AR centred at 190530N 0725158E. Airspace classified as Class D FL 460 / FL 145 D Unit: Mumbai ACC. Call sign: Mumbai Control/Mumbai Radar English H24. Frequency:
+AR 132.7 MHZ. 1. To help reduce R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when feasible
+AR depending upon traffic. (eAIP ENR 2.1)
 DP 21:30:20 N 072:33:07 E
 DP 21:21:26 N 073:14:51 E
 DP 21:31:34 N 073:18:52 E
@@ -1600,6 +1632,10 @@ AC D
 AN Mumbai Upper ACC U3
 AH FL460
 AL FL145
+AR Limits: FL 460/FL 285 within 100 NM centred at 190530N 0725158E. FL 460/FL 145 between 100 NM to 150NM centred at 190530N 0725158E. FL 460/FL 195 beyond 150 NM
+AR centred at 190530N 0725158E. Airspace classified as Class D FL 460 / FL 145 D Unit: Mumbai ACC. Call sign: Mumbai Control/Mumbai Radar English H24. Frequency:
+AR 133.3 MHZ. 1. To help reduce R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when feasible
+AR depending upon traffic. (eAIP ENR 2.1)
 DP 19:05:30 N 072:51:58 E
 DP 17:25:08 N 072:54:29 E
 DP 16:19:08 N 072:55:19 E
@@ -1613,6 +1649,10 @@ AC D
 AN Mumbai Upper ACC U4
 AH FL460
 AL FL145
+AR Limits: FL 460/FL 285 within 100 NM centred at 190530N 0725158E. FL 460/FL 145 between 100 NM to 150 NM centred at 190530N 0725158E. FL 460/FL 195 beyond 150 NM
+AR centred at 190530N 0725158E. FL 460 / FL 145 D Unit: Mumbai ACC. Call sign: Mumbai Control/Mumbai Radar English H24. Frequency: 133.85 MHZ. 1. To help reduce
+AR R/T congestion, pilots shall not request for DCT routing in Mumbai airspace. ATC will initiate DCT routing as and when feasible depending upon traffic. (eAIP
+AR ENR 2.1)
 DP 21:11:31 N 072:05:23 E
 DP 21:20:12 N 072:12:35 E
 DP 21:20:24 N 072:13:59 E
@@ -1647,6 +1687,8 @@ AC D
 AN Mysuru Control Area
 AH FL100
 AL 3100 ft MSL
+AR Unit: Mysuru Approach. Call sign: Mysuru Approach English HO. Frequency: 118.25 MHZ. 1. Aircraft below 3100 FT AMSL between 10 NM and 25 NM from ARP of Mysuru
+AR Aerodrome may contact Mysuru APP for traffic information. (eAIP ENR 2.1)
 DP 11:53:00 N 076:53:00 E
 DP 11:52:11 N 076:51:56 E
 DP 11:51:34 N 076:50:44 E
@@ -1717,6 +1759,12 @@ AC D
 AN Nagpur Control Area - Sector A
 AH FL460
 AL 2100 ft MSL
+AR Limits: 0764956E; 224000N 0783240E; 222850N 0802116E; 213009N 0803537E; 203108N 0810523E; 190253N 0802330E; 194303N 0770956E; 193603N 0764956E; to 224000N
+AR 0764956E: • FL 460 / 2100 ft AMSL up to 25 NM centred at 210530N 0790254E excluding the airspace contained within Nagpur CTR • FL 460 / FL55 between 25 to 50NM
+AR centred at 210530N 0790254E • FL 6E; 193603N 0764956E; to 224000N 0764956E: • FL 460 / 2100 ft AMSL up to 25 NM centred at 210530N 0790254E excluding the
+AR airspace contained within Nagpur CTR • FL 460 / FL55 between 25 to 50NM centred at 210530N 0790254E • FL 460 / FL95 beyond 50NM centred at 210530N 0790254E •
+AR Airspace classified as Class D. MSL up to 25 NM centred at 210530N 0790254E excluding the airspace contained within Nagpur CTR • FL 460 / FL55 between 25 to
+AR 50NM centred at 210530N 0790254E • FL 460 / FL95 beyond 50NM centred at 210530N 0790254E • Airspace classified as Class D. FL 460 / FL 95 D Unit: Nagpur ACC.
 DP 22:40:00 N 076:49:56 E
 DP 22:40:00 N 078:32:40 E
 DP 22:28:50 N 080:21:16 E
@@ -1732,6 +1780,9 @@ AC D
 AN Nagpur Control Area - Sector B
 AH FL460
 AL FL145
+AR Unit: Nagpur ACC. Call sign: Nagpur Control Nagpur Radar (RSR) English H24. Frequency: 123.9 MHZ 132.3 MHZ 133.65 MHZ. 1. Dynamic Sectorisation of ACC may be
+AR resorted on operational requirement as follows: i. Sector North: Above line joining COORD 211433N 0760000E, 214539N 0790319E, 221324N 0802503E FREQ VHF 123.9.
+AR ii. Sector South: Below line joining COORD 211433N 0760000E,214539N 0790319E,221324N 0802503E FREQ: VHF 133.65. (eAIP ENR 2.1)
 DP 25:00:00 N 076:00:00 E
 DP 25:00:01 N 079:04:55 E
 DP 23:10:49 N 080:03:34 E
@@ -1745,6 +1796,7 @@ AC D
 AN Nagpur Control Area - Sector D
 AH FL255
 AL FL95
+AR Unit: Nagpur ACC. Call sign: Nagpur Control Nagpur Radar (RSR) English H24. Frequency: 123.9 MHZ 132.3 MHZ 133.65 MHZ. (eAIP ENR 2.1)
 DP 20:31:08 N 081:05:23 E
 DP 19:02:53 N 080:23:30 E
 DP 18:43:00 N 082:00:00 E
@@ -1753,97 +1805,17 @@ AC D
 AN Patna Control Area- Sector 1
 AH FL65
 AL 1000 ft MSL
+AR Unit: Patna Approach. Call sign: Patna Approach English H24. Frequency: 121.1 MHZ 127.775 MHZ. Aircraft below 1000 ft AMSL between 15 NM and 30 NM from ARP of
+AR Patna Aerodrome may contact Patna APP for traffic information. (eAIP ENR 2.1)
 V X=25:35:37 N 085:05:31 E
 DC 30.00
-
-AC D
-AN Delhi- UDP2 (Upper Delhi ACC South East)
-AH FL460
-AL 255 ft MSL
-DP 27:14:10 N 076:57:15 E
-DP 27:15:25 N 076:43:29 E
-DP 27:20:19 N 076:35:07 E
-DP 27:00:02 N 076:22:57 E
-DP 26:32:57 N 076:22:43 E
-DP 25:00:00 N 076:00:00 E
-DP 25:00:01 N 079:04:55 E
-DP 25:08:01 N 078:59:55 E
-DP 25:36:01 N 079:35:54 E
-DP 25:17:01 N 079:49:54 E
-DP 25:53:58 N 080:01:31 E
-DP 27:20:08 N 077:57:11 E
-DP 27:09:40 N 077:34:49 E
-DP 27:14:10 N 076:57:15 E
-
-AC D
-AN Delhi- UDP3 (Upper Delhi ACC South West) (border part approx.)
-AH FL460
-AL 255 ft MSL
-DP 25:00:00 N 076:00:00 E
-DP 25:00:00 N 074:14:57 E
-DP 25:00:58 N 074:13:33 E
-DP 25:01:54 N 074:12:07 E
-DP 25:02:46 N 074:10:38 E
-DP 25:03:33 N 074:09:06 E
-DP 25:04:16 N 074:07:32 E
-DP 25:04:54 N 074:05:55 E
-DP 25:05:28 N 074:04:16 E
-DP 25:05:56 N 074:02:35 E
-DP 25:06:20 N 074:00:53 E
-DP 25:06:39 N 073:59:09 E
-DP 25:06:53 N 073:57:24 E
-DP 25:07:01 N 073:55:39 E
-DP 25:07:05 N 073:53:53 E
-DP 25:07:03 N 073:52:08 E
-DP 25:06:56 N 073:50:22 E
-DP 25:06:45 N 073:48:37 E
-DP 25:06:28 N 073:46:53 E
-DP 25:06:06 N 073:45:10 E
-DP 25:05:39 N 073:43:29 E
-DP 25:05:07 N 073:41:49 E
-DP 25:04:31 N 073:40:11 E
-DP 25:03:49 N 073:38:36 E
-DP 25:03:04 N 073:37:03 E
-DP 25:02:14 N 073:35:33 E
-DP 25:01:19 N 073:34:06 E
-DP 25:00:21 N 073:32:42 E
-DP 24:59:18 N 073:31:22 E
-DP 24:58:12 N 073:30:06 E
-DP 24:57:02 N 073:28:54 E
-DP 24:55:48 N 073:27:46 E
-DP 24:54:32 N 073:26:42 E
-DP 24:53:13 N 073:25:43 E
-DP 24:51:50 N 073:24:50 E
-DP 25:23:48 N 070:39:53 E
-DP 28:27:53 N 072:13:35 E
-DP 28:27:33 N 075:19:02 E
-DP 28:00:00 N 075:21:21 E
-DP 27:20:19 N 076:35:07 E
-DP 27:00:02 N 076:22:57 E
-DP 26:32:57 N 076:22:43 E
-DP 25:00:00 N 076:00:00 E
-
-AC D
-AN Delhi- UDP5 (Upper Delhi ACC Central)
-AH FL460
-AL 255 ft MSL
-DP 27:09:40 N 077:34:49 E
-DP 27:14:10 N 076:57:15 E
-DP 27:15:25 N 076:43:29 E
-DP 27:20:19 N 076:35:07 E
-DP 28:00:00 N 075:21:21 E
-DP 28:27:33 N 075:19:02 E
-DP 28:51:29 N 075:29:58 E
-DP 29:49:31 N 076:08:04 E
-DP 28:59:57 N 077:40:17 E
-DP 28:23:11 N 078:15:01 E
-DP 27:20:08 N 077:57:11 E
-DP 27:09:40 N 077:34:49 E
 
 AC D
 AN Gaya Control Area- Sector 1
 AH FL65
 AL 1400 ft MSL
+AR Unit: Gaya Approach. Call sign: Gaya Tower English HO. Frequency: 118.25 MHZ 118.45 MHZ. Aircraft below 1400 ft AMSL between 10 NM and 30 NM from ARP of Gaya
+AR Aerodrome may contact Gaya APP for traffic information. (eAIP ENR 2.1)
 DP 25:12:44 N 084:44:02 E
 DP 25:11:46 N 084:45:24 E
 DP 25:10:51 N 084:46:49 E
@@ -1904,6 +1876,7 @@ AC D
 AN Gaya Control Area- Sector 2
 AH FL105
 AL 1400 ft MSL
+AR Unit: Gaya Approach. Call sign: Gaya Tower English HO. Frequency: 118.25 MHZ 118.45 MHZ. (eAIP ENR 2.1)
 DP 24:59:04 N 084:27:28 E
 DP 24:57:29 N 084:29:49 E
 DP 24:55:50 N 084:32:06 E
@@ -2002,6 +1975,7 @@ AC D
 AN Goa Control Area- 1
 AH FL85
 AL 1600 ft MSL
+AR Unit: MOPA APP. Call sign: Mopa Approach English H24. Frequency: 123.8 MHZ 125.15 MHZ. (eAIP ENR 2.1)
 DP 15:35:45 N 073:27:59 E
 DP 15:36:55 N 073:27:19 E
 DP 15:38:11 N 073:26:55 E
@@ -2070,6 +2044,8 @@ AC D
 AN Goa Control Area- 2
 AH FL85
 AL 1600 ft MSL
+AR Unit: Goa Approach. Call sign: Goa APP English HO. Frequency: 118.1 MHZ 119.7 MHZ. 1. Air traffic services provided by Goa (Indian Navy) 2. When Airspace is
+AR released by ATC Goa then Air traffic services will be provided by Mopa App under FUA (eAIP ENR 2.1)
 DP 15:35:45 N 073:27:59 E
 DP 15:35:45 N 074:11:31 E
 DP 15:31:31 N 074:14:10 E
@@ -2119,6 +2095,8 @@ AC D
 AN Goa Control Area- 3
 AH FL195
 AL FL85
+AR Unit: Goa Approach. Call sign: Goa APP English HO. Frequency: 118.1 MHZ 119.7 MHZ. 1. Air traffic services provided by Goa (Indian Navy) 2. When Airspace is
+AR released by ATC Goa then Air traffic services will be provided by Mopa App under FUA (eAIP ENR 2.1)
 DP 15:35:45 N 073:27:59 E
 DP 15:35:45 N 074:11:31 E
 DP 15:31:31 N 074:14:10 E
@@ -2168,6 +2146,7 @@ AC D
 AN Goa Control Area- 4
 AH FL195
 AL 3600 ft MSL
+AR Unit: MOPA APP. Call sign: Mopa Approach English H24. Frequency: 123.8 MHZ 125.15 MHZ. (eAIP ENR 2.1)
 DP 15:35:45 N 073:27:59 E
 DP 15:36:56 N 073:27:18 E
 DP 15:38:13 N 073:26:55 E
@@ -2246,6 +2225,7 @@ AC D
 AN Goa Control Area- 6
 AH FL195
 AL FL85
+AR Unit: MOPA APP. Call sign: Mopa Approach English H24. Frequency: 123.8 MHZ 125.15 MHZ. (eAIP ENR 2.1)
 DP 16:05:57 N 073:05:01 E
 DP 16:15:04 N 072:44:58 E
 DP 16:35:34 N 073:06:28 E
@@ -2297,6 +2277,8 @@ AC D
 AN Gondia Control Area
 AH FL95
 AL 2800 ft MSL
+AR Unit: Gondia Approach. Call sign: Gondia Tower English HO. Frequency: 118.35 MHZ 118.7 MHZ. Aircraft below 2800 ft AMSL between 12 NM and 25 NM from ARP of
+AR Gondia Airport may contact Gondia APP for traffic information. (eAIP ENR 2.1)
 DP 21:28:07 N 079:50:41 E
 DP 21:29:25 N 079:50:30 E
 DP 21:30:44 N 079:50:25 E
@@ -2417,6 +2399,12 @@ AC D
 AN Guwahati Control Area (border part approx.)
 AH FL255
 AL FL85
+AR Unit: Guwahati APP. Call sign: Guwahati Approach Guwahati Radar(TAR) English HO. Frequency: 120.5 MHZ 123.3 MHZ. i. All aircraft operating within Guwahati FIR
+AR shall relay in-flight position report and departure information. Forward estimates etc. as appropriate on HF RDARA frequency to Guwahati FIC. ii. Flight
+AR operating on ATS route A599 & B465 will follow the existing procedure and report position to Kolkata FIC on appropriate HF MWARA frequency. iii. In case of poor
+AR contact on HF, pilot shall request appropriate ATC unit on VHF to relay its position to Guwahati FIC. iv. All aerodromes within Guwahati FIR shall pass relevant
+AR aircraft movement data to Guwahati FIC through available channels. v. Hours of operation of Guwahati FIC: 0030-1430 UTC daily. (Refer Notam for current watch
+AR hours). (eAIP ENR 2.1)
 DP 26:27:02 N 090:39:49 E
 DP 26:27:02 N 092:14:48 E
 DP 26:07:37 N 092:23:32 E
@@ -2453,6 +2441,7 @@ AC D
 AN Hashimara Control Area- Indian Air Force (border part approx.)
 AH UNL
 AL FL75
+AR Unit: Hashimara APP. Call sign: Hashimara Approach English. Frequency: 130.4 MHZ. (eAIP ENR 2.1)
 DP 26:59:01 N 088:55:50 E
 DP 26:43:02 N 089:52:49 E
 DP 26:37:02 N 089:51:49 E
@@ -2467,6 +2456,8 @@ AC D
 AN Hyderabad Control Area- A
 AH 5500 ft MSL
 AL 3600 ft MSL
+AR Unit: Hyderabad APP. Call sign: Hyderabad Approach Hyderabad Radar English H24. Frequency: 120.25 MHZ 125.55 MHZ. 1. Aircraft below 3600 FT AMSL between 15 NM
+AR and 25 NM from ARP of Shamshabad Aerodrome may contact Hyderabad APP for traffic information.. (eAIP ENR 2.1)
 V X=17:14:26 N 078:25:44 E
 DC 25.00
 
@@ -2474,6 +2465,12 @@ AC D
 AN Hyderabad Control Area- B
 AH FL145
 AL 5500 ft MSL
+AR Limits: • FL 145 / 5500 FT AMSL. • Airspace classified as Class ‘D' except for airspace ound by a circle of 30 NM radius centered at 171426N 782544E between
+AR FL100 / 6000 FT AMSL and airspace bound by a circle of 50 NM radius centered at 171426N 0782544E between FL145 / FL100 designated as Class ‘C’ airspace. le of
+AR 30 NM radius centered at 171426N 782544E between FL100 / 6000 FT AMSL and airspace bound by a circle of 50 NM radius centered at 171426N 0782544E between FL145
+AR / FL100 designated as Class ‘C’ airspace. FL 145 / 5500FT AMSL D Unit: Hyderabad APP. Call sign: Hyderabad Approach Hyderabad Radar English H24. Frequency:
+AR 120.25 MHZ 125.55 MHZ. 1. Aircraft below 3600 FT AMSL between 15 NM and 25 NM from ARP of Shamshabad Aerodrome may contact Hyderabad APP for traffic
+AR information.. (eAIP ENR 2.1)
 DP 17:50:04 N 077:47:56 E
 DP 17:43:04 N 077:53:56 E
 DP 17:42:18 N 077:52:29 E
@@ -2607,6 +2604,7 @@ AC D
 AN Hyderabad Control Area- C
 AH FL255
 AL FL145
+AR Unit: Hyderabad ACC.. Call sign: Hyderabad Control Hyderabad Radar (RSR) English H24. Frequency: 120.95 MHZ 128.35 MHZ. (eAIP ENR 2.1)
 DP 16:40:00 N 076:00:00 E
 DP 19:19:00 N 076:00:00 E
 DP 19:43:00 N 077:10:00 E
@@ -2619,6 +2617,10 @@ AC D
 AN Indore Control Area
 AH FL145
 AL 2900 ft MSL
+AR Limits: • FL145/2900 ft. AMSL upto 30NM from 224324N 0754820E, excluding the airspace contained within Indore CTR; • FL145/FL055 beyond 30NM from 224324N
+AR 0754820E. AMSL upto 30NM from 224324N 0754820E, excluding the airspace contained within Indore CTR; • FL145/FL055 beyond 30NM from 224324N 0754820E. FL 145 /
+AR 2900FT AMSL D Unit: Indore APP. Call sign: Indore Approach English HO. Frequency: 118.5 MHZ 122.8 MHZ. Aircraft below 2900 ft AMSL between 11 NM and 30 NM from
+AR ARP of Indore Airport may contact Indore APP for traffic information. (eAIP ENR 2.1)
 DP 22:40:00 N 076:42:16 E
 DP 22:51:15 N 076:36:00 E
 DP 23:08:00 N 076:28:45 E
@@ -2733,6 +2735,10 @@ AC D
 AN Jaipur Control Area- 1
 AH FL155
 AL 2300 ft MSL
+AR Limits: • FL 155/2300 FT AMSL up to 25NM centered at 64927N 0754809E excluding Jaipur CTR. • FL 155/5000 FT between 25NM to 50NM centered at 264927N 0754809E
+AR within the lateral limit of Jaipur Control Area1, excluding airspace of Kishangarh CTR. • FL 155/FL 105 beyond 50NM centered at 264927N 0754809E within the
+AR lateral limit of Jaipur Control Area1. Unit: Jaipur ACC Approach. Call sign: Jaipur Area Approach English H24. Frequency: 125 119 . 975 75 MHZ 127 120 . 575 225
+AR MHZ. (eAIP ENR 2.1)
 DP 27:49:06 N 075:19:08 E
 DP 27:35:58 N 076:38:07 E
 DP 26:32:57 N 076:22:43 E
@@ -2771,6 +2777,7 @@ AC D
 AN Jaipur Control Area- 2
 AH FL255
 AL FL155
+AR Unit: Jaipur ACC. Call sign: Jaipur Area English H24. Frequency: 125.975 MHZ 127.575 MHZ. (eAIP ENR 2.1)
 DP 26:32:57 N 076:22:43 E
 DP 25:00:00 N 076:00:00 E
 DP 25:00:00 N 074:14:57 E
@@ -2807,6 +2814,7 @@ AC D
 AN Jewar Control Area
 AH FL155
 AL 3500 ft MSL
+AR Unit: Jewar TWR. Call sign: Jewar Tower English HO. Frequency: 118.675 MHZ 119.125 MHZ. (eAIP ENR 2.1)
 DP 28:16:59 N 078:09:33 E
 DP 28:10:22 N 078:44:16 E
 DP 28:07:13 N 078:44:16 E
@@ -2850,6 +2858,7 @@ AC D
 AN Kannur Control Area
 AH FL145
 AL 1400 ft MSL
+AR Unit: Kannur APP. Call sign: Kannur Tower English H24. Frequency: 121.175 MHZ 121.975 MHZ. (eAIP ENR 2.1)
 DP 11:27:13 N 075:40:21 E
 DP 11:30:00 N 075:38:28 E
 DP 11:30:00 N 075:00:00 E
@@ -2915,6 +2924,11 @@ AC D
 AN Kolkata Lower Control Area- Sector Lower Kolkata East (LKE)
 AH FL460
 AL 4000 ft MSL
+AR Limits: FL 255/FL 105 Airspace within a lateral limit of 25nm radius centred at Kolkata ARP. FL 255/4000 FT AMSL • Airspace classified as ‘C’. [Excluding
+AR airspace of Bangladesh] FL 255/FL105 • Airspace classified as ‘C’. [Excluding airspace of Bangladesh] FL 255/FL150 • Airspace classified as ‘C’. FL 460 / FL 50
+AR Unit: Kolkata ACC (LKE). Call sign: Kolkata Control Kolkata Radar (RSR) English. Frequency: 120.7 MHZ. Within the triangular area of Dhaka FIR 210000N 0920000E;
+AR 223500N 0885600E and213800N 0891000E responsibility for the provision of ATS between FL 50 to FL 460 is delegated to India. FL 255/FL 50 Airspace classified as
+AR ‘D’. (eAIP ENR 2.1)
 DP 22:35:39 N 088:56:26 E
 DP 21:00:00 N 092:00:00 E
 DP 18:23:18 N 092:00:00 E
@@ -2923,39 +2937,10 @@ DP 20:34:16 N 086:37:38 E
 DP 22:22:03 N 087:56:51 E
 
 AC D
-AN Kolkata Lower Control Area- Sector Lower Kolkata West (LKW) (border part approx.)
-AH FL255
-AL 4000 ft MSL
-DP 22:58:17 N 084:07:45 E
-DP 24:12:32 N 084:27:22 E
-DP 24:44:31 N 084:56:38 E
-DP 24:44:19 N 085:18:37 E
-DP 23:07:26 N 088:02:29 E
-DP 23:05:59 N 088:53:03 E
-DP 22:35:39 N 088:56:26 E
-DP 22:22:03 N 087:56:51 E
-DP 20:34:16 N 086:37:38 E
-DP 22:58:17 N 084:07:45 E
-
-AC D
-AN Kolkata Lower Control- Sector Lower Kolkata North (LKN) (border part approx.)
-AH FL255
-AL 4000 ft MSL
-DP 24:44:19 N 085:18:37 E
-DP 24:44:37 N 087:02:28 E
-DP 25:36:53 N 087:33:19 E
-DP 26:29:57 N 086:53:55 E
-DP 26:23:03 N 087:34:49 E
-DP 26:06:05 N 087:56:30 E
-DP 25:55:12 N 088:05:45 E
-DP 23:05:59 N 088:53:03 E
-DP 23:07:26 N 088:02:29 E
-DP 24:44:19 N 085:18:37 E
-
-AC D
 AN Patna Control Area- Sector 2
 AH FL105
 AL FL65
+AR Unit: Patna Approach. Call sign: Patna Approach English H24. Frequency: 121.1 MHZ 127.775 MHZ. (eAIP ENR 2.1)
 DP 26:22:50 N 084:41:50 E
 DP 26:22:14 N 084:45:30 E
 DP 26:23:09 N 084:48:23 E
@@ -3013,6 +2998,7 @@ AC D
 AN Patna Control Area- Sector 3
 AH FL215
 AL FL65
+AR Unit: Patna Approach. Call sign: Patna Approach English H24. Frequency: 121.1 MHZ 127.775 MHZ. (eAIP ENR 2.1)
 DP 26:25:11 N 085:12:34 E
 DP 26:24:47 N 085:15:27 E
 DP 26:24:14 N 085:18:19 E
@@ -3072,6 +3058,8 @@ AC D
 AN Rajahmundry Control Area
 AH FL145
 AL 1200 ft MSL
+AR Unit: Rajahmundry Approach. Call sign: Rajahmundry Approach English HO. Frequency: 122.3 MHZ 124.325 MHZ. 1. Aircraft below 1200 FT AMSL between 10 NM and 25 NM
+AR from ARP of Rajahmundry Airport may contact Rajahmundry APP for traffic information. (eAIP ENR 2.1)
 DP 16:44:09 N 081:37:24 E
 DP 16:37:49 N 081:24:09 E
 DP 16:55:49 N 081:15:12 E
@@ -3183,6 +3171,7 @@ AC D
 AN Rajkot Control Area
 AH FL145
 AL FL65
+AR Unit: Rajkot APP. Call sign: Rajkot Tower English HO. Frequency: 120.025 MHZ 120.275 MHZ. (eAIP ENR 2.1)
 DP 21:48:47 N 070:51:35 E
 DP 22:04:04 N 070:42:26 E
 DP 22:04:21 N 070:41:38 E
@@ -3284,6 +3273,7 @@ AC D
 AN Ranchi Control Area - Sector A
 AH FL105
 AL FL55
+AR Unit: Ranchi APP. Call sign: Ranchi Approach English HO. Frequency: 124.425 MHZ. (eAIP ENR 2.1)
 DP 22:33:40 N 085:42:00 E
 DP 22:32:28 N 085:39:27 E
 DP 22:31:34 N 085:36:47 E
@@ -3392,6 +3382,7 @@ AC D
 AN Ranchi Control Area - Sector B
 AH FL105
 AL FL70
+AR Unit: Ranchi APP. Call sign: Ranchi Approach English HO. Frequency: 124.425 MHZ. (eAIP ENR 2.1)
 DP 22:33:40 N 085:42:00 E
 DP 22:48:45 N 086:10:03 E
 DP 23:12:30 N 086:13:30 E
@@ -3402,6 +3393,9 @@ AC D
 AN Rewa Control Area
 AH FL105
 AL 1200 ft MSL
+AR Unit: Rewa APP. Call sign: Rewa Approach English HO. Frequency: 119.775 MHZ 120.8 MHZ. When Rewa CTA is not active then the area bounded by line joining points
+AR 242408.84N 0805421.36E; 244011.11N 0805930.11E; then along the clockwise arc of a circle of radius 10 NM centered on 243343.49N 0805106.60E to point of origin
+AR from GND to FL 65 will remain with Satna CTR. (eAIP ENR 2.1)
 DP 24:21:41 N 080:53:34 E
 DP 24:47:15 N 081:01:46 E
 DP 24:47:44 N 081:02:48 E
@@ -3500,6 +3494,8 @@ AC D
 AN Shirdi Control Area
 AH FL95
 AL 3000 ft MSL
+AR Unit: Shirdi APP. Call sign: Shirdi Approach English HO. Frequency: 118.875 MHZ 121.225 MHZ. Aircraft below 3000 ft AMSL between 11 NM and 25 NM from ARP of
+AR Shirdi Airport may contact Shirdi APP for traffic information. (eAIP ENR 2.1)
 DP 19:51:18 N 073:57:55 E
 DP 20:03:53 N 074:34:11 E
 DP 20:03:11 N 074:35:24 E
@@ -3590,6 +3586,9 @@ AC D
 AN Surat Control Area
 AH FL145
 AL 1100 ft MSL
+AR Limits: • FL145/1100 ft. AMSL upto 20NM excluding the airspace contained within Surat CTR. • FL145/FL060 beyond 20NM, excluding the airspace contained within
+AR Surat CTR and Area-A of CTA. FL 145 / 1100FT AMSL D Unit: Surat APP. Call sign: Surat Tower English HO. Frequency: 118.05 MHZ 118.55 MHZ. Aircraft below 1100 ft
+AR AMSL between 15 NM and 20 NM from ARP of Surat Airport may contact Surat APP for traffic information. (eAIP ENR 2.1)
 DP 20:47:03 N 072:41:54 E
 DP 20:51:03 N 072:49:58 E
 DP 20:49:08 N 072:54:18 E
@@ -3706,6 +3705,10 @@ AC D
 AN Thiruvananthapuram Control Area
 AH FL145
 AL 1000 ft MSL
+AR Limits: FL145/1000 FT AMSL upto 25NM, excluding the airspace contained within Thiruvananthapuram CTR. FL145/5500 FT AMSL between 25NM to 50NM Airspace is
+AR classified as Class D excluding airspace classified as Class C given below: Airspace bounded by a circle of 15 NM radius cen FL145/5500 FT AMSL Airspace between
+AR circles of 15 NM and 50 NM radii centered at Thiruvananthapuram ARP: FL145/8500 FT AMSL FL 145 / 1000FT AMSL D Unit: Thiruvananthapuram APP. Call sign:
+AR Thiruvananthapuram Approach Thiruvananthapuram Radar English H24. Frequency: 119.6 MHZ. (eAIP ENR 2.1)
 V X=08:28:46 N 076:55:12 E
 DC 50.00
 
@@ -3713,6 +3716,7 @@ AC D
 AN Tiruchirappalli Control Area
 AH FL65
 AL 1300 ft MSL
+AR Unit: Tiruchirappalli APP. Call sign: Tiruchirappalli Approach English HO. Frequency: 124 MHZ. (eAIP ENR 2.1)
 V X=10:45:56 N 078:42:54 E
 DC 25.00
 
@@ -3720,6 +3724,7 @@ AC D
 AN Tiruchirappalli Control Area
 AH FL145
 AL FL65
+AR Unit: Tiruchirappalli APP. Call sign: Tiruchirappalli Approach English HO. Frequency: 124 MHZ. (eAIP ENR 2.1)
 DP 10:26:00 N 078:11:21 E
 DP 10:17:49 N 078:24:03 E
 DP 10:09:29 N 078:36:44 E
@@ -3799,6 +3804,8 @@ AC D
 AN Udaipur Control Area
 AH FL145
 AL 2700 ft MSL
+AR Unit: Udaipur Approach. Call sign: Udaipur Approach English HO. Frequency: 120.85 MHZ. Aircraft below 2700 ft AMSL between 10 NM and 30 NM from ARP of Udaipur
+AR Airport may contact Udaipur APP for traffic information. (eAIP ENR 2.1)
 V X=24:37:06 N 073:53:34 E
 DC 30.00
 
@@ -3806,6 +3813,9 @@ AC D
 AN Vadodara Control Area
 AH FL65
 AL 900 ft MSL
+AR Limits: • FL65/900 ft AMSL, excluding the airspace contained within Vadodara CTR. • FL65/3000 ft AMSL. FL 065 / 3000FT AMSL D Unit: Vadodara APP. Call sign:
+AR Vadodara Approach English HO. Frequency: 118.325 MHZ 122.35 MHZ. Aircraft below 900 ft AMSL between 15 NM and 25 NM from ARP of Vadodara Airport may contact
+AR Vadodara APP for traffic information. (eAIP ENR 2.1)
 V X=22:19:48 N 073:13:08 E
 DC 25.00
 
@@ -3813,6 +3823,8 @@ AC D
 AN Vijayawada Control Area
 AH FL145
 AL 1000 ft MSL
+AR Unit: Vijayawada Approach. Call sign: Vijayawada Tower English HO. Frequency: 118.55 MHZ 118.65 MHZ. 1. Aircraft below 1000 FT AMSL between 15 NM and 25 NM from
+AR ARP of Vijayawada Aerodrome may contact Vijayawada APP for traffic information. (eAIP ENR 2.1)
 DP 16:37:49 N 081:24:09 E
 DP 16:33:06 N 081:14:12 E
 DP 16:31:47 N 081:14:16 E
@@ -3925,6 +3937,7 @@ AC D
 AN Visakhapatnam Control Area-A
 AH FL225
 AL 5500 ft MSL
+AR Unit: Vishakhapatnam APP. Call sign: Visakhapatnam Approach English. Frequency: 119.7 MHZ. (eAIP ENR 2.1)
 DP 17:51:00 N 083:29:00 E
 DP 16:55:21 N 082:51:33 E
 DP 16:56:41 N 082:49:11 E
@@ -3974,6 +3987,7 @@ AC D
 AN Visakhapatnam Control Area-B
 AH FL255
 AL 5500 ft MSL
+AR Unit: Vishakhapatnam APP. Call sign: Visakhapatnam Approach English. Frequency: 119.7 MHZ. (eAIP ENR 2.1)
 DP 17:51:00 N 083:29:00 E
 DP 17:49:09 N 083:39:37 E
 DP 17:57:39 N 084:04:16 E
@@ -4027,6 +4041,7 @@ AC D
 AN Bengaluru Control Area (Sector A)
 AH FL145
 AL FL95
+AR Unit: Bengaluru APP. Call sign: Bengaluru Approach English H24. Frequency: 121.25 MHZ 125.275 MHZ 127.75 MHZ. (eAIP ENR 2.1)
 DP 13:01:00 N 077:14:10 E
 DP 13:02:55 N 077:14:44 E
 DP 13:04:26 N 077:14:15 E
@@ -4110,6 +4125,7 @@ AC D
 AN Bengaluru Control Area (Sector B1)
 AH FL255
 AL FL145
+AR Unit: Bengaluru ACC. Call sign: Bengaluru Control Bengaluru Radar English H24. Frequency: 119.45 MHZ 125.75 MHZ 126.325 MHZ. (eAIP ENR 2.1)
 DP 15:57:00 N 077:31:00 E
 DP 15:58:00 N 078:45:00 E
 DP 14:23:00 N 078:54:00 E
@@ -4159,6 +4175,7 @@ AC D
 AN Bengaluru Control Area (Sector B3)
 AH FL145
 AL FL85
+AR Unit: Lower Bengaluru West APP. Call sign: Bengaluru Radar Approach English H24. Frequency: 119 121 . 45 25 MHZ 125.275 MHZ 127.75 MHZ. (eAIP ENR 2.1)
 DP 13:00:00 N 078:44:05 E
 DP 13:00:00 N 078:11:57 E
 DP 13:01:28 N 078:12:36 E
@@ -4266,6 +4283,8 @@ AC D
 AN Adampur
 AH FL145
 AL GND
+AR Unit: Adampur TWR. Call sign: Adampur Tower English HO. Frequency: 127.8 MHZ. 1. Controlling Unit: IAF Adampur TEL: +91-181-2752562 FAX: +91-181-2752562 Email:
+AR audax-75@nic.in (eAIP ENR 2.1)
 DP 31:51:00 N 075:48:30 E
 DP 31:50:43 N 075:50:02 E
 DP 31:50:28 N 075:51:35 E
@@ -4318,6 +4337,8 @@ AC D
 AN Agra
 AH FL150
 AL GND
+AR Unit: Agra Tower. Call sign: Agra Tower English H24. Frequency: 125 MHZ. 1. Controlling Unit: IAF AGRA TEL: +91-562-2400067 FAX: +91-562-2400067 Email:
+AR udan.4vayu@gov.in (eAIP ENR 2.1)
 DP 27:12:22 N 077:18:52 E
 DP 27:14:15 N 077:19:02 E
 DP 27:16:06 N 077:19:24 E
@@ -4355,6 +4376,8 @@ AC D
 AN Arakkonam A
 AH 2000 ft MSL
 AL GND
+AR Unit: Arakkonam Approach. Call sign: Arakkonam Approach English H24. Frequency: 126.9 MHZ. Controlling Unit: Indian Navy INS Rajali,Arakkonam TEL: (91)
+AR 9385938922 FAX: (91) 4177 227589 Email: atc-rajali@navy.gov.in (eAIP ENR 2.1)
 DP 12:54:28 N 079:16:16 E
 DP 12:54:28 N 079:30:45 E
 DP 13:05:24 N 079:49:16 E
@@ -4378,6 +4401,8 @@ AC D
 AN Arakkonam B
 AH 3000 ft MSL
 AL GND
+AR Unit: Arakkonam Tower. Call sign: Arakkonam Tower Tower English. Frequency: 120.7 MHZ. Controlling Unit: Indian Navy INS Rajali,Arakkonam TEL: (91) 9385938922
+AR FAX: (91) 4177 227589 Email: atc-rajali@navy.gov.in (eAIP ENR 2.1)
 DP 13:09:22 N 079:35:13 E
 DP 13:17:00 N 079:50:00 E
 DP 13:24:21 N 079:44:55 E
@@ -4387,6 +4412,8 @@ AC D
 AN Arakkonam C
 AH 4000 ft MSL
 AL GND
+AR Unit: Arakkonam Approach. Call sign: Arakkonam Approach English H24. Frequency: 126.9 MHZ. Controlling Unit: Indian Navy INS Rajali,Arakkonam TEL: (91)
+AR 9385938922 FAX: (91) 4177 227589 Email: atc-rajali@navy.gov.in (eAIP ENR 2.1)
 DP 13:00:47 N 079:14:33 E
 DP 13:04:05 N 079:24:55 E
 DP 13:09:22 N 079:35:13 E
@@ -4404,6 +4431,8 @@ AC D
 AN Arakkonam D
 AH 5000 ft MSL
 AL GND
+AR Unit: Arakkonam Approach. Call sign: Arakkonam Approach English H24. Frequency: 126.9 MHZ. Controlling Unit: IndianNavy INS Rajali,Arakkonam TEL: (91)
+AR 9385938922 FAX: (91) 4177 227589 Email: atc-rajali@navy.gov.in (eAIP ENR 2.1)
 DP 13:04:32 N 079:10:50 E
 DP 13:13:11 N 079:30:29 E
 DP 13:13:31 N 079:29:09 E
@@ -4433,6 +4462,8 @@ AC D
 AN Bagdogra (border part approx.)
 AH FL250
 AL GND
+AR Unit: Bagdogra APP. Call sign: Bagdogra Approach English OTHER. Frequency: 131.2 MHZ. 1. Controlling Unit : Indian Air Force Bagdogra 2. TEL/FAX:
+AR +91-353-2698068 3. Mobile: +91-7407666672 4. Email: ats.vebd@aai.aero 5. Hours of Operations: Sunrise to 1630 UTC (eAIP ENR 2.1)
 DP 26:23:03 N 087:34:49 E
 DP 26:59:01 N 088:55:50 E
 DP 26:26:01 N 088:55:50 E
@@ -4444,6 +4475,8 @@ AC D
 AN Bareilly
 AH FL145
 AL GND
+AR Unit: Bareilly APP. Call sign: Bareilly Approach English HJ. Frequency: 122.9 MHZ. 1. Controlling Unit: IAF Bareilly TEL: +91-581-2315796 FAX: +91-581- 2315796
+AR Email: trishul.control@gov.in (eAIP ENR 2.1)
 DP 28:00:39 N 079:34:02 E
 DP 28:19:32 N 078:59:47 E
 DP 28:20:49 N 078:59:26 E
@@ -4515,6 +4548,8 @@ AC D
 AN Barrackpore
 AH 3000 ft MSL
 AL GND
+AR Unit: Barrackpore TWR. Call sign: Barrackpore Tower English HO. Frequency: 122.7 MHZ. 1. ATZ 2.. Controlling Unit: IAF Barrackpore TEL: +91-33-25921501 FAX:
+AR +91-33-25932821 Email: vebrsatco@nic.in (eAIP ENR 2.1)
 V X=22:47:03 N 088:21:50 E
 DC 4.00
 
@@ -4522,6 +4557,8 @@ AC CTR
 AN Bhatinda CTR
 AH FL100
 AL GND
+AR Unit: Bhatinda TWR. Call sign: Bhatinda Tower English HJ. Frequency: 128.6 MHZ. 1. Controlling Unit: IAF Bhatinda TEL: +91-164-2449158 FAX: +91-164-2449158
+AR Mobile: +91-7589515718 Email: homing.67@gov.in (eAIP ENR 2.1)
 V X=30:16:12 N 074:45:24 E
 DC 20.00
 
@@ -4529,6 +4566,8 @@ AC D
 AN Bhuj
 AH FL325
 AL GND
+AR Unit: Bhuj TWR. Call sign: Bhuj Tower English HJ. Frequency: 120.6 MHZ. 1. Controlling authority ATC Bhuj 2. Controlling Unit: IAF Bhuj TEL: +91-2832-244019
+AR FAX: +91-2832-244019 Email: udaan@nic.in (eAIP ENR 2.1)
 DP 23:20:02 N 069:13:00 E
 DP 23:21:21 N 069:13:11 E
 DP 23:22:39 N 069:13:28 E
@@ -4597,6 +4636,8 @@ AC D
 AN Bidar
 AH FL95
 AL GND
+AR Unit: Bidar APP. Call sign: BIDAR APPROACH English OTHER. Frequency: 122.85 MHZ. 1. Controlling Unit: IAF Bidar TEL: +91-8482-237505 FAX: +91-8482-237505 Email:
+AR golden.fish2@gov.in (eAIP ENR 2.1)
 DP 17:43:04 N 077:53:56 E
 DP 17:42:18 N 077:52:30 E
 DP 17:41:12 N 077:51:46 E
@@ -4716,6 +4757,8 @@ AC D
 AN Campbell Bay
 AH FL150
 AL GND
+AR Unit: Campbell Bay TWR. Call sign: Campbell Tower English HO. Frequency: 120.925 MHZ. 1. Controlling Unit: Indian Navy INS Baaz TEL/FAX: +91-3193-264108/264150
+AR Email: baaz.and@gov.in atc.baaz@gmail.com (eAIP ENR 2.1)
 V X=07:01:00 N 093:54:00 E
 DC 30.00
 
@@ -4723,6 +4766,8 @@ AC D
 AN Carnicobar
 AH FL100
 AL GND
+AR Unit: Carnicobar APP. Call sign: Carnicobar Approach English. Frequency: 122.5 MHZ. 1. Controlling Unit: IAF Car Nicobar TEL/FAX: +91-3193-267722 Email:
+AR seal.377@gov.in 2. Hours of Operations: 0030 (UTC) to sunset except Second Sat, Sun and holidays (eAIP ENR 2.1)
 V X=09:09:14 N 092:49:13 E
 DC 20.00
 
@@ -4730,6 +4775,8 @@ AC D
 AN Chabua
 AH 1000 ft MSL
 AL GND
+AR Unit: Chabua APP. Call sign: Chabua Approach English HJ. Frequency: 121.6 MHZ. 1. ATZ 2. Controlling Unit: IAF Chabua TEL/FAX: +91-373- 2864829 Email:
+AR ats.chabua@gov.in (eAIP ENR 2.1)
 DP 27:32:32 N 095:08:47 E
 DP 27:32:24 N 095:09:03 E
 DP 27:32:18 N 095:09:19 E
@@ -4808,6 +4855,8 @@ AC D
 AN Chandigarh
 AH FL200
 AL GND
+AR Unit: Chandigarh APP. Call sign: Chandigarh Approach English H24. Frequency: 122.65 MHZ. 1. Controlling Unit: IAF Chandigarh TEL: +91-172-2658728
+AR FAX:0172-2651434 Email: control12@nic.in (eAIP ENR 2.1)
 DP 30:42:59 N 076:23:56 E
 DP 30:44:01 N 076:24:10 E
 DP 30:45:02 N 076:24:27 E
@@ -4882,6 +4931,8 @@ AC D
 AN Cochin (Navy)
 AH 2000 ft MSL
 AL GND
+AR Unit: Cochin TWR. Call sign: Garuda Tower English HO. Frequency: 123.5 MHZ. 1. ATZ 2. Communication Frequency: Garuda Tower: 123.5 MHz 3. Controlling Unit:
+AR Indian Navy INS Garuda TEL: +91-484-2873189/2872711 FAX: +91-484-26666425 Email: fploic-garuda@navy.gov.in 4. VFR flying zone. (eAIP ENR 2.1)
 V X=09:56:38 N 076:16:23 E
 DC 5.00
 
@@ -4889,6 +4940,8 @@ AC D
 AN DARBHANGA
 AH FL65
 AL GND
+AR Unit: Darbhanga TWR. Call sign: Darbhanga Tower English OTHER. Frequency: 122.125 MHZ. 1. Controlling Unit: IAF Darbhanga TEL: +91 627 2225022 Email:
+AR gateway.63@gov.in 2.Airspace classified as Class D. Beyond operational hours airspace classification is Class G. (eAIP ENR 2.1)
 DP 26:16:31 N 086:10:42 E
 DP 26:15:39 N 086:24:30 E
 DP 25:45:45 N 086:40:34 E
@@ -4980,6 +5033,8 @@ AC D
 AN Gwalior
 AH FL160
 AL GND
+AR Unit: Gwalior Tower. Call sign: Gwalior Tower English HJ. Frequency: 122.7 MHZ. 1. Controlling Unit: IAF Gwalior TEL: +91-751-2470771 FAX: +91-751-2470771
+AR Email: eagle.eye189@gov.in (eAIP ENR 2.1)
 V X=26:17:01 N 078:13:55 E
 DC 15.00
 
@@ -4987,6 +5042,8 @@ AC D
 AN Hashimara (border part approx.)
 AH FL75
 AL GND
+AR Unit: Hashimara Tower. Call sign: Hashimara Tower English HJ. Frequency: 130.4 MHZ. 1. Communication Frequency: Hashimara Tower: 130.400 MHz 2. Controlling
+AR Unit: IAF Hashimara TEL/FAX: +91-3566- 255126 Email: hatsoff.200@gov.in (eAIP ENR 2.1)
 DP 26:59:01 N 088:55:50 E
 DP 26:43:01 N 089:52:49 E
 DP 26:15:02 N 089:47:49 E
@@ -4998,6 +5055,8 @@ AC D
 AN Jaisalmer
 AH FL100
 AL GND
+AR Unit: Jaisalmer Tower. Call sign: Jaisalmer Tower English HJ. Frequency: 118.3 MHZ. 1. Controlling Unit: IAF Jaisalmer TEL: +91-299-2251928 FAX: +91-299-2251928
+AR Email: ats.jslmr@gov.in 2. Hours of Operations HJ (except Sun) (eAIP ENR 2.1)
 DP 27:08:00 N 071:14:00 E
 DP 26:58:00 N 071:03:00 E
 DP 26:57:03 N 071:02:15 E
@@ -5120,6 +5179,8 @@ AC D
 AN Jamnagar
 AH FL325
 AL GND
+AR Unit: Jamnagar TWR. Call sign: Jamnagar Tower English HJ. Frequency: 127.5 MHZ. 1. Controlling Unit: IAF Jamnagar TEL: +91-288-2569500, Extn 6281/6282 FAX:
+AR 91-2882711552 Email: ats.vajm@gov.in (eAIP ENR 2.1)
 DP 22:47:02 N 069:40:59 E
 DP 22:47:02 N 070:11:59 E
 DP 22:16:02 N 070:28:59 E
@@ -5190,6 +5251,8 @@ AC D
 AN Jodhpur
 AH FL100
 AL GND
+AR Unit: Jodhpur TWR. Call sign: Jodhpur Tower English HJ. Frequency: 122.4 MHZ. 1. Controlling Unit: IAF Jodhpur TEL: +91-291-2512250 FAX: +91-291-2512250 Email:
+AR jjoats@nic.in (eAIP ENR 2.1)
 V X=26:15:01 N 073:01:58 E
 DC 25.00
 
@@ -5197,6 +5260,8 @@ AC D
 AN Jorhat
 AH FL120
 AL GND
+AR Unit: Jorhat Tower. Call sign: Jorhat Tower English HJ. Frequency: 127.3 MHZ. 1. Controlling Unit: IAF Jorhat TEL/FAX: +91-376-2333013 Email: ats.1968@gov.in
+AR (eAIP ENR 2.1)
 DP 26:55:02 N 093:24:48 E
 DP 27:18:02 N 093:57:47 E
 DP 27:29:02 N 094:19:47 E
@@ -5209,6 +5274,8 @@ AC D
 AN Kanpur/Chakeri
 AH FL50
 AL GND
+AR Unit: Kanpur TWR. Call sign: Kanpur Tower English HJ. Frequency: 123.5 MHZ. 1. Controlling Unit: IAF Kanpur TEL: +91-512-2458347 FAX: +91-512-2458347 Email:
+AR traffic.knp@gov.in (eAIP ENR 2.1)
 V X=26:25:01 N 080:23:54 E
 DC 10.00
 
@@ -5216,6 +5283,8 @@ AC D
 AN NAANI DEESA
 AH FL55
 AL GND
+AR Unit: Naani Deesa APP. Call sign: Naani Deesa Approach English HO. Frequency: 123.95 MHZ 125.4 MHZ. 1. Controlling Unit: IAF Naani Deesa TEL: +91 265 2541109
+AR Mobile: +91 7698891364 Email: ser.msg30@nic.in (eAIP ENR 2.1)
 V X=24:19:50 N 071:58:17 E
 DC 15.00
 
@@ -5223,6 +5292,9 @@ AC D
 AN Naliya
 AH 15000 ft MSL
 AL GND
+AR Unit: Naliya Approach. Call sign: Naliya Approach English HJ. Frequency: 130.5 MHZ. 1.MCTR available only during watch hours. 2.Airspace classified as Class D.
+AR Beyond Watch hrs airspace Classification is Class G. 3. Controlling Unit: AFS Naliya (ATC) TEL: +912831278324 FAX: +912831278324 Email: drydesert.49@gov.in
+AR (eAIP ENR 2.1)
 DP 23:38:28 N 068:53:28 E
 DP 23:31:36 N 069:00:12 E
 DP 23:26:38 N 069:05:25 E
@@ -5371,6 +5443,8 @@ AC D
 AN Ozar
 AH FL200
 AL GND
+AR Unit: Ozar TWR. Call sign: Ozar Tower English OTHER. Frequency: 122.7 MHZ. 1. Controlling Unit: HAL Ozar TEL/FAX: +91-2550 275816 Email:
+AR ramjith.ts@hal-india.com 2. Hours of Operations: 0230 UTC to 1630 UTC (eAIP ENR 2.1)
 DP 20:19:03 N 073:44:57 E
 DP 20:57:03 N 074:02:57 E
 DP 20:56:00 N 074:05:37 E
@@ -5444,6 +5518,8 @@ AC D
 AN Panagarh
 AH FL65
 AL GND
+AR Unit: Panagarh TWR. Call sign: Panagarh Tower English HJ. Frequency: 124 MHZ. 1. Controlling Unit:Indian Air Force, Panagarh. 2. TEL/FAX: +91-343-2525556 Email:
+AR python.123@gov.in (eAIP ENR 2.1)
 DP 23:28:02 N 087:47:31 E
 DP 23:26:59 N 087:47:31 E
 DP 23:25:56 N 087:47:24 E
@@ -5549,6 +5625,8 @@ AC D
 AN Passighat
 AH FL65
 AL GND
+AR Unit: Passighat Tower. Call sign: Passighat Tower English HO. Frequency: 133.2 MHZ. 1. Controlling Unit: IAF Chabua TEL: +91-368-2222045 Email:ats.chabua@gov.in
+AR (eAIP ENR 2.1)
 V X=28:03:58 N 095:20:08 E
 DC 10.00
 
@@ -5556,6 +5634,8 @@ AC D
 AN Pathankot
 AH FL240
 AL GND
+AR Unit: Pathankot TWR. Call sign: Pathankot Tower English HJ. Frequency: 130.1 MHZ. 1. Controlling Unit: IAF Pathankot TEL: +91-186-2340916 FAX: +91-186-2340916
+AR Email: niyantran.18@gov.in (eAIP ENR 2.1)
 DP 32:21:59 N 075:16:56 E
 DP 32:23:00 N 075:17:16 E
 DP 32:23:56 N 075:17:51 E
@@ -5667,6 +5747,8 @@ AC D
 AN Phalodi
 AH FL55
 AL GND
+AR Unit: Phalodi Approach. Call sign: Phalodi Approach English HJ. Frequency: 119.6 MHZ. Controlling Unit: IAF Phalodi TELE: +91-2925- 248808 FAX: +91-2925- 248808
+AR Email: track.gk@gov.in (eAIP ENR 2.1)
 DP 26:57:26 N 071:52:52 E
 DP 26:58:23 N 071:52:21 E
 DP 26:59:22 N 071:51:54 E
@@ -5736,6 +5818,8 @@ AC D
 AN Prayagraj
 AH FL50
 AL GND
+AR Unit: Prayagraj TWR. Call sign: Prayagraj Tower English HJ. Frequency: 125.3 MHZ. 1. Controlling Unit: IAF Prayagraj TEL: +91-532-2581072 FAX: +91-532-2580121
+AR Email: panther.29@gov.in (eAIP ENR 2.1)
 V X=25:26:01 N 081:43:53 E
 DC 25.00
 
@@ -5743,6 +5827,8 @@ AC D
 AN Pune
 AH FL80
 AL GND
+AR Unit: Pune TWR. Call sign: Pune Tower English H24. Frequency: 123.5 MHZ. 1.Controlling Unit: IAF Pune TEL: +91-20-26684434 FAX: +91-20-26680846 Email:
+AR niyantran-2@gov.in (eAIP ENR 2.1)
 DP 18:55:07 N 073:54:57 E
 DP 18:55:07 N 074:43:15 E
 DP 18:52:41 N 074:44:19 E
@@ -5825,6 +5911,8 @@ AC D
 AN Purnea
 AH FL55
 AL GND
+AR Unit: Purnea APP. Call sign: Purnea Approach English. Frequency: 130.4 MHZ. 1. Controlling Unit: IAF Purnea TEL: +91 6454 243455 Email: eagle.eye12@gov.in (eAIP
+AR ENR 2.1)
 V X=25:45:44 N 087:24:33 E
 DC 15.00
 
@@ -5832,6 +5920,8 @@ AC D
 AN RAMNAD A
 AH FL70
 AL GND
+AR Unit: Ramnad TWR. Call sign: Ramnad Tower English HO. Frequency: 118.1 MHZ 123.5 MHZ. 1. Controlling Unit: ATC INS Parundu, Indian Navy TEL: +918300703202 FAX:
+AR +914567259959 Email: fplparundu@navy.gov.in (eAIP ENR 2.1)
 DP 09:05:06 N 078:44:02 E
 DP 09:05:55 N 078:43:20 E
 DP 09:06:43 N 078:42:38 E
@@ -5893,6 +5983,8 @@ AC D
 AN RAMNAD B
 AH FL100
 AL GND
+AR Unit: Ramnad TWR. Call sign: Ramnad Tower English HO. Frequency: 118.1 MHZ 123.5 MHZ. 1. Controlling Unit: ATC INS Parundu, Indian Navy TEL: +918300703202 FAX:
+AR +914567259959 Email: fplparundu@navy.gov.in (eAIP ENR 2.1)
 DP 09:41:00 N 079:11:05 E
 DP 09:40:14 N 079:12:10 E
 DP 09:39:30 N 079:13:16 E
@@ -5967,6 +6059,8 @@ AC D
 AN Sarsawa
 AH FL200
 AL GND
+AR Unit: Sarsawa TWR. Call sign: Sarsawa Tower English HJ. Frequency: 120.2 MHZ. 1. Controlling Unit (up to FL70): IAF Sarsawa TEL: +91-132-2646720 FAX:
+AR +91-132-2646727 Mobile: +91-9719473619 Email: icarus.30@gov.in 2. Above FL 70 the Controlling Unit is IAFChandigarh (eAIP ENR 2.1)
 DP 29:41:00 N 077:30:00 E
 DP 29:45:00 N 077:11:00 E
 DP 29:45:37 N 077:10:00 E
@@ -6047,6 +6141,8 @@ AC D
 AN Shibpur
 AH FL150
 AL GND
+AR Unit: Shibpur TWR. Call sign: Shibpur Tower English HO. Frequency: 119.7 MHZ. 1. Controlling Unit: Indian Navy INS Kohassa TEL: +91-3192-272552 FAX:
+AR +91-3192-271997 Email: kohassaguardiannorth@gmail.com (eAIP ENR 2.1)
 V X=13:14:00 N 093:03:00 E
 DC 30.00
 
@@ -6054,6 +6150,8 @@ AC D
 AN Silchar (Khumbigram)
 AH FL200
 AL GND
+AR Unit: Kumbhirgram Approach. Call sign: Kumbhirgram Approach English OTHER. Frequency: 123.5 MHZ. 1. Controlling Unit: IAF Silchar TEL/Fax: +91-3841-282125
+AR Email: kutower-76@gov.in 2. Hours of Operations: 0030 UTC to 1430 UTC (eAIP ENR 2.1)
 V X=24:54:48 N 092:58:39 E
 DC 25.00
 
@@ -6061,6 +6159,8 @@ AC D
 AN Sirsa
 AH FL70
 AL GND
+AR Unit: Sirsa Tower. Call sign: Sirsa Tower English HJ. Frequency: 130.1 MHZ. 1. Controlling Unit: IAF Sirsa TEL: +91-1666-240988 FAX: +91-1666-240988 Email:
+AR shiningcontrol@nic.in (eAIP ENR 2.1)
 V X=29:33:36 N 075:00:25 E
 DC 20.00
 
@@ -6068,6 +6168,8 @@ AC D
 AN Sri Vijaya Puram
 AH FL155
 AL GND
+AR Unit: Sri Vijaya Puram APP. Call sign: Sri Vijaya Puram Approach English HJ. Frequency: 123.5 MHZ. 1. Controlling Unit: INS Utkrosh TEL: +91-3192-248887 FAX:
+AR +91-3192-232385 2. Email: atc-utkroshportblair@navy.gov.in (eAIP ENR 2.1)
 V X=11:38:58 N 092:44:45 E
 DC 80.00
 
@@ -6075,6 +6177,8 @@ AC D
 AN Srinagar
 AH FL170
 AL GND
+AR Unit: Srinagar TWR. Call sign: Srinagar Tower/Srinagar Approach English OTHER. Frequency: 128.6 MHZ. 1. Controlling Unit: IAF Srinagar TEL: +91-194-2305032 FAX:
+AR +91-194-2305032 Email: ssbedi@gov.in 2. Hours of Operations: Sunrise to 1630 UTC (eAIP ENR 2.1)
 DP 34:20:00 N 074:05:00 E
 DP 34:20:00 N 074:13:00 E
 DP 34:30:00 N 074:20:00 E
@@ -6138,6 +6242,8 @@ AC D
 AN Tezpur
 AH FL120
 AL GND
+AR Unit: Tezpur APP. Call sign: Tezpur Approach English H24. Frequency: 122.65 MHZ. 1. Controlling Unit: IAF Tezpur TEL/FAX: +91-3712- 258005 Email:
+AR eagle.eye11@gov.in (eAIP ENR 2.1)
 DP 26:45:02 N 092:07:48 E
 DP 26:46:52 N 092:07:52 E
 DP 26:48:42 N 092:08:09 E
@@ -6198,6 +6304,8 @@ AC D
 AN Thanjavur
 AH 2000 ft MSL
 AL GND
+AR Unit: Thanjavur TWR. Call sign: Thanjavur Tower English HJ. Frequency: 131 MHZ. 1. ATZ 2. Controlling Unit: IAF Thanjavur TEL: +91-4362-228050 FAX:
+AR +91-4632-228050 Email: tiger.47@gov.in (eAIP ENR 2.1)
 V X=10:43:12 N 079:06:10 E
 DC 3.00
 
@@ -6205,6 +6313,8 @@ AC D
 AN Uttarlai
 AH FL80
 AL GND
+AR Unit: Uttarlai APP. Call sign: Uttarlai Approach English HJ. Frequency: 123.2 MHZ. 1. Controlling Unit: IAF Uttarlai TEL: +91-2982-242136 FAX: +91-2962-242136
+AR Email: yatayat.2002@gov.in (eAIP ENR 2.1)
 V X=25:48:40 N 071:28:21 E
 DC 25.00
 
@@ -6212,6 +6322,8 @@ AC D
 AN Visakhapatnam
 AH 5500 ft MSL
 AL GND
+AR Unit: Visakhapatnam TWR. Call sign: Visakhapatnam Tower English H24. Frequency: 123.5 MHZ. 1. Controlling Unit: Indian Navy INS Dega TEL:
+AR +91-891-2814520/2816405 FAX: +91-891-2856405 Email: atcpl-dega@navy.gov.in (eAIP ENR 2.1)
 DP 17:55:01 N 083:06:04 E
 DP 17:49:09 N 083:39:37 E
 DP 17:47:55 N 083:40:04 E
@@ -6306,6 +6418,7 @@ AC D
 AN RAMSINGPURA ATZ
 AH 2500 ft MSL
 AL GND
+AR 1. ATZ 2. Airspace classified as Class "D" (eAIP ENR 2.2)
 V X=27:20:04 N 076:05:12 E
 DC 5.00
 
@@ -6313,6 +6426,7 @@ AC D
 AN BEHALA AIRPORT ATZ
 AH 1000 ft MSL
 AL GND
+AR 1. ATZ 2. Airspace classified as Class "D" (eAIP ENR 2.2)
 V X=22:30:03 N 088:17:50 E
 DC 1.00
 
@@ -6320,6 +6434,8 @@ AC D
 AN DIU ATZ
 AH FL75
 AL GND
+AR 1. Class D Airspace. 2. Diu Approach Control Unit is combined with Diu Aerodrome Control Tower. 3. AIR TRAFFIC SERVICES COMMUNICATION FACILITIES: APP: 122.9
+AR 00MHz. TWR: 122.9 MHz Functions of Approach Control Service provided by Aerodrome Control Tower. (eAIP ENR 2.2)
 DP 21:04:46 N 070:42:24 E
 DP 20:40:36 N 071:06:54 E
 DP 20:42:09 N 071:22:01 E
@@ -6406,6 +6522,9 @@ AC D
 AN JEYPORE ATZ
 AH FL75
 AL GND
+AR 1. CTR available only during published watch hrs. 2. Airspace classified as Class ‘D’ 3. Beyond Watch hrs airspace Classification is Class G. 2. Jeypore
+AR Approach Control Unit is combined with Jeypore Aerodrome Control Tower. 3. AIR TRAFFIC SERVICES COMMUNICATION FACILITIES: APP: 118.450 MHz 118.755 MHZ (Backup)
+AR TWR: 118.450 MHz 118.755 MHZ (Backup) Functions of Approach Control Service provided by Aerodrome Control Tower. (eAIP ENR 2.2)
 V X=18:52:50 N 082:33:13 E
 DC 15.00
 
@@ -6413,6 +6532,7 @@ AC D
 AN KALYAN ATZ
 AH 1700 ft MSL
 AL GND
+AR 1. ATZ 2. Airspace classified as Class "D" (eAIP ENR 2.2)
 V X=19:11:03 N 073:07:58 E
 DC 2.00
 
@@ -6420,6 +6540,7 @@ AC D
 AN KOTA ATZ
 AH FL65
 AL GND
+AR 1. Airspace classified as Class' D 2. ATC Frequencies: i. Kota TWR: 119.000 MHZ 118.700 MHZ (BACKUP) (eAIP ENR 2.2)
 V X=25:09:36 N 075:50:52 E
 DC 15.00
 
@@ -6427,6 +6548,7 @@ AC D
 AN MUIRPUR (KORBA) ATZ
 AH FL65
 AL GND
+AR 1. CTR available only during published watch hrs. 2. Airspace classified as Class ‘D’ 3. Beyond Watch hrs airspace Classification is Class G. (eAIP ENR 2.2)
 V X=24:07:34 N 083:02:36 E
 DC 20.00
 
@@ -6434,6 +6556,9 @@ AC D
 AN NEYVELI ATZ
 AH FL55
 AL GND
+AR 1. CTR available only during notified operational hours of Neyveli Airport. 2. Airspace classified as Class D. Beyond operational hours of Neyveli Airport the
+AR airspace classification is ‘G’. 3. Transition Altitude: 4000 FT 4. ATC Frequencies: i. Neyveli Tower: 118.650 MHz 118.025 MHz (Backup) ii. Puducherry Tower:
+AR 122.900 MHz 118.750 MHz (Backup) (eAIP ENR 2.2)
 DP 11:51:41 N 079:29:34 E
 DP 11:51:29 N 079:28:47 E
 DP 11:51:19 N 079:28:00 E
@@ -6550,6 +6675,7 @@ AC D
 AN RATNAGIRI ATZ
 AH 6500 ft MSL
 AL GND
+AR 1. Airspace classified as Class D 2. ATC Frequencies: i. Ratnagiri ATC: 126.800 MHz. (eAIP ENR 2.2)
 V X=17:00:48 N 073:19:44 E
 DC 20.00
 
@@ -6557,6 +6683,8 @@ AC D
 AN SHRAVASTI ATZ
 AH 2000 ft MSL
 AL GND
+AR 1. ATZ available only during published watch hrs. 2. Airspace classified as Class D. 3. Beyond Watch Hours airspace Classification is Class G. 4. ATC
+AR Frequencies: i. Shravasti TWR 118.200 MHz 118.350 MHz (eAIP ENR 2.2)
 V X=27:30:06 N 082:01:49 E
 DC 5.00
 
@@ -6564,6 +6692,9 @@ AC D
 AN VELLORE ATZ
 AH FL65
 AL GND
+AR 1. Airspace classified as class D. 2. Vellore Approach Control Unit is combined with Vellore Aerodrome Control Tower. 3. AIR TRAFFIC SERVICES COMMUNICATION
+AR FACILITIES: APP: 118.500 MHz 118.700 MHZ (Backup) TWR: 118.500 MHz 118.700 MHZ (Backup) Functions of Approach Control Service provided by Aerodrome Control
+AR Tower. (eAIP ENR 2.2)
 V X=12:54:29 N 079:04:02 E
 DC 12.00
 
@@ -6571,6 +6702,8 @@ AC D
 AN VIJAYAPURA ATZ
 AH FL55
 AL GND
+AR 1. Airspace classified as Class D 2. Beyond operational hours airspace classification is Class G. 3. ATC Frequencies: i. Vijayapura TWR/APP: 125.425 MHz 120.875
+AR MHz (Backup) ii. Pune ATC: 123.500 MHz 118.800 MHz (eAIP ENR 2.2)
 DP 16:55:56 N 075:33:01 E
 DP 16:50:04 N 075:39:56 E
 DP 16:50:35 N 075:43:03 E
@@ -6709,6 +6842,7 @@ AC Q
 AN VOD 171 Chirala
 AH UNL
 AL GND
+AR 1. Firing Range 2.Duration of activity will be notified by NOTAM; 7 days in advance. (eAIP ENR 5.1)
 DP 15:50:34 N 080:29:24 E
 DP 15:30:04 N 081:26:54 E
 DP 15:29:08 N 081:20:50 E
@@ -6745,6 +6879,7 @@ AC Q
 AN VOD 172 Cochin
 AH 35000 ft MSL
 AL GND
+AR 1. Anti-aircraft firing range. 2. Controlling Authority: Indian Navy. 3. Activity will be intimated 7 days in advance through NOTAM (eAIP ENR 5.1)
 DP 09:58:06 N 076:13:56 E
 DP 09:58:06 N 075:59:57 E
 DP 09:43:06 N 075:59:57 E
@@ -6754,6 +6889,7 @@ AC Q
 AN VOD 173 Chennai
 AH UNL
 AL GND
+AR 1. Anti-Aircraft Naval firing. 2. Duration of activity will be notified by NOTAM; 24 Hrs. in advance. (eAIP ENR 5.1)
 DP 13:07:05 N 080:17:55 E
 DP 13:18:05 N 080:26:54 E
 DP 13:06:05 N 080:31:54 E
@@ -6763,6 +6899,7 @@ AC Q
 AN VOD 175 A Thumba - I
 AH UNL
 AL GND
+AR 1. Rocket firing range. 2. Activity and duration will be notified in advance through NOTAM (eAIP ENR 5.1)
 DP 08:30:53 N 076:47:07 E
 DP 08:31:09 N 076:47:04 E
 DP 08:31:24 N 076:47:02 E
@@ -6889,6 +7026,7 @@ AC Q
 AN VOD 175 B Thumba - II
 AH UNL
 AL GND
+AR 1. Rocket firing range. 2. Activity and duration will be notified in advance through NOTAM (eAIP ENR 5.1)
 DP 08:30:55 N 076:47:03 E
 DP 08:31:11 N 076:47:02 E
 DP 08:31:27 N 076:47:00 E
@@ -7015,6 +7153,8 @@ AC Q
 AN VOD 177 Kavalur
 AH 26500 ft MSL
 AL GND
+AR 1. Astronomical Observations and Laser activity 2. Controlling Authority: Indian Institute of Astrophysics, Bengaluru 3. Activity between 1230 to 0030 UTC
+AR Daily. 4. Aircraft are required to remain clear of VOD 177, during the above duration (eAIP ENR 5.1)
 V X=12:34:39 N 078:49:27 E
 DC 7.02
 
@@ -7022,6 +7162,7 @@ AC Q
 AN VOD 178 Pigeon Island
 AH 28000 ft MSL
 AL GND
+AR 1. Naval firing range. 2. Dates will be notified by NOTAM; 7 days in advance. (eAIP ENR 5.1)
 DP 14:01:05 N 074:27:57 E
 DP 13:51:05 N 074:27:57 E
 DP 13:51:05 N 074:07:57 E
@@ -7032,6 +7173,7 @@ AC Q
 AN VOD 179A Varavina Kaval
 AH 5000 ft MSL
 AL GND
+AR 1. Danger area. 2. 0330-1030 daily (eAIP ENR 5.1)
 DP 14:19:30 N 076:30:00 E
 DP 14:25:30 N 076:30:00 E
 DP 14:25:30 N 076:39:00 E
@@ -7040,6 +7182,7 @@ AC Q
 AN VOD 179B Varavina Kaval
 AH 6000 ft MSL
 AL GND
+AR 1. Danger area. 2. 0330-1030 daily. (eAIP ENR 5.1)
 V X=14:22:30 N 076:34:30 E
 DC 10.00
 
@@ -7047,6 +7190,8 @@ AC Q
 AN VOD 30 Bagad Asmara
 AH 6000 ft MSL
 AL GND
+AR 1. Field firing range. 2. Activities will be intimated 7 days in advance by Class-I NOTAM. 3. Prior clearance from ATC Belgaum to be obtained. 4. Army liaison
+AR officer is available in ATC unit Belagavi and the range activity is discontinued when directed by ATC. (eAIP ENR 5.1)
 DP 15:47:04 N 074:24:57 E
 DP 15:52:04 N 074:24:57 E
 DP 15:52:04 N 074:29:57 E
@@ -7056,6 +7201,7 @@ AC Q
 AN VOD 73 Vishakhapatnam
 AH UNL
 AL GND
+AR 1. Anti-aircraft firing range. 2. Duration of activity will be notified through NOTAM; 24 Hrs in advance. (eAIP ENR 5.1)
 DP 17:42:04 N 083:17:53 E
 DP 17:47:04 N 083:31:53 E
 DP 17:34:04 N 083:29:53 E
@@ -7065,6 +7211,7 @@ AC P
 AN VOP 193 Kalpakkam
 AH 10000 ft MSL
 AL GND
+AR No person shall fly or assist in flying an aircraft over the specified area. (eAIP ENR 5.1)
 V X=12:33:55 N 080:10:33 E
 DC 5.40
 
@@ -7072,6 +7219,7 @@ AC P
 AN VOP 197 Kudankulam
 AH 10000 ft MSL
 AL GND
+AR 1. No person shall fly or assist in flying an aircraft within the specified airspace. 2. Emergency Frequency: 121.50 MHz (eAIP ENR 5.1)
 V X=08:10:25 N 077:42:16 E
 DC 5.00
 
@@ -7079,6 +7227,8 @@ AC R
 AN VOR 181 A HAL
 AH UNL
 AL GND
+AR 1. Test flying. 2.Controlling authority ATC (HAL). 3. Aircraft planning to operate in, or on ATS routes transiting through airspace shall address their flight
+AR plan additionally to VOBGZTZX. (eAIP ENR 5.1)
 DP 12:28:05 N 079:16:55 E
 DP 12:22:48 N 079:16:09 E
 DP 12:17:54 N 079:14:09 E
@@ -7135,6 +7285,8 @@ AC R
 AN VOR 181 B HAL
 AH UNL
 AL GND
+AR 1. Test flying. 2.Controlling authority ATC (HAL). 3.Aircraft planning to operate in, or on ATS routes transiting through airspace shall address their flight
+AR plan additionally to VOBGZTZX. (eAIP ENR 5.1)
 DP 12:45:30 N 076:27:15 E
 DP 12:45:30 N 077:15:00 E
 DP 12:52:05 N 077:22:56 E
@@ -7145,6 +7297,8 @@ AC R
 AN VOR 181 C HAL
 AH FL460
 AL GND
+AR 1. Test flying. 2.Controlling authority ATC (HAL). 3.Aircraft planning to operate in, or on ATS routes transiting through airspace shall address their flight
+AR plan additionally to VOBGZTZX. (eAIP ENR 5.1)
 DP 13:00:00 N 078:00:00 E
 DP 12:51:00 N 078:00:00 E
 DP 12:55:05 N 077:44:56 E
@@ -7182,6 +7336,8 @@ AC R
 AN VOR 181 D VOR181 (D) HAL
 AH FL460
 AL GND
+AR 1. Test flying. 2.Controlling authority ATC (HAL). 3.Aircraft planning to operate in, or on ATS routes transiting through airspace shall address their flight
+AR plan additionally to VOBGZTZX. (eAIP ENR 5.1)
 DP 13:00:00 N 078:00:00 E
 DP 13:00:00 N 078:25:00 E
 DP 12:45:00 N 078:25:00 E
@@ -7191,6 +7347,8 @@ AC R
 AN VOR 184 Vishakhapatnam
 AH 3000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: ATC, Visakhapatnam 3. ATC Frequency: (i) ATC Visakhapatnam: 123.500 MHz 4. Explosive Area (eAIP ENR
+AR 5.1)
 DP 17:43:28 N 083:15:22 E
 DP 17:43:38 N 083:14:20 E
 DP 17:43:46 N 083:14:20 E
@@ -7203,6 +7361,7 @@ AC R
 AN VOR 185 A Yellahanka
 AH 6000 ft MSL
 AL GND
+AR 1. Local flying area. 2.Controlling authority ATC Yelahanka 118.1 MHz (eAIP ENR 5.1)
 DP 13:08:24 N 077:16:30 E
 DP 13:08:24 N 078:00:00 E
 DP 13:00:00 N 078:00:00 E
@@ -7220,6 +7379,7 @@ AC R
 AN VOR 185 B Yellahanka
 AH 6000 ft MSL
 AL GND
+AR 1. Local flying area. 2.Controlling authority ATC Yelahanka 118.1 MHz (eAIP ENR 5.1)
 DP 13:24:55 N 077:26:20 E
 DP 13:33:30 N 077:20:45 E
 DP 13:32:16 N 077:19:41 E
@@ -7275,6 +7435,7 @@ AC R
 AN VOR 185 C Yellahanka
 AH 6000 ft MSL
 AL GND
+AR 1. Local flying area. 2.Controlling authority ATC Yelahanka 118.1 MHz (eAIP ENR 5.1)
 DP 13:07:30 N 078:00:00 E
 DP 13:07:30 N 078:09:00 E
 DP 13:14:00 N 078:09:00 E
@@ -7286,6 +7447,7 @@ AC R
 AN VOR 185 D Yellahanka
 AH FL200
 AL GND
+AR 1. Local flying area. 2.Controlling authority ATC Yelahanka 118.1 MHz (eAIP ENR 5.1)
 DP 13:33:30 N 077:20:45 E
 DP 14:25:00 N 076:47:00 E
 DP 14:21:18 N 076:43:20 E
@@ -7332,6 +7494,8 @@ AC R
 AN VOR 44B Hansa
 AH FL210
 AL GND
+AR 1. Local flying area 2. 2. Controlling Authority: Goa ATC (Indian Navy) 3. ATC Frequencies: i. Goa APP: 119.700 MHz 118.100 MHz ii. Mopa APP: 123.800 MHz
+AR 125.150 MHz (eAIP ENR 5.1)
 DP 15:35:45 N 073:20:57 E
 DP 15:35:45 N 074:11:31 E
 DP 15:16:35 N 074:22:44 E
@@ -7344,6 +7508,8 @@ AC R
 AN VOR 44C Hansa
 AH FL210
 AL GND
+AR 1. Local flying area 2. 2. Controlling Authority: Goa ATC (Indian Navy) 3. ATC Frequencies: i. Goa APP: 119.700 MHz 118.100 MHz ii. Mopa APP: 123.800 MHz
+AR 125.150 MHz (eAIP ENR 5.1)
 DP 15:51:09 N 073:13:35 E
 DP 15:52:37 N 073:31:19 E
 DP 15:35:45 N 073:31:19 E
@@ -7353,6 +7519,8 @@ AC R
 AN VOR 44D Hansa
 AH FL80
 AL GND
+AR 1. Local flying area 2. 2. Controlling Authority: Goa ATC (Indian Navy) 3. ATC Frequencies: i. Goa APP: 119.700 MHz 118.100 MHz ii. Mopa APP: 123.800 MHz
+AR 125.150 MHz (eAIP ENR 5.1)
 DP 15:08:11 N 074:23:26 E
 DP 15:16:35 N 074:22:44 E
 DP 15:16:59 N 074:30:58 E
@@ -7362,6 +7530,7 @@ AC R
 AN VOR182 [SULUR]
 AH FL275
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Sulur ATC 126.900/118.600 MHz 3. Activity H24. (eAIP ENR 5.1)
 DP 10:58:26 N 077:28:05 E
 DP 10:52:10 N 077:26:21 E
 DP 10:18:24 N 077:55:32 E
@@ -7374,6 +7543,7 @@ AC R
 AN VOR183(A) [TAMBARAM-I]
 AH FL255
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Tambaram ATC: 125.100/122.700 MHz (eAIP ENR 5.1)
 DP 12:57:05 N 080:15:55 E
 DP 12:56:05 N 080:05:55 E
 DP 11:53:05 N 079:26:55 E
@@ -7383,6 +7553,7 @@ AC R
 AN VOR183(B) [TAMBARAM-II]
 AH FL255
 AL FL150
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Tambaram ATC: 125.100/122.700 MHz (eAIP ENR 5.1)
 DP 12:53:05 N 079:29:55 E
 DP 12:42:05 N 079:57:55 E
 DP 11:53:05 N 079:26:55 E
@@ -7391,6 +7562,7 @@ AC R
 AN VOR186(A) [BIDAR]
 AH FL120
 AL GND
+AR 1. IAF Local Flying Area 2. Controlling Authority: Bidar ATC. 3. Bidar ATC: 121.450 MHz 122.850 MHz (eAIP ENR 5.1)
 DP 19:19:03 N 075:59:56 E
 DP 19:43:03 N 077:09:56 E
 DP 19:15:00 N 078:24:00 E
@@ -7403,6 +7575,7 @@ AC R
 AN VOR186(C) [AFA]
 AH FL120
 AL GND
+AR 1. IAF Local Flying Area 2. Controlling Authority: Dundigal ATC. 3. Dundigal ATC: 122.700 MHz 125.100 MHz (eAIP ENR 5.1)
 DP 19:15:00 N 078:24:00 E
 DP 18:58:00 N 079:10:00 E
 DP 17:30:00 N 078:27:00 E
@@ -7416,6 +7589,7 @@ AC R
 AN VOR186(E) [HAKIMPET]
 AH FL120
 AL GND
+AR 1. IAF Local Flying Area 2. Controlling Authority: Hakimpet ATC. 3. Hakimpet ATC: 128.200 MHz 120.700 MHz (eAIP ENR 5.1)
 DP 18:58:00 N 079:10:00 E
 DP 18:52:03 N 079:26:55 E
 DP 17:33:04 N 079:49:55 E
@@ -7427,6 +7601,7 @@ AC R
 AN VOR192 [CAR NICOBAR]
 AH FL255
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Car Nicobar ATC: 121.800 MHz (eAIP ENR 5.1)
 DP 08:40:07 N 092:19:49 E
 DP 09:40:06 N 092:19:49 E
 DP 09:40:06 N 093:19:49 E
@@ -7436,6 +7611,9 @@ AC R
 AN VER146(A) [PRAYAGRAJ]
 AH FL325
 AL FL50
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Prayagraj ATC 120.700 MHz 3. Transiting aircraft to contact Prayagraj ATC for clearance and traffic
+AR information. 4. Aircraft operating above FL 310 in active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and
+AR military ATS units. (eAIP ENR 5.1)
 DP 25:20:02 N 082:10:53 E
 DP 25:18:48 N 082:10:21 E
 DP 25:17:34 N 082:09:54 E
@@ -7518,6 +7696,8 @@ AC R
 AN VER157 [Kanpur-Chakeri]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Kanpur (Chakeri) ATC. 3. Kanpur (Chakeri) ATC: 123.500 MHz 122.700 MHz 4. Aircraft operating above FL310 in
+AR active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:45:01 N 080:08:54 E
 DP 26:08:01 N 079:54:54 E
 DP 25:57:01 N 079:32:54 E
@@ -7531,6 +7711,7 @@ AC Q
 AN VID 109 Hilly Terrain
 AH 2000 ft MSL
 AL GND
+AR Local flying area. (eAIP ENR 5.1)
 DP 30:13:00 N 078:45:55 E
 DP 30:03:00 N 079:33:54 E
 DP 29:51:00 N 079:45:54 E
@@ -7541,6 +7722,7 @@ AC Q
 AN VID 114 Kharindwa
 AH UNL
 AL GND
+AR 1. Dive-bombing and Air to ground firing. 2. Duration of activity will be notified at least 24 Hrs. in advance by NOTAM. (eAIP ENR 5.1)
 DP 30:00:00 N 076:49:56 E
 DP 30:00:00 N 076:59:56 E
 DP 30:12:00 N 076:59:55 E
@@ -7550,6 +7732,7 @@ AC Q
 AN VID 116 Mahajan
 AH UNL
 AL GND
+AR 1. Field firing range. 2. Activities permanent. 3. Area South of 2844N - GND to FL190. 4. Area North of 2844N - GND to UNL. (eAIP ENR 5.1)
 DP 29:02:12 N 073:33:57 E
 DP 29:03:42 N 073:48:57 E
 DP 28:41:30 N 073:47:39 E
@@ -7560,6 +7743,7 @@ AC Q
 AN VID 121 Nandini
 AH 19000 ft MSL
 AL GND
+AR 1. Field firing range 2. Duration of activity will be notified by NOTAM. (eAIP ENR 5.1)
 V X=32:34:29 N 075:04:56 E
 DC 1.00
 
@@ -7567,6 +7751,7 @@ AC Q
 AN VID 123 Pokharan
 AH 37000 ft MSL
 AL GND
+AR 1. Field firing range 2. Activities permanent (eAIP ENR 5.1)
 DP 26:54:01 N 071:03:59 E
 DP 26:54:01 N 071:53:58 E
 DP 27:24:00 N 071:26:58 E
@@ -7582,6 +7767,7 @@ AC Q
 AN VID 129 Sidwan Khas
 AH 20000 ft MSL
 AL GND
+AR Air firing and bombing range. (eAIP ENR 5.1)
 DP 30:54:38 N 075:22:46 E
 DP 30:53:47 N 075:26:23 E
 DP 30:53:49 N 075:26:37 E
@@ -7593,6 +7779,7 @@ AC Q
 AN VID 136 Majha
 AH 19000 ft MSL
 AL GND
+AR 1. Field firing range. 2. Duration of activity will be notified by NOTAM; 7 days in advance. (eAIP ENR 5.1)
 V X=26:48:01 N 082:04:53 E
 DC 1.00
 
@@ -7600,6 +7787,7 @@ AC Q
 AN VID 137 Tilpat
 AH 500 ft AGL
 AL GND
+AR 1. Helicopter Operations. 2. Duration of activity will be notified by NOTAM. (eAIP ENR 5.1)
 DP 28:22:12 N 077:25:05 E
 DP 28:25:50 N 077:27:50 E
 DP 28:29:30 N 077:22:15 E
@@ -7613,6 +7801,7 @@ AC Q
 AN VID 165 Siri Mutra
 AH 8000 ft MSL
 AL GND
+AR 1. Field firing range. 2. Duration of activity will be notified by NOTAM; 7 days in advance. (eAIP ENR 5.1)
 DP 26:31:01 N 077:36:55 E
 DP 26:24:01 N 077:32:55 E
 DP 26:16:01 N 077:15:56 E
@@ -7623,6 +7812,7 @@ AC Q
 AN VID 170 Kutra
 AH 45000 ft MSL
 AL GND
+AR 1. Field firing range. 2. Duration of activity will be notified by NOTAM; 7 days in advance. (eAIP ENR 5.1)
 V X=27:21:01 N 079:37:54 E
 DC 1.00
 
@@ -7630,6 +7820,8 @@ AC Q
 AN VID 230 Barnala
 AH FL190
 AL GND
+AR 1. No flight permitted in the area. 2. A heavy tethered balloon with military payload. 3. Risk of interception in case of inadvertent penetration. 4. Activities
+AR permanent. (eAIP ENR 5.1)
 V X=30:25:00 N 075:33:00 E
 DC 5.40
 
@@ -7637,6 +7829,7 @@ AC Q
 AN VID 96 Asan
 AH 37000 ft MSL
 AL GND
+AR 1. Field firing range. 2. Activities permanent. (eAIP ENR 5.1)
 DP 30:26:30 N 077:33:55 E
 DP 30:26:30 N 077:43:55 E
 DP 30:19:00 N 077:52:55 E
@@ -7648,6 +7841,7 @@ AC P
 AN VIP 89 Rashtrapati Bhawan
 AH UNL
 AL GND
+AR Permanent (eAIP ENR 5.1)
 DP 28:34:45 N 077:09:59 E
 DP 28:34:53 N 077:09:54 E
 DP 28:34:58 N 077:09:47 E
@@ -7743,6 +7937,7 @@ AC P
 AN VIP 90 Mathura Refinery
 AH UNL
 AL GND
+AR Permanent (eAIP ENR 5.1)
 V X=27:23:01 N 077:41:55 E
 DC 5.40
 
@@ -7750,6 +7945,8 @@ AC R
 AN VIR 141-A Adampur-I
 AH 3000 ft MSL
 AL GND
+AR No aircraft shall fly except under and in accordance with the terms and conditions of special permit issued by Ministry of Defence, Government of India. (eAIP
+AR ENR 5.1)
 DP 31:10:59 N 075:01:56 E
 DP 31:44:59 N 075:34:56 E
 DP 31:45:59 N 075:39:56 E
@@ -7791,6 +7988,7 @@ AC R
 AN VIR 144 Ambala (A)
 AH 500 ft MSL
 AL GND
+AR 1. IAF Low flying area. 2. Controlling authority ATC Ambala. (eAIP ENR 5.1)
 DP 29:11:00 N 077:03:56 E
 DP 29:17:00 N 077:43:55 E
 DP 29:42:00 N 078:03:55 E
@@ -7801,6 +7999,7 @@ AC R
 AN VIR 148 Bhiwani
 AH 4000 ft MSL
 AL GND
+AR 1. Aerodrome Traffic zone. 2. Airspace reserved for exclusive use of Haryana Aviation Club Bhiwani; between sunrise/ sunset. (eAIP ENR 5.1)
 V X=28:47:00 N 076:10:56 E
 DC 5.00
 
@@ -7808,6 +8007,7 @@ AC R
 AN VIR 149 B Bhatinda
 AH FL190
 AL GND
+AR 1. Controlling Authority: Bhatinda ATC 2. Local flying area. (eAIP ENR 5.1)
 DP 30:45:59 N 074:53:27 E
 DP 30:14:00 N 074:59:57 E
 DP 28:54:00 N 075:25:56 E
@@ -7818,6 +8018,7 @@ AC R
 AN VIR 152 A Fursatganj-I
 AH 6000 ft MSL
 AL GND
+AR 1.Local flying area. 2.Controlling authority ATC Fursatganj (eAIP ENR 5.1)
 DP 26:43:01 N 081:30:53 E
 DP 26:30:01 N 081:55:53 E
 DP 25:51:01 N 081:24:54 E
@@ -7827,6 +8028,7 @@ AC R
 AN VIR 152 B Fursatganj-II
 AH 6000 ft MSL
 AL 3000 ft MSL
+AR 1.Local flying area. 2.Controlling authority ATC Fursatganj (eAIP ENR 5.1)
 DP 26:30:01 N 081:55:53 E
 DP 26:17:01 N 082:21:53 E
 DP 25:51:01 N 082:01:53 E
@@ -7838,6 +8040,7 @@ AC R
 AN VIR 156-A Jodhpur (1)
 AH 10000 ft MSL
 AL GND
+AR 1. Local flying area. 2. Controlling authority ATC Jodhpur. (eAIP ENR 5.1)
 DP 26:25:01 N 072:59:58 E
 DP 26:20:01 N 071:59:58 E
 DP 27:00:01 N 071:59:58 E
@@ -7847,6 +8050,7 @@ AC R
 AN VIR 156-E Jodhpur (5)
 AH 10000 ft MSL
 AL GND
+AR 1. Local flying area. 2. Controlling authority ATC Jodhpur. (eAIP ENR 5.1)
 DP 26:05:01 N 073:17:58 E
 DP 26:12:01 N 073:11:58 E
 DP 26:17:01 N 073:25:57 E
@@ -7857,6 +8061,7 @@ AC R
 AN VIR 158 Karnal
 AH FL50
 AL GND
+AR 1. Aerodrome Traffic Zone. 2. Airspace reserved for exclusive use of Haryana Aviation Club, Karnal between sunrise to Sunset (eAIP ENR 5.1)
 V X=29:40:00 N 076:59:56 E
 DC 5.00
 
@@ -7864,6 +8069,7 @@ AC R
 AN VIR 91 B HINDAN
 AH FL170
 AL GND
+AR Local flying area. (eAIP ENR 5.1)
 DP 28:37:00 N 077:49:25 E
 DP 28:35:00 N 077:48:55 E
 DP 28:35:00 N 078:47:55 E
@@ -7875,6 +8081,7 @@ AC D
 AN VIR-164 A Nal I
 AH FL90
 AL GND
+AR 1. Controlling Authority: ATC NAL 2. Local flying area (eAIP ENR 5.1)
 DP 28:01:00 N 073:40:57 E
 DP 28:10:00 N 073:40:57 E
 DP 28:15:00 N 075:29:56 E
@@ -7884,6 +8091,7 @@ AC D
 AN VIR-164 B Nal II
 AH FL210
 AL GND
+AR 1. Controlling Authority: ATC NAL 2. Local flying area (eAIP ENR 5.1)
 DP 28:01:00 N 073:40:57 E
 DP 28:14:00 N 072:18:30 E
 DP 28:18:00 N 072:22:00 E
@@ -7893,6 +8101,8 @@ AC R
 AN VIR141(B) [ADAMPUR-II]
 AH FL325
 AL GND
+AR 1. IAF Hill Flying Area. 2. Controlling Authority: Adampur ATC. 3. Adampur ATC: 122.700 MHz, 119.500 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 32:04:59 N 076:29:56 E
 DP 32:29:59 N 076:29:56 E
 DP 32:29:59 N 077:39:55 E
@@ -7942,6 +8152,8 @@ AC R
 AN VIR142 [Agra (A)]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Agra ATC. 3. Agra ATC: 125.000 MHz, 127.900 MHz 4. Aircraft operating above FL310 in active Restricted Area
+AR shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 25:53:01 N 076:44:56 E
 DP 26:11:01 N 076:20:56 E
 DP 26:53:01 N 076:29:56 E
@@ -7954,6 +8166,8 @@ AC R
 AN VIR143 [GWALIOR]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Gwalior ATC 3. Gwalior ATC: 122.700 MHz 127.500 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:34:01 N 078:22:55 E
 DP 27:30:01 N 078:28:55 E
 DP 27:35:01 N 078:08:55 E
@@ -7963,6 +8177,9 @@ AC R
 AN VIR145 [AMBALA (B)]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Ambala ATC 122.700 MHz 119.5 MHz 3. Avoid Patiala Aerodrome 5 NM radius centred at 3020N 07622E and vertical
+AR limit GND/5000 ft. 4. Aircraft operating above FL310 in active Restricted Area shall be RVSMApproved and dynamically coordinated between respective civil and
+AR military ATS units. (eAIP ENR 5.1)
 DP 30:42:00 N 076:12:00 E
 DP 30:32:00 N 076:46:00 E
 DP 30:17:00 N 077:03:00 E
@@ -7976,6 +8193,8 @@ AC R
 AN VIR147(A) [BAREILLY-I]
 AH FL325
 AL GND
+AR 1. IAF local Flying Area. 2. Controlling Authority: Indian Air Force. 3. Controlling ATS Unit: Bareilly ATC: 122.900MHz 4. Aircraft operating above FL310 in
+AR active Restricted Area shall be RVSMApproved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 28:37:00 N 079:01:55 E
 DP 29:00:00 N 079:03:55 E
 DP 29:00:00 N 079:17:09 E
@@ -8057,6 +8276,8 @@ AC R
 AN VIR147(B) [BAREILLY-II]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Bareilly ATC 3. Bareilly ATC: 122.900 MHz 4. Aircraft operating above FL310 in active Restricted Area shall
+AR be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 28:00:44 N 079:33:55 E
 DP 28:20:00 N 078:58:55 E
 DP 28:21:21 N 078:58:48 E
@@ -8091,6 +8312,8 @@ AC R
 AN VIR149(A) [BATHINDA] (border part approx.)
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Bathinda ATC: 128.6 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSMApproved
+AR and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 30:44:59 N 074:53:27 E
 DP 30:43:00 N 074:41:00 E
 DP 29:59:32 N 074:50:19 E
@@ -8104,6 +8327,8 @@ AC R
 AN VIR149(C) [SIRSA]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Sirsa ATC: 130.1 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSMApproved and
+AR dynamically coordinated between respective civil and military ATS units (eAIP ENR 5.1)
 DP 29:59:32 N 074:50:19 E
 DP 28:53:45 N 075:04:35 E
 DP 28:53:00 N 074:15:00 E
@@ -8115,6 +8340,8 @@ AC R
 AN VIR149(D) [SURATGARH] (border part approx.)
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Suratgarh ATC: 127.8 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSMApproved
+AR and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 28:53:00 N 074:15:00 E
 DP 28:53:00 N 073:38:57 E
 DP 28:46:00 N 073:38:57 E
@@ -8128,6 +8355,8 @@ AC R
 AN VIR150 [CHANDIGARH 1(A)]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Chandigarh ATC 118.300/122.650 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSMApproved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 30:42:29 N 076:24:56 E
 DP 30:39:29 N 076:22:56 E
 DP 30:54:29 N 075:51:56 E
@@ -8186,6 +8415,8 @@ AC R
 AN VIR151 [CHANDIGARH 1(B)]
 AH FL325
 AL GND
+AR 1. IAF Hill Flying Area. 2. Controlling Authority: Chandigarh ATC 118.300/122.650 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSMApproved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 31:19:59 N 077:35:55 E
 DP 31:34:59 N 077:35:55 E
 DP 31:34:59 N 078:14:55 E
@@ -8195,6 +8426,8 @@ AC R
 AN VIR153(A) [GWALIOR-I]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Gwalior ATC 3. Gwalior ATC: 122.700 MHz 127.500 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:20:05 N 077:57:34 E
 DP 26:14:01 N 077:07:56 E
 DP 25:53:01 N 076:44:56 E
@@ -8226,6 +8459,8 @@ AC R
 AN VIR153(B) [GWALIOR-II]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Gwalior ATC. 3. Gwalior ATC: 122.700 MHz 127.500 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:02:01 N 078:13:55 E
 DP 25:39:01 N 078:28:55 E
 DP 25:43:01 N 078:44:55 E
@@ -8288,6 +8523,8 @@ AC R
 AN VIR154(A) [Halwara]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Halwara ATC 130.100 MHz 3. Airspace Exclude the ATZ of Ludhiana aerodrome 4. Aircraft operating above FL310
+AR in active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 30:42:00 N 076:12:00 E
 DP 30:20:00 N 076:17:36 E
 DP 29:48:00 N 076:23:00 E
@@ -8302,6 +8539,7 @@ AC R
 AN VIR154(B) [Halwara]
 AH FL90
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Halwara ATC 130.100 MHz (eAIP ENR 5.1)
 DP 29:56:30 N 075:46:41 E
 DP 30:16:56 N 075:15:26 E
 DP 30:31:14 N 075:21:20 E
@@ -8312,6 +8550,8 @@ AC R
 AN VIR154(C) [Halwara]
 AH FL180
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Halwara ATC 130.100 MHz 3. On Request airspace shall be released to Delhi ACC with in 20 minute. (eAIP ENR
+AR 5.1)
 DP 29:38:00 N 076:12:00 E
 DP 29:35:38 N 076:07:16 E
 DP 29:47:16 N 075:50:53 E
@@ -8321,6 +8561,9 @@ AC R
 AN VIR155(A) [HINDAN-I]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Hindon ATC. 3. Hindon ATC: 130.100 MHz 4. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSM-Approved and dynamically coordinated between respective civil and military ATS units. 5. Area bounded by 283700N 0772225E to 284832N 0771311E then along
+AR the east bank of River Yamuna to 283700N 0771555E to point of origin is available for use by civil flights from FL055 to FL325 (eAIP ENR 5.1)
 DP 29:06:04 N 077:33:04 E
 DP 29:05:28 N 077:34:25 E
 DP 29:04:51 N 077:35:45 E
@@ -8359,6 +8602,8 @@ AC R
 AN VIR155(B) [BAREILLY]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Bareilly ATC. 3. Bareilly ATC: 122.900 MHz 4. Aircraft operating above FL310 in active Restricted Area shall
+AR be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 29:30:00 N 078:44:55 E
 DP 30:06:00 N 078:18:55 E
 DP 30:48:59 N 078:14:55 E
@@ -8370,6 +8615,8 @@ AC R
 AN VIR156(B) [Jodhpur-2]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Jodhpur ATC. 3. Jodhpur ATC: 122.400 MHz 121.800 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 25:11:01 N 073:55:57 E
 DP 25:58:01 N 073:21:57 E
 DP 26:22:01 N 074:45:57 E
@@ -8379,6 +8626,8 @@ AC R
 AN VIR156(C) [JODHPUR (3)]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Jodhpur ATC. 3. Jodhpur ATC: 122.400 MHz 121.800 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 24:57:01 N 073:25:57 E
 DP 25:17:01 N 071:59:58 E
 DP 25:53:01 N 072:02:58 E
@@ -8388,6 +8637,8 @@ AC R
 AN VIR156(D) [JODHPUR (4)]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Jodhpur ATC. 3. Jodhpur ATC: 122.400 MHz 121.800 MHz 4. Aircraft operating above FL310 in active Restricted
+AR Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:32:01 N 072:58:58 E
 DP 26:36:01 N 073:16:58 E
 DP 27:25:01 N 074:33:57 E
@@ -8398,6 +8649,8 @@ AC R
 AN VIR159 [BAKSHI-KA-TALAB]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Bakshi-Ka-Talab ATC 3. Bakshi-Ka-Talab ATC: 131.000 MHz 4. Aircraft operating above FL310 in active
+AR Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:59:01 N 080:53:54 E
 DP 27:11:01 N 080:39:54 E
 DP 28:09:01 N 080:58:54 E
@@ -8408,6 +8661,8 @@ AC R
 AN VIR161(A) [PATHANKOT-I]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Pathankot ATC 130.100 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSM-Approved
+AR and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 32:33:29 N 075:41:56 E
 DP 33:10:59 N 075:29:56 E
 DP 33:27:58 N 075:51:56 E
@@ -8457,6 +8712,8 @@ AC R
 AN VIR161(B) [PATHANKOT-II]
 AH FL325
 AL GND
+AR 1. IAF Hill Flying Area. 2. Controlling Authority: Pathankot ATC 130.100 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSM-Approved
+AR and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 32:59:59 N 076:25:56 E
 DP 32:59:59 N 077:29:55 E
 DP 33:35:58 N 076:59:55 E
@@ -8468,6 +8725,9 @@ AC R
 AN VIR162 [SARSAWA]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Up to FL 70: Sarsawa ATC Above FL 70: Chandigarh ATC 3. Sarsawa ATC: 127.800 MHz 4. Chandigarh ATC: 118.300
+AR MHz, 120.700 MHz 5. Aircraft operating above FL310 in active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and
+AR military ATS units. (eAIP ENR 5.1)
 DP 29:56:00 N 077:12:55 E
 DP 30:25:00 N 077:38:55 E
 DP 30:19:00 N 078:01:55 E
@@ -8478,6 +8738,8 @@ AC R
 AN VIR163 [UTTARLAI]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Uttarlai ATC 3. Uttarlai ATC: 123.200 MHz 4. Aircraft operating above FL310 in active Restricted Area shall
+AR be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:12:00 N 071:15:00 E
 DP 26:09:01 N 071:56:58 E
 DP 25:34:01 N 071:54:58 E
@@ -8491,6 +8753,8 @@ AC R
 AN VIR164(C) [NAL- III]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Nal ATC. 3. Nal ATC: 121.600 MHz 118.300 MHz 4. Aircraft operating above FL310 in active Restricted Area
+AR shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 28:01:00 N 073:40:57 E
 DP 28:05:00 N 075:29:56 E
 DP 28:00:00 N 075:29:56 E
@@ -8504,6 +8768,8 @@ AC R
 AN VIR226 [JAISELMER]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Jaiselmer ATC 3. Jaiselmer ATC: 121.800 MHz, 119.700 MHz 4. Aircraft operating above FL310 in active
+AR Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:53:56 N 071:03:07 E
 DP 26:54:00 N 071:54:00 E
 DP 26:24:00 N 071:54:00 E
@@ -8606,6 +8872,9 @@ AC R
 AN VIR228(A) [UDHAMPUR]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Up to FL 100: Udhampur ATC Above FL 100: NACC 3. Udhampur ATC: 118.300 MHz 4. NACC: 121.600 MHz 5. Aircraft
+AR operating above FL310 in active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR
+AR 5.1)
 DP 33:09:00 N 074:51:00 E
 DP 33:09:00 N 074:58:00 E
 DP 32:52:00 N 074:58:00 E
@@ -8615,6 +8884,8 @@ AC R
 AN VIR228(B) [UDHAMPUR]
 AH FL325
 AL 10000 ft MSL
+AR 1. IAF Local Flying Area. 2. Controlling Authority: NACC 3. NACC: 121.600 MHz 4. Aircraft operating above FL310 in active Restricted Area shall be RVSM-Approved
+AR and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 32:55:00 N 074:58:00 E
 DP 33:00:00 N 074:35:00 E
 DP 33:15:00 N 074:16:00 E
@@ -8626,6 +8897,7 @@ AC R
 AN VIR228(C) [UDHAMPUR]
 AH 10000 ft MSL
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Udhampur ATC 3. Udhampur ATC: 118.300 MHZ (eAIP ENR 5.1)
 DP 32:57:00 N 074:48:00 E
 DP 33:00:00 N 074:35:00 E
 DP 33:15:00 N 074:16:00 E
@@ -8635,6 +8907,8 @@ AC R
 AN VIR91(A) [HINDAN]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Hindon ATC. 3. Hindon ATC: 130.100 MHz 4. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 28:37:02 N 077:49:31 E
 DP 28:38:19 N 077:49:53 E
 DP 28:39:38 N 077:50:08 E
@@ -8665,6 +8939,8 @@ AC Q
 AN VED 201 Dulland Mukh
 AH 35000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Air Force. 2. Controlling Unit: IAF Tezpur. 3. Duration of activity: Daily between 0130 UTC to 1200 UTC 4. Contact detail: IAF
+AR Tezpur Phone/Fax: +91-3712- 2561461. (eAIP ENR 5.1)
 DP 27:38:57 N 094:03:31 E
 DP 27:38:57 N 094:39:45 E
 DP 27:24:45 N 094:39:45 E
@@ -8674,6 +8950,8 @@ AC Q
 AN VED 232 LPR Khamaria Jabalpur
 AH FL250
 AL GND
+AR 1. Controlling Authority: LPR Khamaria, Jabalpur 2. Days/duration of activity will be notified by NOTAM, at least seven days in advance. 3. Danger area will be
+AR deactivated during flight operations at Jabalpur as per letter of agreement between ATS Authority, Jabalpur Airport and LPR Khamaria, Jabalpur. (eAIP ENR 5.1)
 DP 23:23:00 N 080:03:00 E
 DP 23:23:00 N 080:11:00 E
 DP 23:14:00 N 080:11:00 E
@@ -8683,6 +8961,8 @@ AC Q
 AN VED 50 Gopalpur
 AH 20000 ft MSL
 AL GND
+AR 1. Seawardfiringrange. 2. Duration of activity will be notified through NOTAM; 7 days in advance. 3. Controlled by Army Air Defence College, Gopalpur. (eAIP ENR
+AR 5.1)
 DP 19:14:36 N 084:53:42 E
 DP 19:07:23 N 085:35:56 E
 DP 19:05:16 N 085:35:23 E
@@ -8716,6 +8996,7 @@ AC Q
 AN VED 53 Balasore
 AH UNL
 AL GND
+AR 1. Air-to-air firing range. 2. Active between 0100 to 1200 daily. (eAIP ENR 5.1)
 DP 21:27:33 N 087:01:51 E
 DP 21:18:33 N 087:11:51 E
 DP 21:00:23 N 087:02:51 E
@@ -8727,6 +9008,7 @@ AC Q
 AN VED 65 Rushton
 AH UNL
 AL GND
+AR 1. Target towing range. 2. Activity and duration will be notified by NOTAM; 7 days in advance. 3. Controlling authority ATC Kalaikunda. (eAIP ENR 5.1)
 DP 20:35:03 N 087:59:51 E
 DP 20:35:03 N 088:59:50 E
 DP 20:00:03 N 088:59:50 E
@@ -8736,6 +9018,7 @@ AC Q
 AN VED 69 Shillong
 AH 1200 ft MSL
 AL GND
+AR Continuously active, unless notified othrwise. (eAIP ENR 5.1)
 DP 25:40:47 N 091:54:31 E
 DP 25:40:47 N 091:55:31 E
 DP 25:39:50 N 091:55:31 E
@@ -8745,6 +9028,7 @@ AC P
 AN VEP 51 Bhubaneswar
 AH 50000 ft MSL
 AL GND
+AR 1.Prohibited area. 2.Active with effect from 15-6-1983 (eAIP ENR 5.1)
 DP 20:30:03 N 085:59:52 E
 DP 20:30:03 N 085:47:52 E
 DP 20:34:03 N 085:44:52 E
@@ -8755,6 +9039,7 @@ AC R
 AN VER 203-A Bihta-I
 AH 7000 ft MSL
 AL GND
+AR 1. Local flying area for IAF aircraft. from Dawn to Dusk 2. All aircraft to contact Bihta Tower prior to crossing area. (eAIP ENR 5.1)
 DP 26:03:19 N 084:52:58 E
 DP 25:35:02 N 084:54:52 E
 DP 25:35:02 N 084:32:13 E
@@ -8784,6 +9069,7 @@ AC R
 AN VER 203-B Bihta-II
 AH 7000 ft MSL
 AL GND
+AR 1. Local flying area for IAF aircraft. from Dawn to Dusk 2. All aircraft to contact Bihta Tower prior to crossing area. (eAIP ENR 5.1)
 DP 26:05:01 N 084:49:52 E
 DP 26:03:19 N 084:52:58 E
 DP 26:02:36 N 084:51:19 E
@@ -8815,6 +9101,7 @@ AC R
 AN VER 203-C Bihta-III
 AH 7000 ft MSL
 AL GND
+AR 1. Local flying area for IAF aircraft. from Dawn to Dusk 2. All aircraft to contact Bihta Tower prior to crossing area. (eAIP ENR 5.1)
 DP 26:30:01 N 084:44:52 E
 DP 26:30:01 N 084:50:52 E
 DP 26:03:19 N 084:52:58 E
@@ -8824,6 +9111,7 @@ AC R
 AN VER 203-D Bihta-IV
 AH 7000 ft MSL
 AL 3000 ft MSL
+AR 1. Local flying area for IAF aircraft. from Dawn to Dusk 2. All aircraft to contact Bihta Tower prior to crossing area. (eAIP ENR 5.1)
 DP 25:08:37 N 084:50:27 E
 DP 25:07:59 N 084:52:03 E
 DP 25:07:24 N 084:53:39 E
@@ -8930,6 +9218,7 @@ AC R
 AN VER 203-E Bihta-V
 AH 7000 ft MSL
 AL 3000 ft MSL
+AR 1. Local flying area for IAF aircraft. from Dawn to Dusk 2. All aircraft to contact Bihta Tower prior to crossing area. (eAIP ENR 5.1)
 DP 25:08:37 N 084:50:27 E
 DP 25:34:02 N 084:04:52 E
 DP 25:35:02 N 084:32:13 E
@@ -8957,6 +9246,7 @@ AC R
 AN VER 204 Behala
 AH 1000 ft MSL
 AL GND
+AR 1. Local flying area 2. Controlling Authority Kolkata ATC. (eAIP ENR 5.1)
 DP 22:31:03 N 088:17:50 E
 DP 22:29:03 N 088:17:50 E
 DP 22:29:03 N 088:10:36 E
@@ -8967,6 +9257,8 @@ AC R
 AN VER 75-B Gorakhpur
 AH FL80
 AL GND
+AR 1. Local flying area. 2. Controlling authority ATC Gorakhpur. 3. Aircraft enroute on ATS route G598 to contact Gorakhpur Tower 123.5MHz at least 10 min prior to
+AR entering Gorakhpur Control Zone and maintain FL220 or above. (eAIP ENR 5.1)
 DP 26:43:01 N 082:58:53 E
 DP 27:12:01 N 082:58:53 E
 DP 27:15:01 N 083:39:52 E
@@ -9039,6 +9331,7 @@ AC R
 AN VER 77 Brahmaputra Bridge
 AH 5000 ft MSL
 AL GND
+AR Avoid overflying except when necessary for take-off or landing at Guwahati airport. (eAIP ENR 5.1)
 V X=26:11:02 N 091:40:49 E
 DC 3.00
 
@@ -9046,6 +9339,7 @@ AC R
 AN VER 80 Kalaikunda (A)
 AH 5000 ft MSL
 AL GND
+AR 1. Low level local flying area. 2. Controlling authority ATC Kalaikunda. (eAIP ENR 5.1)
 DP 22:38:03 N 087:19:51 E
 DP 22:39:03 N 086:24:51 E
 DP 23:00:02 N 086:24:51 E
@@ -9058,6 +9352,7 @@ AC R
 AN VER 82 Baghdogra
 AH 5000 ft MSL
 AL GND
+AR 1. Low level local flying area. 2. Controlling authority ATC Baghdogra. (eAIP ENR 5.1)
 DP 26:12:02 N 087:18:51 E
 DP 26:14:02 N 087:56:50 E
 DP 25:38:02 N 087:52:50 E
@@ -9067,6 +9362,7 @@ AC R
 AN VER 83 Barrackpore
 AH 3000 ft MSL
 AL GND
+AR 1. Local flying area. 2. Controlling authority ATC Barrackpore. (eAIP ENR 5.1)
 V X=22:47:03 N 088:20:50 E
 DC 4.00
 
@@ -9074,6 +9370,7 @@ AC R
 AN VER 85-III Hashimara (C)
 AH FL55
 AL GND
+AR 1. IAF Local flying area. 2. Controlling Authority: ATC Hashimara. (eAIP ENR 5.1)
 DP 26:37:02 N 089:51:49 E
 DP 26:27:02 N 090:39:49 E
 DP 26:06:02 N 090:39:49 E
@@ -9083,6 +9380,7 @@ AC R
 AN VER202(A) [CHABUA-1]
 AH 2000 ft MSL
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Chabua ATC: 121.600 MHz (eAIP ENR 5.1)
 DP 27:32:31 N 095:08:50 E
 DP 27:40:31 N 095:11:47 E
 DP 27:39:59 N 095:12:27 E
@@ -9182,6 +9480,8 @@ AC R
 AN VER202(B) [CHABUA-2]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area 2. Controlling Authority: Chabua ATC: 121.600 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSMApproved and
+AR dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 27:40:31 N 095:11:47 E
 DP 27:51:53 N 095:16:57 E
 DP 27:51:02 N 095:29:47 E
@@ -9234,6 +9534,8 @@ AC R
 AN VER202(C) [CHABUA-3]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area 2. Controlling Authority: Chabua ATC: 121.600 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSMApproved and
+AR dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 27:38:06 N 094:27:21 E
 DP 27:44:02 N 094:32:47 E
 DP 27:49:22 N 094:48:47 E
@@ -9257,6 +9559,9 @@ AC R
 AN VER75(A) [GORAKHPUR]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Gorakhpur ATC: 128.200 MHz, 131.000 MHz 3. Aircraft en route on ATS route G590 to contact Gorakhpur ATC at
+AR least 10 minute prior to entering Gorakhpur Control Zone and maintain FL220 or above. 4. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:37:01 N 081:59:53 E
 DP 26:43:01 N 082:58:53 E
 DP 26:44:20 N 082:58:54 E
@@ -9328,6 +9633,8 @@ AC R
 AN VER81 [Kalaikunda (B)]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Kalaikunda ATC 3. Kalaikunda ATC: 121.600 MHz 122.350 MHz 4. Aircraft operating above FL310 in active
+AR Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 22:22:03 N 087:56:51 E
 DP 21:52:03 N 087:44:51 E
 DP 20:37:03 N 086:31:51 E
@@ -9340,6 +9647,8 @@ AC R
 AN VER85(A) [Hashimara]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Hashimara ATC: 130.400 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:15:02 N 089:47:50 E
 DP 26:06:02 N 090:39:49 E
 DP 25:46:02 N 090:39:49 E
@@ -9350,6 +9659,8 @@ AC R
 AN VER85(B) [Hashimara] (border part approx.)
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Hashimara ATC: 130.400 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:43:02 N 089:52:49 E
 DP 26:47:02 N 090:39:49 E
 DP 26:27:02 N 090:39:49 E
@@ -9359,6 +9670,8 @@ AC R
 AN VER86 [Guwahati] (border part approx.)
 AH FL325
 AL GND
+AR 1. Local Flying Area. 2. Controlling Authority: Guwahati ATC 3. Controlling ATS Unit: Guwahati APP: 123.900 MHz Guwahati ACC: 120.500 MHz 4. Aircraft operating
+AR above FL310 in active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:47:02 N 090:39:49 E
 DP 26:47:13 N 091:17:49 E
 DP 26:27:02 N 091:17:49 E
@@ -9368,6 +9681,8 @@ AC R
 AN VER87(B) [TEZPUR-II]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Tezpur ATS Unit 3. Tezpur ATC: 122.650 MHz 118.100 MHz 4. Aircraft operating above FL310 in active
+AR Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 27:12:02 N 093:08:48 E
 DP 27:45:02 N 093:38:48 E
 DP 27:49:02 N 093:55:47 E
@@ -9388,6 +9703,8 @@ AC R
 AN VER87(C) [TEZPUR-III]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Tezpur ATS Unit 3. Tezpur ATC: 122.650 MHz 118.100 MHz 4. Active H24. 5. Aircraft operating above FL310 in
+AR active Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 26:07:15 N 092:21:55 E
 DP 26:29:53 N 094:01:34 E
 DP 26:09:02 N 094:09:48 E
@@ -9400,6 +9717,7 @@ AC R
 AN VER87(D) [TEZPUR-IV] (border part approx.)
 AH FL55
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Tezpur ATS Unit 3. Tezpur ATC: 122.650 MHz 118.100 MHz (eAIP ENR 5.1)
 DP 26:47:13 N 091:17:49 E
 DP 26:51:02 N 092:04:48 E
 DP 26:27:02 N 092:14:48 E
@@ -9409,6 +9727,8 @@ AC R
 AN VER88 [CHABUA]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Chabua ATC: 121.600 MHz 3. Aircraft operating above FL310 in active Restricted Area shall be RVSM-Approved
+AR and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 27:29:00 N 094:19:00 E
 DP 27:52:00 N 094:00:00 E
 DP 28:30:00 N 094:00:00 E
@@ -9430,6 +9750,7 @@ AC Q
 AN VAD 11 Mumbai Missile Area(A)
 AH UNL
 AL GND
+AR 1. Missile Firing 2. Duration of activity will be notified by NOTAM; 24 Hrs in advance (eAIP ENR 5.1)
 DP 19:10:03 N 071:59:58 E
 DP 19:10:03 N 072:19:58 E
 DP 19:00:03 N 072:19:58 E
@@ -9438,6 +9759,7 @@ AC Q
 AN VAD 12 Mumbai Missile Area(B)
 AH UNL
 AL GND
+AR 1. Artillery and Anti-Aircraft firing 2. Duration of activity will be notified by NOTAM; 24 Hrs in advance. (eAIP ENR 5.1)
 DP 19:00:03 N 072:14:58 E
 DP 18:50:03 N 072:32:58 E
 DP 18:50:03 N 072:14:58 E
@@ -9446,6 +9768,7 @@ AC Q
 AN VAD 13 Mumbai
 AH UNL
 AL GND
+AR 1. Missile Firing 2. Duration of activity will be notified by NOTAM; 24 Hrs in advance (eAIP ENR 5.1)
 DP 18:50:03 N 072:14:58 E
 DP 18:50:03 N 072:32:58 E
 DP 18:42:03 N 072:32:58 E
@@ -9455,6 +9778,7 @@ AC Q
 AN VAD 17 Goa
 AH 30000 ft MSL
 AL GND
+AR 1. Naval Air to Air firing 2. Controlling Authority ATC- Dabolim (Goa) (eAIP ENR 5.1)
 DP 15:09:00 N 073:11:00 E
 DP 15:15:00 N 073:29:00 E
 DP 14:20:00 N 073:53:00 E
@@ -9464,6 +9788,7 @@ AC Q
 AN VAD 19 Kirkee (Pune)
 AH 3000 ft MSL
 AL GND
+AR (eAIP ENR 5.1)
 V X=18:33:33 N 073:51:07 E
 DC 1.70
 
@@ -9471,6 +9796,7 @@ AC Q
 AN VAD 218 Kathiawar
 AH UNL
 AL GND
+AR 1. Firing range. 2. Duration H24. 3. Controlling Authority Indian Air Force. (eAIP ENR 5.1)
 DP 22:12:00 N 068:36:20 E
 DP 21:15:30 N 069:04:00 E
 DP 21:09:00 N 069:40:00 E
@@ -9481,6 +9807,7 @@ AC Q
 AN VAD 219 Hema
 AH 8000 ft MSL
 AL GND
+AR 1. Field flring range 2. Activities with prior clearance from ATC Indore. (eAIP ENR 5.1)
 DP 22:32:02 N 075:33:56 E
 DP 22:33:02 N 075:40:56 E
 DP 22:34:02 N 075:41:56 E
@@ -9490,6 +9817,7 @@ AC Q
 AN VAD 22 Rushton
 AH 40000 ft MSL
 AL GND
+AR 1. Rushton firing range 2. Activites and duration will be notified by NOTAM; 7 day in advance (eAIP ENR 5.1)
 DP 17:40:04 N 071:53:58 E
 DP 17:40:04 N 072:39:58 E
 DP 17:58:04 N 072:39:58 E
@@ -9499,6 +9827,7 @@ AC Q
 AN VAD 221 Bamori
 AH 6000 ft MSL
 AL GND
+AR 1. Field flring range. 2. Activities will be notified 7 days in advance by NOTAM (eAIP ENR 5.1)
 V X=23:45:32 N 078:47:25 E
 DC 1.00
 
@@ -9506,6 +9835,8 @@ AC Q
 AN VAD 222 Mothala
 AH 18000 ft MSL
 AL GND
+AR 1. No flight is permitted in the area. 2. A heavy tethered balloon with military payload. 3. Risk of interception in case of inadvertent penetration. 4.
+AR Activities permanent. (eAIP ENR 5.1)
 V X=23:11:00 N 069:06:00 E
 DC 6.00
 
@@ -9513,6 +9844,7 @@ AC Q
 AN VAD 23 [SARMAT]
 AH 32000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Air Force 2. Permanent active. 3. Controlling Unit : Jamnagar ATC Jamnagar ATC: 127.500 MHz, 120.200 MHz (eAIP ENR 5.1)
 DP 22:35:02 N 069:52:59 E
 DP 22:35:02 N 070:03:00 E
 DP 22:31:30 N 070:03:24 E
@@ -9524,6 +9856,8 @@ AC Q
 AN VAD 231 A [ITARSI]
 AH FL450
 AL GND
+AR 1. Controlling Authority: CPE-Itarsi 2. Danger Area active throughout the year; day and night; unless otherwise notified. 3. Controlling Unit : CPE-Itarsi
+AR Email: cpeitarsi-dgqa@nic.in Ph. 07572-266118. (eAIP ENR 5.1)
 DP 22:29:20 N 077:48:23 E
 DP 22:28:03 N 077:48:37 E
 DP 22:28:31 N 077:45:12 E
@@ -9533,6 +9867,8 @@ AC Q
 AN VAD 231 B [ITARSI]
 AH FL450
 AL GND
+AR 1. Controlling Authority: CPE-Itarsi 2. Active between 0230-1430 UTC daily except Sundays. 3. Controlling Unit : CPE-Itarsi, Email: cpeitarsi-dgqa@nic.in Ph.
+AR 07572-266118 4. Additional activity to be notified through NOTAM three days in advance. 5. Status of activity available with Nagpur ACC (eAIP ENR 5.1)
 DP 22:28:03 N 077:48:37 E
 DP 22:21:28 N 077:48:10 E
 DP 22:19:10 N 077:47:28 E
@@ -9544,6 +9880,8 @@ AC Q
 AN VAD 24A Naval Flying Area
 AH 25000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: MOC (Mbi). 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Contact detail:
+AR Exchange: +91-22-22751920 Email: wncmocmb@navy.gov.in cavo-wncmb@navy.gov.in (eAIP ENR 5.1)
 DP 14:33:00 N 071:26:00 E
 DP 15:15:00 N 070:18:00 E
 DP 16:04:00 N 070:55:00 E
@@ -9553,6 +9891,8 @@ AC Q
 AN VAD 24B Naval Flying Area
 AH 50000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: MOC (Mbi). 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Contact detail:
+AR Exchange: +91-22-22751920 Email: wncmocmb@navy.gov.in cavo-wncmb@navy.gov.in (eAIP ENR 5.1)
 DP 14:49:09 N 073:20:23 E
 DP 13:54:56 N 073:46:04 E
 DP 13:44:00 N 073:18:00 E
@@ -9564,6 +9904,8 @@ AC Q
 AN VAD 24C Naval Flying Area
 AH 25000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: MOC (Mbi). 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Contact detail:
+AR Exchange: +91-22-22751920 Email: wncmocmb@navy.gov.in cavo-wncmb@navy.gov.in (eAIP ENR 5.1)
 DP 14:56:00 N 073:07:11 E
 DP 15:36:00 N 071:50:00 E
 DP 16:24:00 N 072:09:00 E
@@ -9573,6 +9915,8 @@ AC Q
 AN VAD 24D Naval Flying Area
 AH 25000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: MOC (Mbi). 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Contact detail:
+AR Exchange: +91-22-22751920 Email: wncmocmb@navy.gov.in cavo-wncmb@navy.gov.in (eAIP ENR 5.1)
 DP 16:52:00 N 071:33:00 E
 DP 16:24:00 N 072:09:00 E
 DP 15:36:00 N 071:50:00 E
@@ -9582,6 +9926,8 @@ AC Q
 AN VAD 24E Naval Flying Area
 AH 25000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: MOC (Mbi). 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Contact detail:
+AR Exchange: +91-22-22751920 Email: wncmocmb@navy.gov.in cavo-wncmb@navy.gov.in (eAIP ENR 5.1)
 DP 16:52:00 N 071:33:00 E
 DP 16:04:00 N 070:55:00 E
 DP 16:48:00 N 069:33:00 E
@@ -9591,6 +9937,8 @@ AC Q
 AN VAD 24F Naval Flying Area
 AH 25000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: MOC (Mbi). 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Contact detail:
+AR Exchange: +91-22-22751920 Email: wncmocmb@navy.gov.in cavo-wncmb@navy.gov.in (eAIP ENR 5.1)
 DP 16:04:00 N 070:55:00 E
 DP 15:15:00 N 070:18:00 E
 DP 16:15:00 N 068:37:00 E
@@ -9600,6 +9948,8 @@ AC Q
 AN VAD 25 Okha Seaward
 AH 42000 ft MSL
 AL GND
+AR 1. Controlling Authority: Indian Navy. 2. Controlling Unit: INS Dwarka/NCB 3. Duration of activity will be notified by NOTAM, 7 days in advance. 4. Ground to
+AR air firing. 5. Contact detail: Exchange: +91-2892-262161 FAX: +91-2892-262040 Email: wncdwaraka1@navy.gov.in (eAIP ENR 5.1)
 V X=22:28:45 N 069:04:03 E
 DC 12.00
 
@@ -9607,6 +9957,7 @@ AC Q
 AN VAD 6 Ahmednagar
 AH 10000 ft MSL
 AL GND
+AR 1. Air-to-ground firing and bombing range. 2. Duration of activity will be notified by NOTAM; 24hrs in advance. (eAIP ENR 5.1)
 V X=19:13:03 N 074:35:57 E
 DC 10.00
 
@@ -9614,6 +9965,7 @@ AC P
 AN VAP 2 Tower of Silence - Malabar Hills, Mumbai
 AH UNL
 AL GND
+AR Only manned fixed wing aircraft are permitted to operate at or above 11000 FT AMSL. (eAIP ENR 5.1)
 V X=18:57:37 N 072:48:22 E
 DC 1.00
 
@@ -9621,6 +9973,7 @@ AC P
 AN VAP 224 Khambaliya
 AH 10000 ft MSL
 AL GND
+AR No person shall fly or assist in flying an aircraft within the specified airspace. (eAIP ENR 5.1)
 V X=22:14:47 N 069:39:33 E
 DC 2.70
 
@@ -9628,6 +9981,7 @@ AC P
 AN VAP 3 Tarapur
 AH 5000 ft MSL
 AL GND
+AR No person shall fly or assist in flying an aircraft over the specified area. (eAIP ENR 5.1)
 V X=19:49:49 N 072:39:16 E
 DC 1.00
 
@@ -9635,6 +9989,7 @@ AC R
 AN VAR 31 Betul
 AH 5000 ft MSL
 AL GND
+AR Indian Air Force low flying area. (eAIP ENR 5.1)
 DP 21:58:22 N 077:54:00 E
 DP 21:58:22 N 077:56:10 E
 DP 21:55:37 N 077:56:10 E
@@ -9644,6 +9999,7 @@ AC R
 AN VAR 32 Mumbai-Nagpur Route
 AH FL100
 AL GND
+AR Indian Air Force low flying area. (eAIP ENR 5.1)
 V X=20:41:03 N 078:22:55 E
 DC 5.00
 
@@ -9651,6 +10007,7 @@ AC R
 AN VAR 33 Nagpur
 AH 5000 ft MSL
 AL GND
+AR Indian Air Force low flying area. (eAIP ENR 5.1)
 DP 21:05:23 N 079:32:01 E
 DP 21:05:23 N 079:35:10 E
 DP 21:08:23 N 079:32:01 E
@@ -9660,6 +10017,8 @@ AC R
 AN VAR 34 Ojhar
 AH UNL
 AL GND
+AR 1. HAL test flying area. 2. Controlling authority Ozar ATC. 3. Watch hours as notified in NOTAM. 4. Any aircraft intending to transit the airspace shall contact
+AR Ozar tower frequency 122.7/120.6 MHz before entering the airspace. (eAIP ENR 5.1)
 DP 20:19:03 N 073:44:57 E
 DP 21:06:03 N 074:06:57 E
 DP 21:52:02 N 075:11:57 E
@@ -9711,6 +10070,7 @@ AC R
 AN VAR 38 Pune
 AH 3000 ft MSL
 AL GND
+AR Controlling Authority: Indian Army. (eAIP ENR 5.1)
 DP 18:34:03 N 073:44:27 E
 DP 18:41:03 N 073:34:28 E
 DP 18:49:03 N 073:43:07 E
@@ -9720,6 +10080,7 @@ AC R
 AN VAR 39 Varangaon
 AH 10000 ft MSL
 AL GND
+AR (eAIP ENR 5.1)
 DP 21:04:03 N 075:53:56 E
 DP 21:04:03 N 075:58:56 E
 DP 21:00:03 N 075:58:56 E
@@ -9729,6 +10090,7 @@ AC R
 AN VAR 42-C Jamnagar
 AH 3000 ft MSL
 AL GND
+AR 1.Local Fying Area. 2.Controlling Authority ATC (IAF) Jamnagar (eAIP ENR 5.1)
 DP 21:39:02 N 070:04:59 E
 DP 21:34:02 N 070:28:59 E
 DP 21:28:02 N 070:23:59 E
@@ -9741,6 +10103,7 @@ AC R
 AN VAR 46 Vadodara
 AH FL100
 AL GND
+AR Controlling authority ATC Vadodara (eAIP ENR 5.1)
 DP 22:53:02 N 074:06:57 E
 DP 23:06:02 N 073:22:58 E
 DP 23:31:02 N 074:29:57 E
@@ -9749,6 +10112,7 @@ AC R
 AN VAR 47 Daman
 AH FL60
 AL GND
+AR 1. Controlling Authority Is Daman ATC. 2. Local flying area. 3. Positive clearance from daman ATC prior to entering/ leaving LFA (eAIP ENR 5.1)
 DP 20:03:03 N 072:49:58 E
 DP 20:10:03 N 071:49:58 E
 DP 21:00:03 N 071:49:58 E
@@ -9760,6 +10124,9 @@ AC R
 AN VAR37 [PUNE]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Pune ATC. 3. Pune ATC: 123.500 MHz, 118.800 MHz 4. Aircraft intending to operate through or within the
+AR Restricted Area must establish and maintain R/T contact within Pune ATC. 5. Aircraft operating above FL310 in active Restricted Area shall be RVSM-Approved and
+AR dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 18:40:03 N 073:29:58 E
 DP 19:00:03 N 073:49:57 E
 DP 19:20:03 N 074:59:57 E
@@ -9772,6 +10139,8 @@ AC R
 AN VAR40(A) [BHUJ]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Bhuj ATC. 3. Bhuj ATC: 120.600 MHz, 121.450 MHz 4. Aircraft operating above FL310 in active Restricted Area
+AR shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 22:49:32 N 069:20:59 E
 DP 22:50:02 N 071:04:59 E
 DP 23:15:02 N 070:44:59 E
@@ -9807,6 +10176,8 @@ AC R
 AN VAR40(B) [NALIYA]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Naliya ATC. 3. Naliya ATC: 121.300 MHz 4. Aircraft operating above FL310 in active Restricted Area shall be
+AR RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 22:49:32 N 069:20:59 E
 DP 22:47:02 N 069:13:00 E
 DP 23:10:02 N 068:37:00 E
@@ -9844,6 +10215,8 @@ AC R
 AN VAR42(A) [JAMNAGAR]
 AH FL325
 AL GND
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Jamnagar ATC. 3. Jamnagar ATC: 127.500 MHz, 120.200 MHz 4. Aircraft operating above FL310 in active
+AR Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 22:47:02 N 069:40:25 E
 DP 22:45:52 N 069:39:28 E
 DP 22:44:40 N 069:38:35 E
@@ -9948,6 +10321,8 @@ AC R
 AN VAR42(B) [JAMNAGAR]
 AH FL325
 AL FL110
+AR 1. IAF Local Flying Area. 2. Controlling Authority: Jamnagar ATC. 3. Jamnagar ATC: 127.500 MHz, 120.200 MHz 4. Aircraft operating above FL310 in active
+AR Restricted Area shall be RVSM-Approved and dynamically coordinated between respective civil and military ATS units. (eAIP ENR 5.1)
 DP 21:45:02 N 069:26:59 E
 DP 21:50:02 N 069:34:59 E
 DP 21:52:02 N 069:57:59 E
@@ -9960,6 +10335,7 @@ AC R
 AN TRA501 [Bhuj]
 AH 6000 ft AGL
 AL 200 ft AGL
+AR (eAIP ENR 5.2)
 DP 23:22:00 N 070:01:00 E
 DP 23:39:00 N 069:44:00 E
 DP 23:52:00 N 069:45:00 E
@@ -9971,6 +10347,7 @@ AC R
 AN TRA502(A) [NAGPUR]
 AH FL255
 AL 5000 ft MSL
+AR (eAIP ENR 5.2)
 DP 22:05:02 N 078:54:55 E
 DP 22:06:02 N 079:33:55 E
 DP 21:48:03 N 080:10:54 E
@@ -9994,6 +10371,7 @@ AC R
 AN TRA508A [SHIKRA]
 AH 700 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 18:58:00 N 072:51:00 E
 DP 18:58:00 N 072:56:00 E
 DP 18:56:00 N 072:56:00 E
@@ -10003,6 +10381,7 @@ AC R
 AN TRA508B [SHIKRA]
 AH 1500 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 18:51:04 N 072:40:31 E
 DP 18:52:57 N 072:59:32 E
 DP 18:38:49 N 073:07:51 E
@@ -10033,6 +10412,7 @@ AC R
 AN TRA508C [SHIKRA]
 AH 3000 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 18:41:49 N 072:32:33 E
 DP 18:40:53 N 072:33:54 E
 DP 18:40:00 N 072:35:16 E
@@ -10072,6 +10452,7 @@ AC R
 AN TRA509A
 AH FL270
 AL GND
+AR (eAIP ENR 5.2)
 DP 15:50:04 N 072:09:58 E
 DP 16:15:04 N 072:44:58 E
 DP 16:05:04 N 073:06:58 E
@@ -10082,6 +10463,7 @@ AC R
 AN TRA601(B) [Panagarh]
 AH FL105
 AL GND
+AR (eAIP ENR 5.2)
 DP 23:15:00 N 087:09:00 E
 DP 23:49:00 N 086:26:00 E
 DP 24:11:00 N 086:40:00 E
@@ -10112,6 +10494,7 @@ AC R
 AN TRA601(C) [Panagarh]
 AH FL105
 AL GND
+AR (eAIP ENR 5.2)
 DP 23:49:00 N 086:26:00 E
 DP 24:10:00 N 086:00:00 E
 DP 25:00:00 N 086:00:00 E
@@ -10123,6 +10506,7 @@ AC R
 AN TRA603(A) [PURNEA]
 AH FL280
 AL GND
+AR (eAIP ENR 5.2)
 DP 26:15:39 N 086:24:30 E
 DP 25:45:45 N 086:40:34 E
 DP 25:45:37 N 087:00:44 E
@@ -10133,6 +10517,7 @@ AC R
 AN TRA603(B) [PURNEA]
 AH FL260
 AL GND
+AR (eAIP ENR 5.2)
 DP 26:12:54 N 087:07:56 E
 DP 26:00:04 N 087:04:17 E
 DP 25:45:37 N 087:00:44 E
@@ -10143,6 +10528,7 @@ AC R
 AN TRA604 [TEZPUR]
 AH FL460
 AL FL130
+AR (eAIP ENR 5.2)
 DP 26:40:00 N 093:00:00 E
 DP 26:52:00 N 092:58:00 E
 DP 27:04:30 N 093:17:46 E
@@ -10179,6 +10565,7 @@ AC R
 AN TRA702(B) [SRINAGAR]
 AH FL460
 AL GND
+AR (eAIP ENR 5.2)
 DP 34:19:00 N 075:29:00 E
 DP 34:08:00 N 076:29:00 E
 DP 33:43:00 N 076:33:00 E
@@ -10188,6 +10575,7 @@ AC R
 AN TRA724 [Phalodi]
 AH FL280
 AL GND
+AR (eAIP ENR 5.2)
 DP 27:56:02 N 072:07:55 E
 DP 27:21:35 N 073:16:32 E
 DP 27:08:01 N 072:21:58 E
@@ -10198,6 +10586,7 @@ AC R
 AN TRA804(A) [Thanjavur]
 AH 4000 ft MSL
 AL 1300 ft MSL
+AR (eAIP ENR 5.2)
 DP 10:50:42 N 079:07:50 E
 DP 10:49:22 N 079:08:05 E
 DP 10:48:01 N 079:08:15 E
@@ -10230,6 +10619,7 @@ AC R
 AN TRA804(B) [Thanjavur]
 AH FL280
 AL FL70
+AR (eAIP ENR 5.2)
 DP 10:55:02 N 079:13:02 E
 DP 10:53:45 N 079:53:14 E
 DP 11:28:54 N 079:53:41 E
@@ -10238,6 +10628,7 @@ AC R
 AN TRA804(C) [Thanjavur]
 AH FL360
 AL GND
+AR (eAIP ENR 5.2)
 DP 10:50:42 N 079:07:50 E
 DP 10:49:23 N 079:08:05 E
 DP 10:48:03 N 079:08:14 E
@@ -10268,6 +10659,7 @@ AC R
 AN TRA805(A) [Vishakhapatnam]
 AH 5500 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 17:49:09 N 083:39:37 E
 DP 17:57:39 N 084:04:16 E
 DP 17:55:09 N 084:05:12 E
@@ -10448,6 +10840,7 @@ AC R
 AN TRA805(B) [Vishakhapatnam]
 AH FL235
 AL FL145
+AR (eAIP ENR 5.2)
 DP 17:15:48 N 084:00:57 E
 DP 16:25:18 N 085:31:05 E
 DP 16:18:09 N 085:26:26 E
@@ -10477,6 +10870,7 @@ AC R
 AN TRA806(A) [Cochin]
 AH 6000 ft MSL
 AL 6000 ft MSL
+AR (eAIP ENR 5.2)
 DP 11:40:00 N 074:46:58 E
 DP 11:40:00 N 075:10:00 E
 DP 10:28:27 N 075:30:27 E
@@ -10486,6 +10880,7 @@ AC R
 AN TRA806(B) [Cochin]
 AH FL170
 AL FL60
+AR (eAIP ENR 5.2)
 DP 11:40:00 N 074:00:00 E
 DP 11:40:00 N 074:46:58 E
 DP 10:35:59 N 074:44:52 E
@@ -10495,6 +10890,7 @@ AC R
 AN TRA806(C) [Cochin]
 AH FL170
 AL FL150
+AR (eAIP ENR 5.2)
 DP 10:39:21 N 074:24:14 E
 DP 10:35:59 N 074:44:52 E
 DP 10:14:35 N 074:44:44 E
@@ -10504,6 +10900,7 @@ AC R
 AN TRA806(D) [Cochin]
 AH FL130
 AL FL60
+AR (eAIP ENR 5.2)
 DP 10:10:26 N 075:10:00 E
 DP 10:07:26 N 075:27:53 E
 DP 09:01:10 N 075:44:35 E
@@ -10513,6 +10910,7 @@ AC R
 AN TRA806(E) [Cochin]
 AH FL170
 AL FL60
+AR (eAIP ENR 5.2)
 DP 10:10:26 N 075:10:00 E
 DP 09:01:10 N 075:31:29 E
 DP 09:01:10 N 073:12:30 E
@@ -10522,6 +10920,7 @@ AC R
 AN TRA806(F) [Cochin]
 AH FL130
 AL FL60
+AR (eAIP ENR 5.2)
 DP 09:01:10 N 075:31:29 E
 DP 09:01:10 N 075:44:35 E
 DP 08:00:00 N 076:00:00 E
@@ -10531,6 +10930,7 @@ AC R
 AN TRA806(G) [Cochin]
 AH FL170
 AL FL60
+AR (eAIP ENR 5.2)
 DP 09:01:10 N 075:31:29 E
 DP 08:00:00 N 075:50:30 E
 DP 08:00:00 N 073:48:00 E
@@ -10540,6 +10940,7 @@ AC R
 AN TRA807(A) [SULUR]
 AH 9000 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 10:39:05 N 077:12:59 E
 DP 10:10:58 N 077:11:42 E
 DP 10:05:54 N 077:39:29 E
@@ -10552,6 +10953,7 @@ AC R
 AN TRA807(B) [SULUR]
 AH FL240
 AL 9000 ft MSL
+AR (eAIP ENR 5.2)
 DP 10:39:05 N 077:12:59 E
 DP 10:05:54 N 077:39:29 E
 DP 10:13:45 N 077:44:45 E
@@ -10563,6 +10965,7 @@ AC R
 AN TRA807(C) [SULUR]
 AH FL180
 AL 9000 ft MSL
+AR (eAIP ENR 5.2)
 DP 10:39:05 N 077:12:59 E
 DP 10:10:58 N 077:11:42 E
 DP 10:05:54 N 077:39:29 E
@@ -10571,6 +10974,7 @@ AC R
 AN TRA807E [SULUR CORRIDOR 1]
 AH 3000 ft AGL
 AL GND
+AR (eAIP ENR 5.2)
 DP 10:58:47 N 077:15:18 E
 DP 10:57:26 N 077:19:33 E
 DP 10:54:43 N 077:18:32 E
@@ -10580,6 +10984,7 @@ AC R
 AN TRA807E [SULUR CORRIDOR 2]
 AH 5000 ft AGL
 AL GND
+AR (eAIP ENR 5.2)
 DP 10:57:26 N 077:19:33 E
 DP 10:54:46 N 077:29:57 E
 DP 10:46:14 N 077:36:44 E
@@ -10589,6 +10994,7 @@ AC R
 AN TRA807E [SULUR]
 AH 3000 ft AGL
 AL GND
+AR (eAIP ENR 5.2)
 DP 11:05:41 N 077:15:15 E
 DP 11:02:12 N 077:19:15 E
 DP 10:52:19 N 077:07:47 E
@@ -10598,6 +11004,7 @@ AC R
 AN TRA809 [BENGALURU]
 AH FL400
 AL GND
+AR (eAIP ENR 5.2)
 DP 13:00:00 N 078:25:00 E
 DP 12:55:00 N 078:42:17 E
 DP 12:51:47 N 078:42:09 E
@@ -10611,6 +11018,7 @@ AC R
 AN TRA812 [SURYALANKA]
 AH FL70
 AL GND
+AR (eAIP ENR 5.2)
 V X=15:50:34 N 080:29:24 E
 DC 16.20
 
@@ -10618,6 +11026,7 @@ AC R
 AN TSA509 [NAVAL DOCKYARD]
 AH 1500 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 V X=18:55:36 N 072:50:21 E
 DC 0.50
 
@@ -10625,6 +11034,7 @@ AC R
 AN TSA510 [CHHOTAJAM]
 AH 9000 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 22:23:00 N 075:40:00 E
 DP 22:23:00 N 075:48:00 E
 DP 22:18:00 N 075:48:00 E
@@ -10634,6 +11044,7 @@ AC R
 AN TSA602 [Dudhkundi]
 AH FL215
 AL GND
+AR (eAIP ENR 5.2)
 DP 22:18:30 N 087:07:00 E
 DP 22:17:40 N 087:07:00 E
 DP 22:16:30 N 087:06:00 E
@@ -10646,6 +11057,7 @@ AC R
 AN TSA605 [NYISHI]
 AH FL460
 AL GND
+AR (eAIP ENR 5.2)
 V X=27:34:55 N 093:18:37 E
 DC 13.50
 
@@ -10653,6 +11065,7 @@ AC R
 AN TSA614 [DIGARU]
 AH 2500 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 V X=26:08:10 N 091:58:35 E
 DC 1.08
 
@@ -10660,6 +11073,7 @@ AC R
 AN TSA701(A) [Adampur]
 AH FL280
 AL FL145
+AR (eAIP ENR 5.2)
 DP 31:43:59 N 075:39:56 E
 DP 31:51:00 N 075:48:30 E
 DP 31:50:43 N 075:50:02 E
@@ -10712,6 +11126,7 @@ AC R
 AN TSA707 [Mandalthang]
 AH FL530
 AL GND
+AR (eAIP ENR 5.2)
 DP 34:47:52 N 078:03:53 E
 DP 34:44:44 N 078:10:02 E
 DP 34:39:10 N 078:11:42 E
@@ -10724,6 +11139,7 @@ AC R
 AN TSA717 [Kharonala]
 AH FL520
 AL GND
+AR (eAIP ENR 5.2)
 DP 34:24:48 N 075:36:45 E
 DP 34:26:10 N 075:36:20 E
 DP 34:29:16 N 075:30:31 E
@@ -10747,6 +11163,7 @@ AC R
 AN TSA721 [Mundota]
 AH 2300 ft MSL
 AL GND
+AR (eAIP ENR 5.2)
 DP 27:00:30 N 075:34:00 E
 DP 27:00:19 N 075:33:32 E
 DP 27:00:38 N 075:33:21 E
@@ -10756,6 +11173,7 @@ AC R
 AN TSA722 [GRASS BIR-13]
 AH FL400
 AL GND
+AR (eAIP ENR 5.2)
 DP 26:05:24 N 078:25:08 E
 DP 25:54:36 N 078:25:08 E
 DP 25:54:36 N 078:43:48 E
@@ -10767,6 +11185,7 @@ AC R
 AN TSA725 [KHANADUMTI FFR]
 AH UNL
 AL GND
+AR (eAIP ENR 5.2)
 DP 31:17:29 N 078:38:24 E
 DP 31:17:06 N 078:39:55 E
 DP 31:14:55 N 078:41:59 E
@@ -10779,6 +11198,7 @@ AC R
 AN TSA801(A) [Thanjavur]
 AH FL140
 AL GND
+AR (eAIP ENR 5.2)
 DP 10:37:22 N 079:06:46 E
 DP 10:36:08 N 079:06:17 E
 DP 10:34:57 N 079:05:44 E
@@ -10801,6 +11221,7 @@ AC R
 AN TSA801(B) [Thanjavur]
 AH FL135
 AL GND
+AR (eAIP ENR 5.2)
 DP 10:10:00 N 080:17:00 E
 DP 10:10:00 N 081:48:00 E
 DP 11:10:00 N 081:48:00 E
@@ -10810,6 +11231,7 @@ AC R
 AN TSA801(C) [Thanjavur]
 AH FL280
 AL FL130
+AR (eAIP ENR 5.2)
 DP 10:11:25 N 079:19:24 E
 DP 09:44:25 N 079:35:20 E
 DP 09:50:00 N 079:43:30 E
@@ -10827,6 +11249,7 @@ AC R
 AN TSA802(A) [Ramnad]
 AH FL100
 AL FL60
+AR (eAIP ENR 5.2)
 DP 09:28:20 N 079:02:40 E
 DP 09:53:42 N 079:19:31 E
 DP 09:41:51 N 079:31:35 E
@@ -10836,6 +11259,7 @@ AC R
 AN TSA802(B) [Ramnad]
 AH FL100
 AL FL60
+AR (eAIP ENR 5.2)
 DP 09:12:00 N 078:51:00 E
 DP 09:09:30 N 078:55:45 E
 DP 08:39:00 N 078:47:30 E
@@ -10846,6 +11270,7 @@ AC R
 AN TSA802(C) [Ramnad]
 AH FL120
 AL FL90
+AR (eAIP ENR 5.2)
 DP 09:53:42 N 079:19:31 E
 DP 10:19:30 N 079:36:30 E
 DP 10:04:04 N 079:50:19 E
@@ -10856,6 +11281,7 @@ AC R
 AN TSA802(D) [Ramnad]
 AH FL120
 AL FL90
+AR (eAIP ENR 5.2)
 DP 08:29:00 N 078:07:30 E
 DP 08:52:28 N 078:31:14 E
 DP 08:35:16 N 078:42:44 E
@@ -10865,6 +11291,7 @@ AC R
 AN TSA803(A) [Vishakhapatnam]
 AH FL235
 AL GND
+AR (eAIP ENR 5.2)
 DP 17:57:39 N 084:04:16 E
 DP 18:32:00 N 085:43:00 E
 DP 18:24:14 N 085:45:49 E
@@ -10904,6 +11331,7 @@ AC R
 AN TSA803(C) [Vishakhapatnam]
 AH FL235
 AL GND
+AR (eAIP ENR 5.2)
 DP 16:54:48 N 083:37:45 E
 DP 15:23:33 N 084:21:06 E
 DP 15:20:46 N 084:12:56 E
@@ -10933,6 +11361,7 @@ AC R
 AN TSA813 [SURYALANKA]
 AH FL900
 AL GND
+AR (eAIP ENR 5.2)
 DP 15:50:34 N 080:29:24 E
 DP 14:21:43 N 083:53:30 E
 DP 14:10:37 N 083:47:28 E
@@ -10946,6 +11375,7 @@ AC CTR
 AN VAAH CTR
 AH FL65
 AL GND
+AR 1. Class D airspace below 5500 ft AMSL. 2. Class C airspace at or above 5500 ft AMSL. VAAH (eAIP AD 2.17)
 V X=23:04:16 N 072:37:35 E
 DC 15.00
 
@@ -10953,6 +11383,8 @@ AC CTR
 AN VAAM CTR
 AH FL75
 AL GND
+AR 1) Airspace classified as Class D 2) Beyond operational hours the airspace classification is Class G. 3)Amravati Approach Control Unit is combined with Amravati
+AR Aerodrome Control Tower. VAAM (eAIP AD 2.17)
 V X=20:48:53 N 077:43:04 E
 DC 15.00
 
@@ -10960,6 +11392,7 @@ AC CTR
 AN VAAU CTR
 AH FL75
 AL GND
+AR NIL Aurangabad Approach Control Unit is combined with Aurangabad Aerodrome Control Tower. VAAU (eAIP AD 2.17)
 V X=19:51:52 N 075:23:51 E
 DC 10.00
 
@@ -10967,6 +11400,9 @@ AC CTR
 AN VABB CTR
 AH FL95
 AL GND
+AR 1. Airspace below 4000 FT AMSL is classified as Class ‘D’ and airspace at or above 4000 FT AMSL is classified as Class ‘C’. 2. Approach Control Service for Navi
+AR Mumbai will be provided by Mumbai APP. 3. Except for airspace in the APCH and TKOF path of VABB RWY 09/27 and 14/32 and airspace under jurisdiction of Shikra
+AR ATC, airspace between radial 200 to 340 clockwise up to 25NM from BBB and airspac (eAIP AD 2.17)
 DP 18:48:51 N 072:58:35 E
 DP 18:53:46 N 072:48:33 E
 DP 18:54:07 N 072:47:58 E
@@ -11098,6 +11534,7 @@ AC CTR
 AN VABP CTR
 AH FL75
 AL GND
+AR Bhopal Approach Control Unit is combined with Bhopal Aerodrome Control Tower. VABP (eAIP AD 2.17)
 V X=23:17:13 N 077:20:13 E
 DC 11.00
 
@@ -11105,6 +11542,7 @@ AC CTR
 AN VADN CTR
 AH FL60
 AL GND
+AR NIL VADN (eAIP AD 2.17)
 DP 20:03:03 N 072:49:58 E
 DP 20:20:03 N 072:25:58 E
 DP 20:41:03 N 072:29:58 E
@@ -11116,6 +11554,7 @@ AC CTR
 AN VAGD CTR
 AH FL75
 AL GND
+AR Gondia Approach Control Unit is combined with Gondia Aerodrome Control Tower. VAGD (eAIP AD 2.17)
 V X=21:31:25 N 080:17:16 E
 DC 12.00
 
@@ -11123,6 +11562,7 @@ AC CTR
 AN VAHS CTR
 AH FL65
 AL GND
+AR Rajkot Approach Control Unit is combined with Rajkot Aerodrome Control Tower. VAHS (eAIP AD 2.17)
 V X=22:23:18 N 071:02:46 E
 DC 25.00
 
@@ -11130,6 +11570,7 @@ AC CTR
 AN VAID CTR
 AH FL75
 AL GND
+AR NIL VAID (eAIP AD 2.17)
 V X=22:43:24 N 075:48:20 E
 DC 11.00
 
@@ -11137,6 +11578,7 @@ AC CTR
 AN VAJB CTR
 AH FL105
 AL GND
+AR Jabalpur Approach Control Unit is combined with Jabalpur Aerodrome Control Tower. VAJB (eAIP AD 2.17)
 V X=23:10:46 N 080:03:35 E
 DC 25.00
 
@@ -11144,6 +11586,7 @@ AC CTR
 AN VAJL CTR
 AH FL65
 AL GND
+AR Jalgaon Approach Control Unit is combined with Jalgaon Aerodrome Control Tower. VAJL (eAIP AD 2.17)
 DP 21:04:03 N 075:58:11 E
 DP 21:04:03 N 075:53:56 E
 DP 21:00:03 N 075:53:56 E
@@ -11263,6 +11706,7 @@ AC CTR
 AN VAKP CTR
 AH FL85
 AL GND
+AR Kolhapur Approach Control Unit is combined with Kolhapur Aerodrome Control Tower. VAKP (eAIP AD 2.17)
 DP 16:14:53 N 074:17:33 E
 DP 16:15:02 N 074:16:11 E
 DP 16:15:08 N 074:14:48 E
@@ -11384,6 +11828,7 @@ AC CTR
 AN VAKS CTR
 AH FL105
 AL GND
+AR 1.Keshod Approach Control Unit is combined with Keshod Aerodrome Control Tower. 2.ACFT to coordinate with Mumbai OCC for climb and descend. VAKS (eAIP AD 2.17)
 DP 21:28:02 N 070:23:59 E
 DP 21:34:02 N 070:28:59 E
 DP 21:32:02 N 070:34:59 E
@@ -11471,6 +11916,9 @@ AC D
 AN VANM ATZ
 AH 1500 ft MSL
 AL GND
+AR 1. Airspace below 4000 FT AMSL is classified as class D And airspace at or above 4000 FT AMSL Is classified as class C. 2. Approach Control Service for Navi
+AR Mumbai will be provided by Mumbai APP. 3. Except for airspace in the APCH and TKOF path of VABB RWY 09/27 and 14/32 and airspace under jurisdiction of Shikra
+AR ATC, airspace between radial 200 to 340 clockwise up to 25NM from BBB and airspace be (eAIP AD 2.17)
 V X=18:59:40 N 073:04:13 E
 DC 2.50
 
@@ -11478,6 +11926,7 @@ AC CTR
 AN VANP CTR
 AH FL75
 AL GND
+AR NIL VANP (eAIP AD 2.17)
 V X=21:05:30 N 079:02:54 E
 DC 15.00
 
@@ -11485,6 +11934,7 @@ AC CTR
 AN VARK CTR
 AH FL65
 AL GND
+AR NIL VARK (eAIP AD 2.17)
 V X=22:18:34 N 070:46:46 E
 DC 15.00
 
@@ -11492,6 +11942,8 @@ AC CTR
 AN VASD CTR
 AH FL95
 AL GND
+AR 1. 24 HR prior information for Non Schedule operations and watch extension. 2. Shirdi Approach Control Unit is combined with Shirdi Aerodrome Control Tower.
+AR VASD (eAIP AD 2.17)
 V X=19:41:27 N 074:22:18 E
 DC 11.00
 
@@ -11499,6 +11951,7 @@ AC CTR
 AN VASL OTHER CTR
 AH FL55
 AL GND
+AR Beyond operational hours airspace classification is Class G VASL (eAIP AD 2.17)
 V X=17:37:40 N 075:56:03 E
 DC 10.00
 
@@ -11506,6 +11959,7 @@ AC CTR
 AN VASU CTR
 AH FL65
 AL GND
+AR Surat Approach Control Unit is combined with Surat Aerodrome Control Tower. VASU (eAIP AD 2.17)
 V X=21:06:58 N 072:44:31 E
 DC 15.00
 
@@ -11513,6 +11967,7 @@ AC D
 AN VEAH ATZ
 AH 2000 ft MSL
 AL GND
+AR i) Available only during published operational hours. ii) Beyond operational hours, the airspace Classification is Class G VEAH (eAIP AD 2.17)
 V X=26:09:26 N 083:06:50 E
 DC 5.00
 
@@ -11520,6 +11975,8 @@ AC CTR
 AN VEAP CTR
 AH FL75
 AL GND
+AR 1. CTR available only during published watch hrs. 2. Airspace classified as Class ‘D’ 3. Beyond Watch hrs airspace Classification is Class G 4.Ambikapur
+AR Approach Control Unit is combined with Ambikapur Aerodrome Control Tower VEAP (eAIP AD 2.17)
 V X=22:59:36 N 083:11:34 E
 DC 25.00
 
@@ -11527,6 +11984,7 @@ AC CTR
 AN VEAY CTR
 AH FL105
 AL GND
+AR Ayodhya Approach Control Unit is combined with Ayodhya Aerodrome Control Tower. VEAY (eAIP AD 2.17)
 DP 26:40:53 N 081:47:11 E
 DP 26:41:58 N 081:47:10 E
 DP 26:43:00 N 081:47:01 E
@@ -11596,6 +12054,7 @@ AC CTR
 AN VEBN CTR
 AH FL105
 AL GND
+AR Micro light training flight activity 5NM east south east Banaras Hindu University airfield. Lower limit: GND, Upper limit: 1000FT AMSL. VEBN (eAIP AD 2.17)
 V X=25:27:04 N 082:51:31 E
 DC 30.00
 
@@ -11603,6 +12062,7 @@ AC CTR
 AN VEBS CTR
 AH FL50
 AL GND
+AR Caution for local (powered and glider) training flights in the AD circuit. VEBS (eAIP AD 2.17)
 V X=20:14:39 N 085:48:47 E
 DC 30.00
 
@@ -11610,6 +12070,8 @@ AC CTR
 AN VEBU CTR
 AH FL65
 AL GND
+AR 1. CTR available only during published watch hrs. 2. Beyond hours of operations airspace classification is Class G. 3.Bilaspur Approach Control Unit is combined
+AR with Bilaspur Aerodrome Control Tower. VEBU (eAIP AD 2.17)
 V X=21:59:39 N 082:06:55 E
 DC 20.00
 
@@ -11617,6 +12079,7 @@ AC CTR
 AN VECC CTR
 AH FL50
 AL GND
+AR Airspace from 4000 FT AMSL and above is Classified as Class ‘C’. VECC (eAIP AD 2.17)
 V X=22:39:14 N 088:26:48 E
 DC 25.00
 
@@ -11624,6 +12087,7 @@ AC D
 AN VECO ATZ
 AH 5000 ft MSL
 AL GND
+AR NIL VECO (eAIP AD 2.17)
 V X=26:19:51 N 089:28:05 E
 DC 5.00
 
@@ -11631,6 +12095,8 @@ AC CTR
 AN VECT CTR
 AH FL55
 AL GND
+AR 1. CTR available only during notified operational hours of Chitrakoot. 2. Beyond operational hours the airspace classification is Class G. 3.Chitrakoot Approach
+AR Control Unit is combined with Chitrakoot Aerodrome Control Tower.. VECT (eAIP AD 2.17)
 V X=25:09:29 N 080:55:27 E
 DC 10.00
 
@@ -11638,6 +12104,8 @@ AC CTR
 AN VEDO CTR
 AH FL105
 AL GND
+AR 1. ATC Frequencies: i. Deoghar APP: 119.350 MHz 120.825 MHz ii. Deoghar TWR: 119.350 MHz 120.825 MHz 2. Deoghar Approach Control Unit is combined with Deoghar
+AR Aerodrome Control Tower. VEDO (eAIP AD 2.17)
 V X=24:26:45 N 086:42:25 E
 DC 25.00
 
@@ -11645,6 +12113,7 @@ AC CTR
 AN VEGT CTR
 AH FL85
 AL GND
+AR NIL VEGT (eAIP AD 2.17)
 DP 26:27:02 N 092:14:48 E
 DP 26:07:37 N 092:23:32 E
 DP 26:07:15 N 092:21:55 E
@@ -11657,6 +12126,7 @@ AC CTR
 AN VEGY CTR
 AH FL65
 AL GND
+AR 1.Gaya Approach Control Unit is combined with Gaya Aerodrome Control Tower. VEGY (eAIP AD 2.17)
 V X=24:44:53 N 084:56:33 E
 DC 10.00
 
@@ -11664,6 +12134,8 @@ AC D
 AN VEHO ATZ
 AH 6500 ft MSL
 AL GND
+AR 1. Approach Control services: i. Jorhat ATC, during operational hours of Jorhat. (Jorhat TWR: 121.300 MHz) ii. Hollongi TWR outside operational hours of Jorhat
+AR 2. Hollongi Approach Control Unit is combined with Hollongi Aerodrome Control Tower. VEHO (eAIP AD 2.17)
 V X=26:57:56 N 093:37:21 E
 DC 10.00
 
@@ -11671,6 +12143,7 @@ AC CTR
 AN VEIM CTR
 AH FL200
 AL GND
+AR NIL VEIM (eAIP AD 2.17)
 DP 25:00:02 N 093:25:48 E
 DP 24:59:02 N 093:30:48 E
 DP 25:00:09 N 093:31:34 E
@@ -11796,6 +12269,7 @@ AC CTR
 AN VEJH CTR
 AH FL105
 AL GND
+AR Jhasuguda Approach Control Unit is combined with Jharsuguda Aerodrome Control Tower VEJH (eAIP AD 2.17)
 V X=21:54:53 N 084:02:55 E
 DC 20.00
 
@@ -11803,6 +12277,8 @@ AC CTR
 AN VEJR CTR
 AH FL105
 AL GND
+AR 1. CTR available only during published operational hrs. 2. Airspace classified as Class ‘D’ 3. Beyond operational hrs airspace Classification is Class G
+AR 4.Jagdalpur Approach Control Unit is combined with Jagdalpur Aerodrome Control Tower VEJR (eAIP AD 2.17)
 DP 18:45:26 N 082:19:27 E
 DP 18:44:39 N 082:18:20 E
 DP 18:43:52 N 082:17:13 E
@@ -11943,6 +12419,7 @@ AC CTR
 AN VEJS CTR
 AH FL70
 AL GND
+AR Jamshedpur Approach Control Unit is combined with Jamshedpur Aerodrome Control Tower VEJS (eAIP AD 2.17)
 DP 23:10:00 N 085:57:00 E
 DP 23:00:00 N 086:00:00 E
 DP 23:00:00 N 086:25:00 E
@@ -12004,6 +12481,9 @@ AC CTR
 AN VEKI CTR
 AH FL150
 AL GND
+AR 1. Kushinagar ATC shall be the controlling authority, when Gorakhpur ATC is not AVBL. When Gorakhpur ATC is AVBL, the CTR Will be under CTL of Gorakhpur ATC as
+AR MCTR-2 2. Indian Air Force Gorakhpur TEL: +91-551-2745035 FAX: +91-5512745035 EMAIL:ATS.17(A)NIC.IN 3. ATC FREQ: GORAKHPUR TWR: 128.200MHZ GORAKHPUR APP:
+AR 131.000MHZ. VEKI (eAIP AD 2.17)
 V X=26:46:22 N 083:53:43 E
 DC 15.00
 
@@ -12011,6 +12491,9 @@ AC CTR
 AN VEKO CTR
 AH FL105
 AL GND
+AR 1. To avoid damage to ancient temples, aircraft departing from RWY 01 to continue straight ahead maintaining normal rate of climb up to 5NM and thereafter turn
+AR right or left to establish on track or as directed by Khajuraho (ATC). 2. Khajuraho Approach Control Unit is combined with Khajuraho Aerodrome Control Tower.
+AR VEKO (eAIP AD 2.17)
 V X=24:48:11 N 079:54:47 E
 DC 25.00
 
@@ -12018,6 +12501,8 @@ AC CTR
 AN VELP CTR
 AH FL150
 AL GND
+AR 1. Left hand circuit RWY 17 restricted to maximum lateral distance of 2.5NM from aerodrome. Right hand circuit RWY17 prohibited due to obstacle environment. 2.
+AR Lengpui Approach Control Unit is combined with Lengpui Aerodrome Control Tower. VELP (eAIP AD 2.17)
 V X=23:49:49 N 092:37:25 E
 DC 20.00
 
@@ -12025,6 +12510,7 @@ AC CTR
 AN VEMN CTR
 AH FL200
 AL GND
+AR Dibrugarh Approach Control Unit is combined with Dibrugarh Aerodrome Control Tower. VEMN (eAIP AD 2.17)
 DP 27:29:02 N 094:19:47 E
 DP 27:44:02 N 094:32:47 E
 DP 27:53:02 N 094:59:47 E
@@ -12036,6 +12522,7 @@ AC CTR
 AN VEMR CTR
 AH FL150
 AL GND
+AR Dimapur Approach Control Unit is combined with Dimapur Aerodrome Control Tower. VEMR (eAIP AD 2.17)
 V X=25:52:51 N 093:46:55 E
 DC 10.00
 
@@ -12043,6 +12530,7 @@ AC G
 AN VEPY Not established ATZ
 AH 8000 ft MSL
 AL GND
+AR VFR Operation VEPY (eAIP AD 2.17)
 V X=27:13:33 N 088:35:09 E
 DC 5.00
 
@@ -12050,6 +12538,7 @@ AC CTR
 AN VERC CTR
 AH FL55
 AL GND
+AR NIL VERC (eAIP AD 2.17)
 V X=23:18:51 N 085:19:16 E
 DC 25.00
 
@@ -12057,6 +12546,8 @@ AC CTR
 AN VERK CTR
 AH FL85
 AL GND
+AR 1. CTR available during published operational hours. 2. Airspace classified as Class D 3. Beyond operational hours airspace classification is Class G.
+AR 4.Rourkela Approach Control Unit is combined with Rourkela Aerodrome Control Tower VERK (eAIP AD 2.17)
 DP 22:02:46 N 084:35:05 E
 DP 22:03:26 N 084:34:21 E
 DP 22:04:09 N 084:33:42 E
@@ -12139,6 +12630,7 @@ AC CTR
 AN VERP CTR
 AH FL105
 AL GND
+AR Raipur Approach Control Unit is combined with Raipur Aerodrome Control Tower. VERP (eAIP AD 2.17)
 V X=21:10:52 N 081:44:19 E
 DC 30.00
 
@@ -12146,6 +12638,7 @@ AC CTR
 AN VERW CTR
 AH FL65
 AL GND
+AR Rewa Approach Control Unit is combined with Rewa Aerodrome Control Tower. VERW (eAIP AD 2.17)
 V X=24:30:13 N 081:13:23 E
 DC 10.00
 
@@ -12153,6 +12646,7 @@ AC CTR
 AN VEST CTR
 AH FL65
 AL GND
+AR Satna Approach Control Unit is combined with Satna Aerodrome Control Tower. VEST (eAIP AD 2.17)
 DP 24:33:43 N 080:51:07 E
 DP 24:40:11 N 080:59:30 E
 DP 24:40:34 N 080:59:07 E
@@ -12242,6 +12736,9 @@ AC CTR
 AN VETJ CTR
 AH 6500 ft MSL
 AL GND
+AR 1. Controlling Authority: (a) Chabua ATC - During the operational hours of Chabua ATC (b) Tezu ATC - Outside the operational hours of Chabua ATC or when
+AR airspace is handed over by Chabua ATC. 3. ATC Frequencies: i. Tezu TWR: 118.750 MHz 124.350 MHz ii. Chabua ATC: 121.600 MHz (RADAR) 125.900 MHz (TWR) 4. When
+AR Chabua ATC is NOT on-the-air, traffic information may be obtained by civil aircraft from (eAIP AD 2.17)
 V X=27:56:32 N 096:08:02 E
 DC 20.00
 
@@ -12249,6 +12746,8 @@ AC CTR
 AN VEUK CTR
 AH FL75
 AL GND
+AR i) CTR available only during published Operational Hours. ii) Beyond Published Operational Hours the airspace Classification is Class G. iii) Utkela Approach
+AR Control Unit is combined with Utkela Aerodrome Control Tower. VEUK (eAIP AD 2.17)
 V X=20:05:52 N 083:11:01 E
 DC 25.00
 
@@ -12256,6 +12755,9 @@ AC CTR
 AN VIAH CTR
 AH 3500 ft MSL
 AL GND
+AR 1. CTR available only during published watch hrs. 2. Airspace classified as Class D 3. Beyond watch hours airspace Classification is Class G. 4.Aligarh Approach
+AR Control Unit is combined with Aligarh Aerodrome Control Tower. 5.Beyond VIAH ATC watch local FLY INPR by FLY TRG organisations(FTO) in VIAH CTR. All OPR EXER
+AR CTN while transiting through VIAH CTR VIAH (eAIP AD 2.17)
 V X=27:51:41 N 078:08:49 E
 DC 10.00
 
@@ -12263,6 +12765,7 @@ AC CTR
 AN VIAR CTR
 AH FL155
 AL GND
+AR 1. TWR & APP unit combined. 2. Limited to Indian Territory. VIAR (eAIP AD 2.17)
 V X=31:43:41 N 074:47:09 E
 DC 25.00
 
@@ -12270,6 +12773,8 @@ AC D
 AN VIDD ATZ
 AH 1400 ft MSL
 AL GND
+AR No flying activities permitted at Safdarjung Airport except for VIP flights and for flights undertaking repair/ maintenance of VIP aircrafts as per their annual
+AR maintenance schedule, subject to prior intimation to ATC. VIDD (eAIP AD 2.17)
 DP 28:34:30 N 077:13:13 E
 DP 28:34:06 N 077:12:55 E
 DP 28:34:06 N 077:11:55 E
@@ -12280,6 +12785,9 @@ AC CTR
 AN VIDN CTR
 AH 7500 ft MSL
 AL GND
+AR 1. Portion of VIR162 within control zone of VIDN is redefined as Temporary Segregated Area under control of ATC Sarsawa which can be activated with 24HRS of
+AR notification. 2. ACFT to/from VIDN shall take positive clearance from ATC Sarsawa on 123.5MHZ. 3.Dehradun Approach Control Unit is combined with Dehradun
+AR Aerodrome Control Tower.. VIDN (eAIP AD 2.17)
 V X=30:11:20 N 078:10:01 E
 DC 5.00
 
@@ -12287,6 +12795,8 @@ AC CTR
 AN VIDP CTR
 AH FL75
 AL GND
+AR 1. Airspace above 4000 FT AMSL is Classified as Class ‘C’. 2. ATC Frequencies: Delhi Approach/ Delhi RADAR: 126.350 MHz 124.200 MHz 118.825 MHz VIDP (eAIP AD
+AR 2.17)
 DP 29:02:00 N 077:14:55 E
 DP 29:03:12 N 077:13:26 E
 DP 29:03:31 N 077:11:40 E
@@ -12393,6 +12903,7 @@ AC CTR
 AN VIDT OTHER CTR
 AH 3000 ft MSL
 AL GND
+AR ATZ VIDT (eAIP AD 2.17)
 V X=25:39:25 N 078:30:34 E
 DC 5.00
 
@@ -12400,6 +12911,8 @@ AC CTR
 AN VIGG CTR
 AH 10500 ft MSL
 AL GND
+AR 1. Beyond operational hours the airspace classification is Class G. 2.Kangra Approach Control Unit is combined with Kangra Aerodrome Control Tower. VIGG (eAIP
+AR AD 2.17)
 V X=32:09:53 N 076:15:44 E
 DC 12.00
 
@@ -12407,6 +12920,7 @@ AC CTR
 AN VIHR CTR
 AH FL85
 AL GND
+AR 1.Beyond Operational Hours airspace classification is Class G 2.Hisar Approach Control Unit is combined with Hisar Aerodrome Control Tower. VIHR (eAIP AD 2.17)
 DP 28:51:15 N 075:26:49 E
 DP 29:18:20 N 075:18:02 E
 DP 29:31:07 N 075:26:05 E
@@ -12498,6 +13012,7 @@ AC CTR
 AN VIJP CTR
 AH 5500 ft MSL
 AL GND
+AR VIJP (eAIP AD 2.17)
 V X=26:49:27 N 075:48:09 E
 DC 10.00
 
@@ -12505,6 +13020,7 @@ AC CTR
 AN VIKG CTR
 AH FL80
 AL GND
+AR Kishangarh Approach Control Unit is combined with Kishangarh Aerodrome Control Tower. VIKG (eAIP AD 2.17)
 DP 26:10:24 N 074:49:14 E
 DP 26:24:41 N 074:47:56 E
 DP 26:18:59 N 074:27:59 E
@@ -12615,6 +13131,7 @@ AC D
 AN VILD ATZ
 AH 3000 ft MSL
 AL GND
+AR NIL VILD (eAIP AD 2.17)
 V X=30:51:09 N 075:57:24 E
 DC 5.00
 
@@ -12622,6 +13139,7 @@ AC CTR
 AN VILK CTR
 AH FL105
 AL GND
+AR Nil VILK (eAIP AD 2.17)
 V X=26:45:31 N 080:53:40 E
 DC 25.00
 
@@ -12629,6 +13147,8 @@ AC CTR
 AN VIMB CTR
 AH FL55
 AL GND
+AR 1. CTR only during published watch hrs. 2. Beyond Hours of Operations the airspace classification is Class G. 3. Moradabad Approach Control Unit is combined
+AR with Moradabad Aerodrome Control Tower. VIMB (eAIP AD 2.17)
 DP 29:00:00 N 079:07:20 E
 DP 29:00:00 N 079:03:55 E
 DP 28:37:00 N 079:01:55 E
@@ -12717,6 +13237,8 @@ AC CTR
 AN VIND CTR
 AH FL75
 AL GND
+AR 1. Delhi Approach/Radar 126.350 MH 2) Beyond operational hours: A) CTR Airspace within 30NM Of ARP of Delhi airport is part of Delhi CTR. B) CTR airspace above
+AR 5000ft and beyond 30NM of ARP of Delhi airport is part of Delhi CTA-I. C) Airspace below 5000ft, excluding Aligarh CTR, is class G.) VIND (eAIP AD 2.17)
 DP 28:12:52 N 077:25:26 E
 DP 28:11:00 N 077:35:33 E
 DP 28:04:39 N 078:09:39 E
@@ -12755,6 +13277,7 @@ AC CTR
 AN VIPT CTR
 AH 6500 ft MSL
 AL GND
+AR NIL Pantnagar Approach Control Unit is combined with Pantnagar Aerodrome Control Tower. VIPT (eAIP AD 2.17)
 V X=29:01:56 N 079:28:21 E
 DC 10.00
 
@@ -12762,6 +13285,7 @@ AC CTR
 AN VOAT CTR
 AH FL85
 AL GND
+AR NIL Agatti Approach Control Unit is combined with Agatti Aerodrome Control Tower. VOAT (eAIP AD 2.17)
 V X=10:49:27 N 072:10:36 E
 DC 25.00
 
@@ -12769,6 +13293,7 @@ AC CTR
 AN VOBZ CTR
 AH FL65
 AL GND
+AR Vijayawada Approach Control Unit is combined with Vijayawada Aerodrome Control Tower. VOBZ (eAIP AD 2.17)
 V X=16:32:01 N 080:48:12 E
 DC 15.00
 
@@ -12776,6 +13301,7 @@ AC CTR
 AN VOCB CTR
 AH 7500 ft MSL
 AL GND
+AR Vertical Limit- 7500 FT AMSL VOCB (eAIP AD 2.17)
 DP 10:50:44 N 077:09:48 E
 DP 10:50:24 N 077:09:11 E
 DP 10:50:04 N 077:08:34 E
@@ -12922,6 +13448,8 @@ AC CTR
 AN VOCL CTR
 AH 5500 ft MSL
 AL GND
+AR 1.Vertical Limit- 5500 FT AMSL. 2.Aerodrome Control & SMC services provided by Calicut Tower. Independent APP unit operational, Operational hrs as per NOTAM.
+AR VOCL (eAIP AD 2.17)
 V X=11:08:16 N 075:57:02 E
 DC 12.00
 
@@ -12929,6 +13457,7 @@ AC CTR
 AN VOCP CTR
 AH FL95
 AL GND
+AR Kadapa Approach Control Unit is combined with Kadapa Aerodrome Control Tower. VOCP (eAIP AD 2.17)
 V X=14:30:47 N 078:46:20 E
 DC 25.00
 
@@ -12936,6 +13465,7 @@ AC CTR
 AN VOGA CTR
 AH FL85
 AL GND
+AR NIL VOGA (eAIP AD 2.17)
 DP 15:52:37 N 073:31:19 E
 DP 15:52:37 N 074:16:20 E
 DP 15:38:55 N 074:16:20 E
@@ -12946,6 +13476,7 @@ AC CTR
 AN VOGB CTR
 AH FL85
 AL GND
+AR Kalaburagi Approach Control Unit is combined with Kalaburagi Aerodrome Control Tower. VOGB (eAIP AD 2.17)
 DP 17:42:36 N 076:49:49 E
 DP 17:30:36 N 076:56:46 E
 DP 17:31:08 N 077:10:07 E
@@ -13010,6 +13541,7 @@ AC CTR
 AN VOHB CTR
 AH FL95
 AL GND
+AR Hubballi Approach Control Unit is combined with Hubballi Aerodrome Control Tower. VOHB (eAIP AD 2.17)
 DP 15:46:41 N 075:07:47 E
 DP 15:46:23 N 075:09:08 E
 DP 15:46:09 N 075:10:29 E
@@ -13127,6 +13659,7 @@ AC CTR
 AN VOHS CTR
 AH 5500 ft MSL
 AL GND
+AR NIL VOHS (eAIP AD 2.17)
 DP 17:24:10 N 078:37:43 E
 DP 17:23:32 N 078:38:13 E
 DP 17:22:53 N 078:38:42 E
@@ -13290,6 +13823,7 @@ AC D
 AN VOHY ATZ
 AH 3600 ft MSL
 AL GND
+AR Nil VOHY (eAIP AD 2.17)
 V X=17:27:12 N 078:27:45 E
 DC 5.00
 
@@ -13297,6 +13831,7 @@ AC CTR
 AN VOJV CTR
 AH FL65
 AL GND
+AR NIL Jindal Vijayanagar Approach Control Unit is combined with Jindal Vijayanagar Aerodrome Control Tower. VOJV (eAIP AD 2.17)
 V X=15:10:00 N 076:38:00 E
 DC 15.00
 
@@ -13304,6 +13839,7 @@ AC CTR
 AN VOKN CTR
 AH 4500 ft MSL
 AL GND
+AR NIL Kannur Approach Control Unit is combined with Kannur Aerodrome Control Tower. VOKN (eAIP AD 2.17)
 V X=11:54:57 N 075:32:45 E
 DC 10.00
 
@@ -13311,6 +13847,7 @@ AC CTR
 AN VOKU CTR
 AH FL85
 AL GND
+AR 1. CTR only during published operational hours. 2. Beyond Operational Hours airspace Classification is Class G. VOKU (eAIP AD 2.17)
 V X=15:42:53 N 078:09:47 E
 DC 10.00
 
@@ -13318,6 +13855,7 @@ AC CTR
 AN VOMM CTR
 AH FL55
 AL GND
+AR NIL VOMM (eAIP AD 2.17)
 V X=12:59:15 N 080:09:18 E
 DC 25.00
 
@@ -13325,6 +13863,7 @@ AC CTR
 AN VOMY CTR
 AH 6000 ft MSL
 AL GND
+AR Mysuru Approach Control Unit is combined with Mysuru Aerodrome Control Tower. VOMY (eAIP AD 2.17)
 V X=12:13:57 N 076:39:23 E
 DC 10.00
 
@@ -13332,6 +13871,8 @@ AC CTR
 AN VOND CTR
 AH FL65
 AL GND
+AR 1. CTR only during published operational Hrs. 2. Airspace classified as Class ‘D’ 3. Beyond Operational Hours Airspace 4. Classification is Class G 5. Nanded
+AR Approach Control Unit is combined with Nanded Aerodrome Control Tower. VOND (eAIP AD 2.17)
 V X=19:10:52 N 077:19:21 E
 DC 10.00
 
@@ -13339,6 +13880,7 @@ AC CTR
 AN VOPC CTR
 AH FL55
 AL GND
+AR Puducherry Approach Control Unit is combined with Puducherry Aerodrome Control Tower. VOPC (eAIP AD 2.17)
 DP 12:16:00 N 079:41:00 E
 DP 12:16:49 N 079:41:49 E
 DP 12:17:09 N 079:42:50 E
@@ -13431,6 +13973,7 @@ AC CTR
 AN VORY CTR
 AH FL75
 AL GND
+AR Rajahmundry Approach Control Unit is combined with Rajahmundry Aerodrome Control Tower. VORY (eAIP AD 2.17)
 V X=17:06:34 N 081:49:10 E
 DC 10.00
 
@@ -13438,6 +13981,8 @@ AC CTR
 AN VOSH CTR
 AH FL105
 AL GND
+AR 1. CTR available only during published hours of operations 2.Shivamogga Approach Control Unit is combined with Shivamogga Aerodrome Control Tower. VOSH (eAIP AD
+AR 2.17)
 V X=13:51:35 N 075:37:04 E
 DC 18.00
 
@@ -13445,6 +13990,7 @@ AC CTR
 AN VOSR CTR
 AH FL85
 AL GND
+AR 1. CTR available only during notified operational hours. 2. Beyond operational hours airspace Classification is Class G. VOSR (eAIP AD 2.17)
 DP 15:58:13 N 073:21:48 E
 DP 15:58:44 N 073:21:41 E
 DP 15:59:15 N 073:21:37 E
@@ -13535,6 +14081,7 @@ AC CTR
 AN VOTK CTR
 AH FL85
 AL GND
+AR Tuticorin Approach Control Unit is combined with Tuticorin Aerodrome Control Tower. VOTK (eAIP AD 2.17)
 V X=08:43:36 N 078:01:35 E
 DC 25.00
 
@@ -13542,6 +14089,7 @@ AC CTR
 AN VOTP CTR
 AH FL95
 AL GND
+AR Tirupati Approach Control Unit is combined with Tirupati Aerodrome Control Tower. VOTP (eAIP AD 2.17)
 V X=13:38:05 N 079:33:49 E
 DC 25.00
 
@@ -13549,6 +14097,7 @@ AC CTR
 AN VOVI CTR
 AH 5500 ft MSL
 AL GND
+AR NIL VOVI (eAIP AD 2.17)
 DP 17:55:01 N 083:06:04 E
 DP 17:49:09 N 083:39:37 E
 DP 17:56:47 N 084:01:45 E

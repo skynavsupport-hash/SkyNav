@@ -317,7 +317,7 @@ class Settings(ctx: Context) {
         set(v) = p.edit().putBoolean("fullScreen", v).apply()
     /** Airspace warnings (banner and sound) at all; they also stay quiet while Layers → Airspace is off. */
     var airspaceWarn: Boolean
-        get() = p.getBoolean("airWarn", true)
+        get() = p.getBoolean("airWarn", false)   // off until the pilot turns them on
         set(v) = p.edit().putBoolean("airWarn", v).apply()
     /** Layers → Airspace is on (the warnings follow it: what isn't shown doesn't warn). */
     val airspaceLayerOn: Boolean get() = layersOn.split(',').any { it.trim() == "airspace" }

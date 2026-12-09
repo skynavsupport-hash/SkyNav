@@ -141,6 +141,8 @@ fun FlyScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var pilotsOpen by remember { mutableStateOf(false) }
     var buddyTapped by remember { mutableStateOf<String?>(null) }
+    var airTapped by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    airTapped?.let { (la, lo) -> AirspaceInfoDialog(airspace, la, lo, settings.airspaceClasses) { airTapped = null } }
     // which pilots nearby to show (saved in Settings), shared with the map and the flight service
     LaunchedEffect(Unit) {
         FlightRepository.setBuddyFilter(FlightRepository.buddyFilter.value.copy(onlyChosen = settings.buddyOnlyChosen, chosen = settings.buddyChosen,
@@ -695,6 +697,7 @@ fun FlyScreen(
                 if (!editing) picked = PickedPoint(la, lo, name?.let { n -> waypoints.firstOrNull { it.name == n } })
             },
             onPickBuddy = { id -> if (!editing) buddyTapped = id },
+            onPickAirspace = { la, lo -> if (!editing) airTapped = la to lo },
             onPickThermal = { t ->
                 if (!editing) {
                     // the dot on the map is already drawn where the core is at your height (back down the column with the

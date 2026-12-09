@@ -167,6 +167,8 @@ fun FlightMap(
     onPickThermal: (com.skynav.core.LiveThermals.Dot) -> Unit = {},
     /** Tap on a pilot nearby (their id). */
     onPickBuddy: (String) -> Unit = {},
+    /** Tap on airspace (no pilot, thermal or waypoint there): where. */
+    onPickAirspace: (Double, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -190,6 +192,7 @@ fun FlightMap(
     val pickCallback by rememberUpdatedState(onPickPoint)
     val thermalCallback by rememberUpdatedState(onPickThermal)
     val buddyCallback by rememberUpdatedState(onPickBuddy)
+    val airspaceCallback by rememberUpdatedState(onPickAirspace)
     val liveThermals by com.skynav.service.FlightRepository.liveThermals.collectAsStateWithLifecycle()
     val liveThermalsNow by rememberUpdatedState(liveThermals)
 
@@ -249,7 +252,13 @@ fun FlightMap(
                     val dot = i?.let { liveThermalsNow.getOrNull(it) }
                     if (dot != null) { thermalCallback(dot); return@addOnMapClickListener true }
                 }
-                val name = waypointAt(ll, 18f) ?: return@addOnMapClickListener false
+                val name = waypointAt(ll, 18f)
+                if (name == null) {
+                    // airspace drawn there: what it is (name, class, from–to, the eAIP's notes)
+                    val p = m.projection.toScreenLocation(ll)
+                    if (m.queryRenderedFeatures(p, "air-fill").isNotEmpty()) { airspaceCallback(ll.latitude, ll.longitude); return@addOnMapClickListener true }
+                    return@addOnMapClickListener false
+                }
                 pickCallback(ll.latitude, ll.longitude, name); true
             }
             m.addOnMapLongClickListener { ll ->

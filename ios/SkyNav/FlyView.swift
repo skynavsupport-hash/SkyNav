@@ -123,6 +123,7 @@ struct FlyView: View {
         }
         .onChange(of: engine.followRequested) { req in if req { follow = true; engine.followRequested = false } }
         .modifier(AutoFollow(follow: $follow, lastMapTouch: $lastMapTouch, engine: engine, scenePhase: scenePhase))
+        .modifier(AirspaceTapSheet(handle: mapHandle, engine: engine))
         .alert("None of the chosen values is available yet", isPresented: $noReadout) { Button("OK") {} }
         .alert("Exit SkyNav?", isPresented: $confirmExit) {
             Button("Exit", role: .destructive) { engine.turnOff() }

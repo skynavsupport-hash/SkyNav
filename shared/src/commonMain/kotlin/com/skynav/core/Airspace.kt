@@ -35,6 +35,8 @@ data class Airspace(
     val ceiling: AltLimit,
     /** Closed polygon as (lat, lon) pairs. */
     val polygon: List<Pair<Double, Double>>,
+    /** Notes from the source (SkyNav's "AR" lines: what it is, who controls it, when it's active, the radio). */
+    val remarks: String = "",
 ) {
     val minLat = polygon.minOfOrNull { it.first } ?: 0.0
     val maxLat = polygon.maxOfOrNull { it.first } ?: 0.0
@@ -78,6 +80,44 @@ data class Airspace(
 }
 
 enum class AirspaceAlert { INSIDE, NEAR, BELOW, ABOVE }
+
+/** Tap on the map's airspace: what's there, as text for a card (Android and iPhone alike). */
+object AirspaceInfo {
+    /** The airspaces covering this point (only [classes] if given), lowest floor first. */
+    fun at(list: List<Airspace>, lat: Double, lon: Double, classes: Set<String>? = null): List<Airspace> =
+        list.filter { (classes == null || it.cls in classes) && it.containsHorizontally(lat, lon) }
+            .sortedBy { it.floor.meters(0.0) }
+
+    fun kind(cls: String): String = when (cls) {
+        "P" -> "Prohibited: no flying at any time"
+        "R" -> "Restricted: only with permission or when not active"
+        "Q" -> "Danger area: hazardous activity at times"
+        "CTR" -> "Control zone around an airport"
+        "TMA" -> "Terminal control area"
+        "A", "B", "C", "D" -> "Controlled airspace, class $cls: clearance needed"
+        "E" -> "Class E: visual flights may enter"
+        "F", "G" -> "Class $cls: uncontrolled"
+        "TMZ" -> "Transponder mandatory zone"
+        "RMZ" -> "Radio mandatory zone"
+        else -> "Class $cls"
+    }
+
+    /** "GND", "FL80 (≈ 2440 m)", "10500 ft (3200 m)", "UNL". */
+    fun limit(l: AltLimit): String = when (l.ref) {
+        AltRef.GND -> "Ground"
+        AltRef.UNL -> "Unlimited"
+        AltRef.FL -> "FL${l.value.toInt()} (≈ ${(l.value * 30.48).toInt()} m)"
+        AltRef.MSL -> "${(l.value / 0.3048).toInt()} ft (${l.value.toInt()} m)"
+        AltRef.AGL -> "${(l.value / 0.3048).toInt()} ft (${l.value.toInt()} m) above ground"
+    }
+
+    /** One airspace as a few lines: name, what it is, from–to, its notes. */
+    fun text(a: Airspace): String = buildString {
+        append(kind(a.cls)).append('\n')
+        append("From ").append(limit(a.floor)).append(" up to ").append(limit(a.ceiling))
+        if (a.remarks.isNotBlank()) append('\n').append(a.remarks)
+    }
+}
 
 data class AirspaceWarning(
     val airspace: Airspace,
@@ -135,11 +175,12 @@ object OpenAir {
         var pts = ArrayList<Pair<Double, Double>>()
         var center: Pair<Double, Double>? = null
         var clockwise = true
+        var remarks = StringBuilder()
 
         fun flush() {
             val c = cls
-            if (c != null && pts.size >= 3) out += Airspace(name, c, low, high, pts)
-            cls = null; name = ""; pts = ArrayList(); center = null; clockwise = true
+            if (c != null && pts.size >= 3) out += Airspace(name, c, low, high, pts, remarks.toString().trim())
+            cls = null; name = ""; pts = ArrayList(); center = null; clockwise = true; remarks = StringBuilder()
             low = AltLimit(0.0, AltRef.GND); high = AltLimit(0.0, AltRef.UNL)
         }
 
@@ -151,6 +192,7 @@ object OpenAir {
             when (cmd) {
                 "AC" -> { flush(); cls = arg.uppercase() }
                 "AN" -> name = arg
+                "AR" -> remarks.append(arg).append('\n')   // SkyNav's own: remarks (other apps skip unknown lines)
                 "AL" -> low = parseAlt(arg)
                 "AH" -> high = parseAlt(arg)
                 "DP" -> parseCoord(arg)?.let { pts += it }

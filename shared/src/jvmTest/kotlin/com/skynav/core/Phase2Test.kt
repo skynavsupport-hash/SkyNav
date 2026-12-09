@@ -313,6 +313,9 @@ class Phase2bTest {
         assertTrue("class E not warned by default", fc.data.airspaceWarnings.isEmpty())
         fc.airspaceClasses = setOf("E")
         fc.onFix(Fix(2000, 17.5, 73.5, 1200.0, 1200.0, null, 0.0, 0.0, 4f))
+        assertTrue("no airspace warnings on the ground", fc.data.airspaceWarnings.isEmpty())
+        fc.forceTakeoff(2000)
+        fc.onFix(Fix(3000, 17.5, 73.5, 1200.0, 1200.0, null, 0.0, 0.0, 4f))
         assertEquals(AirspaceAlert.INSIDE, fc.data.airspaceWarnings.first().alert)
         // arrival: 7 km to a goal at 700 m from 1200 m at L/D 7 → 1200 - 700 - 1000 = -500 m
         fc.taskNavigator = TaskNavigator(Task(listOf(

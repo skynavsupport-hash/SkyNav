@@ -111,6 +111,11 @@ struct SkyMapView: UIViewRepresentable {
             }
             if let id = best?.id { parent.handle.tapped = Tapped(id: id) }
             else if let i = best?.th, let p = thermalPick(i) { parent.handle.picked = p }
+            else if !map.visibleFeatures(at: pt, styleLayerIdentifiers: ["air-fill"]).isEmpty {
+                // airspace drawn there: what it is (name, class, from–to, the eAIP's notes)
+                let c = map.convert(pt, toCoordinateFrom: map)
+                parent.handle.airTapped = AirTap(lat: c.latitude, lon: c.longitude)
+            }
         }
 
         /// A live thermal's details, as Android's: when and by how many it was climbed, its top, and where the core is at
@@ -565,6 +570,38 @@ final class MapHandle: ObservableObject {
     @Published var picked: PickedPoint?
     /// A pilot, an aircraft or the flight alert tapped: its details (PilotDialogs.swift).
     @Published var tapped: Tapped?
+    /// Airspace tapped: where (the card lists every area over that point).
+    @Published var airTapped: AirTap?
+}
+
+struct AirTap: Identifiable { let id = UUID(); let lat: Double; let lon: Double }
+
+/// Tap on airspace: every area over that point (the classes shown), lowest floor first, with what it is, from what
+/// height to what height, and the source's notes. Below an area's floor you're outside it.
+struct AirspaceTapSheet: ViewModifier {
+    @ObservedObject var handle: MapHandle
+    let engine: FlightEngine
+    func body(content: Content) -> some View {
+        content.sheet(item: $handle.airTapped) { t in
+            let here = AirspaceInfo.shared.at(list: engine.airspaceList, lat: t.lat, lon: t.lon, classes: Set(AppSettings.shared.airspaceClasses))
+            NavigationStack {
+                List {
+                    ForEach(Array(here.enumerated()), id: \.offset) { _, a in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(a.name).font(.system(size: 16, weight: .bold))
+                            Text(AirspaceInfo.shared.text(a: a)).font(.system(size: 14))
+                        }
+                    }
+                    Text("Below an area's floor you're outside it. Restricted areas and TRA/TSA are often active only at times: check NOTAMs and the day's airspace use plan.")
+                        .font(.system(size: 12)).foregroundStyle(Sky.dim)
+                }
+                .navigationTitle(here.count == 1 ? "Airspace here" : "\(here.count) airspaces here")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { handle.airTapped = nil } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
 }
 
 /// A spot held on the map, or a waypoint (Android's PickedPoint).

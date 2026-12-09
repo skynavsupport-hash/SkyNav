@@ -442,7 +442,8 @@ class FlightComputer {
         // Task navigation runs from before takeoff too, so the pilot sees the start countdown on launch
         val taskState = taskNavigator?.onFix(fix, altitude) ?: TaskState()
         // Ground elevation is unknown without a terrain model; launch elevation is a usable stand-in for AGL limits
-        val warnings = if (airspace.isEmpty()) emptyList()
+        // airspace warnings only in flight: none on the ground (driving to launch, at home)
+        val warnings = if (airspace.isEmpty() || !flying) emptyList()
             else AirspaceChecker.check(
                 airspace, fix.lat, fix.lon, altitude, groundHere ?: launchElevation ?: 0.0,
                 airspaceHorizontalMargin, airspaceVerticalMargin, airspaceClasses,

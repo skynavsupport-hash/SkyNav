@@ -77,15 +77,34 @@ def limit(t):
         return ('%d ft %s' % (round(ft), ref)), ft
     return None, None
 
-def verticals(text):
-    """All "upper / lower" pairs in the text: the highest upper and the lowest lower (the safe side)."""
-    best_u = best_l = None
+def vpairs(text):
+    out = []
     for m in VPAIR.finditer(text):
         u, uf = limit(m.group(1)); l, lf = limit(m.group(2))
-        if u is None or l is None: continue
-        if best_u is None or uf > best_u[1]: best_u = (u, uf)
-        if best_l is None or lf < best_l[1]: best_l = (l, lf)
-    return best_u, best_l
+        # "FL 255 / 155FT AMSL" next to "FL 255/ FL 155" (Delhi): a missing "FL", not a floor of 155 ft
+        if l and lf is not None and lf < 1000 and l.endswith('MSL') and re.search(r'FL\s*0*%d\b' % round(lf), text):
+            l, lf = 'FL%d' % round(lf), round(lf) * 100
+        if u is not None and l is not None: out.append(((u, uf), (l, lf), m))
+    return out
+
+def verticals(text):
+    """All "upper / lower" pairs in the text: the highest upper and the lowest lower (the safe side: many areas step
+    down with distance, "FL165 within 50 NM, FL65 from 50 to 60 NM…"; the steps go into the remarks)."""
+    ps = vpairs(text)
+    if not ps: return None, None
+    return max((p[0] for p in ps), key=lambda x: x[1]), min((p[1] for p in ps), key=lambda x: x[1])
+
+def steps_note(text):
+    """Where the limits differ inside the area: the sentences that give them, for the remarks."""
+    ps = vpairs(text)
+    if len({(p[0][0], p[1][0]) for p in ps}) < 2: return ''
+    out = []
+    for _, _, m in ps:
+        a = max(text.rfind('.', 0, m.start()) + 1, m.start() - 160)
+        e = text.find('.', m.end()); e = len(text) if e < 0 else min(e + 1, m.end() + 160)
+        sent = text[a:e].strip()
+        if sent and sent not in out: out.append(sent)
+    return 'Limits: ' + ' '.join(out)
 
 def single_upper(text):
     """ENR 2.1 / AD 2.17 sometimes give one limit only ("FL 150", "Vertical limits FL 80"): from GND up to it."""
@@ -137,6 +156,14 @@ def coord_from_arc(a):
     m = COORD.search(a.group(0))
     return coord(m)
 
+def wrap_remarks(t, width=160):
+    out, cur = [], ''
+    for w in t.split(' '):
+        if len(cur) + len(w) + 1 > width and cur: out.append(cur); cur = w
+        else: cur = (cur + ' ' + w).strip()
+    if cur: out.append(cur)
+    return out[:6]
+
 def oa_coord(p):
     def f(v, pos, neg, w):
         h = pos if v >= 0 else neg; v = abs(v)
@@ -158,7 +185,7 @@ def main(folder, out, edition=''):
     areas, skipped = [], []
     seen = set()
 
-    def add(name, cls, text, src):
+    def add(name, cls, text, src, remarks=''):
         name = re.sub(r'\s+', ' ', name.replace('**', '')).strip(' -:')
         if not name: return
         if name.upper().startswith('ADIZ') or 'OCEANIC' in name.upper() or re.search(r'\bFIR\b', name) and 'Control' not in name:
@@ -173,13 +200,16 @@ def main(folder, out, edition=''):
         if lo[1] >= 19500: skipped.append((src, name, 'starts at %s' % lo[0])); return
         if g[0] == 'poly' and g[2]:
             # along a border or coast: the eAIP gives no points there, so it's a straight line here. Kept only where
-            # it reaches low (restricted areas, CTRs); the big ACC sectors starting high are left out
-            if lo[1] >= 10000: skipped.append((src, name, 'follows a border/coast and starts at %s' % lo[0])); return
+            # the area itself (its first limits) reaches low (restricted areas, CTRs); the big ACC sectors are left out
+            first = vpairs(text)
+            main_lo = first[0][1] if first else lo
+            if main_lo[1] >= 10000: skipped.append((src, name, 'follows a border/coast and starts at %s' % main_lo[0])); return
             name += ' (border part approx.)'
         key = (round(g[1][0], 3), round(g[1][1], 3)) if g[0] == 'circle' else tuple((round(a, 3), round(b, 3)) for a, b in g[1][:4])
         if key in seen: return
         seen.add(key)
-        areas.append((area_class(name, cls), name, up[0], lo[0], g, src))
+        note = steps_note(text)
+        areas.append((area_class(name, cls), name, up[0], lo[0], g, src, re.sub(r'\s+', ' ', (note + ' ' if note else '') + remarks).strip()))
 
     def ptxt(cells):
         return ' '.join(p.replace('**', '') for c in cells for p in c)
@@ -191,19 +221,22 @@ def main(folder, out, edition=''):
         if not any(COORD.search(p) for p in cell): continue
         name = cell[0] if cell[0].startswith('**') else cell[0][:60]
         cls = next((p for p in reversed(cell) if re.fullmatch(r'[A-G]', p)), None)
-        add(name, cls, ' '.join(p.replace('**', '') for p in cell[1:]), 'ENR 2.1')
+        rest = [' '.join(c) for c in r[1:]]
+        rem = ''
+        if len(rest) >= 3: rem = 'Unit: %s. Call sign: %s. Frequency: %s.' % (rest[0], rest[1], rest[2]) + (' ' + ' '.join(rest[3:]) if len(rest) > 3 else '')
+        add(name, cls, ' '.join(p.replace('**', '') for p in cell[1:]), 'ENR 2.1', rem)
     # ENR 2.2: ATZs (name, unit, lateral, upper, language, remarks)
     for r in rows(os.path.join(folder, 'IN-ENR 2.2.html')):
         if len(r) < 4 or not any(COORD.search(p) for c in r for p in c): continue
         txt = ptxt(r[2:3]); up = ' '.join(r[3])
-        add(' '.join(r[0]) + ' ATZ', 'D', txt + ' ' + up + ' / GND', 'ENR 2.2')
+        add(' '.join(r[0]) + ' ATZ', 'D', txt + ' ' + up + ' / GND', 'ENR 2.2', ' '.join(' '.join(c) for c in r[5:6]))
     # ENR 5.1 and 5.2: name, lateral, vertical, remarks (5.2 has name and lateral in one cell)
     for f in ('IN-ENR 5.1.html', 'IN-ENR 5.2.html'):
         for r in rows(os.path.join(folder, f)):
             if not r or not any(COORD.search(p) for c in r for p in c): continue
             first = r[0]
             name = ' '.join(p for p in first if not COORD.search(p) and not p.lower().startswith('area'))[:70]
-            add(name, None, ptxt(r[:3]), f[3:-5])
+            add(name, None, ptxt(r[:3]), f[3:-5], ' '.join(' '.join(c) for c in r[3:]) if len(r) > 3 else '')
     # AD 2.17 of each aerodrome (most are in ENR 2.1 already: the same shape is kept once)
     for f in sorted(glob.glob(os.path.join(folder, 'IN-AD 2.1*-en-GB.html'))):
         icao = re.search(r'2\.1([A-Z]{4})', f).group(1)
@@ -216,14 +249,18 @@ def main(folder, out, edition=''):
         if not lat: continue
         mname = re.match(r'\s*([A-Z][\w ]{1,20}?):', lat.group(1))
         name = '%s %s' % (icao, (mname.group(1) if mname else 'CTR'))
-        add(name, lat.group(3), lat.group(1) + ' ' + lat.group(2), 'AD 2.17')
+        rm = re.search(r'7\s+Remarks\s*(.*)$', sec)
+        add(name, lat.group(3), lat.group(1) + ' ' + lat.group(2), 'AD 2.17', rm.group(1)[:400] if rm else '')
 
     with open(out, 'w') as o:
         o.write('* India airspace from the eAIP of the Airports Authority of India (aim-india.aai.aero.in) %s\n' % edition)
         o.write('* Converted for SkyNav. Not for navigation on its own: check the eAIP, AIP supplements and NOTAMs.\n')
         o.write('* TRA/TSA (AC R) apply only when activated (AUP/UUP); danger areas are AC Q.\n\n')
-        for cls, name, up, lo, g, src in areas:
+        for cls, name, up, lo, g, src, rem in areas:
             o.write('AC %s\nAN %s\nAH %s\nAL %s\n' % (cls, name, up, lo))
+            # SkyNav's own AR lines: the eAIP's remarks (other apps skip unknown lines); '*' starts a comment in OpenAir
+            for line in wrap_remarks((rem + ' (eAIP %s)' % src).strip().replace('*', '')):
+                o.write('AR %s\n' % line)
             if g[0] == 'circle':
                 o.write('V X=%s\nDC %.2f\n' % (oa_coord(g[1]), g[2] / NM))
             else:
