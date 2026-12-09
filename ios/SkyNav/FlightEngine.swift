@@ -696,7 +696,8 @@ final class FlightEngine: ObservableObject {
 
     /// ☰ → Start flight manually / End flight now.
     func startFlightManually() { flightQueue.async { self.computer.forceTakeoff(nowMs: nowMs()); self.publish(force: true) } }
-    func endFlightNow() { flightQueue.async { self.endingByHand = true; self.computer.forceLanded(); self.publish(force: true) } }
+    /// ☰ End flight now: as Android, the same question as after a detected landing (save / still flying / discard).
+    func endFlightNow() { flightQueue.async { self.computer.forceLanded(); self.publish(force: true) } }
     /// ✕ on the flight alert: not this aircraft again while it stays within the alert distance.
     func dismissFlight(_ id: String) { flightQueue.async { self.trafficWatch.dismiss(id: id); if self.computer.data.hasFix { self.checkTraffic(self.computer.data) } } }
 
@@ -757,7 +758,7 @@ final class FlightEngine: ObservableObject {
     /// "Has your flight ended?" (after a landing was detected): shown until answered or saved after 2 minutes.
     @Published var landingPrompt = false
     private var autoEnd: DispatchWorkItem?
-    /// ☰ End flight now / turning SkyNav off: the landing that follows is saved without asking.
+    /// Turning SkyNav off (Exit) in flight: the landing that follows is saved without asking (as Android).
     private var endingByHand = false
 
     /// The pilot's answer: save the flight, throw it away (not a flight), or still flying.
