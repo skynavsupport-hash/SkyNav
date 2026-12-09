@@ -452,7 +452,8 @@ final class FlightEngine: ObservableObject {
         Sky.labelScale = SettingsInfo.shared.textScale(setting: Int32(s.textSize))
         let polar = s.polar(), glideAvg = Int32(s.glideAvgSec), varioAvg = s.varioAvgSec, nettoAvg = Int32(s.nettoAvgSec)
         let avg = Int32(s.avgSec), resp = Int32(s.varioResponse), arr = max(s.arrivalGlide, 2)
-        let classes = Set(s.airspaceClasses), airH = s.airspaceHorizontal, airV = s.airspaceVertical
+        // off (toggle or Layers → Airspace off) = no banner and no sound
+        let classes = s.airspaceWarn && s.layer(.airspace) ? Set(s.airspaceClasses) : Set<String>(), airH = s.airspaceHorizontal, airV = s.airspaceVertical
         let ceil = s.ceiling, ceilWarn = s.ceilingWarn
         let trim = polar.trimKmh / 3.6
         let landing = LandingCfg(on: s.layer(.landing), agl: s.landingAreaAgl, trimSpeed: trim,
@@ -847,6 +848,7 @@ final class FlightEngine: ObservableObject {
             if text.contains("AC ") || text.contains("DP ") {
                 guard let air = NavFiles.shared.airspace(text: text) else { return "Can't read the airspace in \(name)" }
                 airspaceList = air; airVersion += 1
+                AppSettings.shared.setLayer(.airspace, true)   // loading airspace shows it (and so warns) at once
                 flightQueue.async { self.computer.airspace = air }
                 try? text.write(to: navFile("airspace.txt"), atomically: true, encoding: .utf8)
                 return "\(air.count) airspaces loaded"

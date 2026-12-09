@@ -59,7 +59,7 @@ Open **☰ → Settings** once. At the top is what you set up first, in this ord
     - **Flight alert** (on) and its **Flight Alert Radius**: 5 (default), 10, 20, 30 or 50 km over the ground, at any height.
     - **Red alert** (on) and its **Pilot Red Zone**: 500 m (default) or 200 m, the sphere around you an aircraft's path must enter.
     - **Amber alert** (on) and its **Pilot Amber Zone**: 1 km (default) or 500 m.
-- **Airspace warnings**: the classes to warn of, and how far sideways and vertically.
+- **Airspace warnings**: one toggle for the warnings (banner and sound; they also stay off while Layers → Airspace is off), the classes to warn of, and how far sideways and vertically.
 - **Battery & background**: set battery use to Unrestricted, so the phone doesn't close SkyNav when minimised.
 - **Calls & notifications**: **Quiet in flight**: no calls or notifications while flying (see below).
 - **Competition**: **Altitude ceiling** (and how far before it to warn: a large, half see-through banner, orange as you get close, red above it), **Comp code** from the organiser (and sending your track after landing), **Start countdown** and **Voice** announcements.

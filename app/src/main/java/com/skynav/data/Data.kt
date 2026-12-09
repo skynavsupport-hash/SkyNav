@@ -300,6 +300,14 @@ class Settings(ctx: Context) {
     }
 
     // ---- Airspace warnings
+    /** Airspace warnings (banner and sound) at all; they also stay quiet while Layers → Airspace is off. */
+    var airspaceWarn: Boolean
+        get() = p.getBoolean("airWarn", true)
+        set(v) = p.edit().putBoolean("airWarn", v).apply()
+    /** Layers → Airspace is on (the warnings follow it: what isn't shown doesn't warn). */
+    val airspaceLayerOn: Boolean get() = layersOn.split(',').any { it.trim() == "airspace" }
+    /** Loading airspace turns its layer on, so it shows and warns at once. */
+    fun showAirspaceLayer() { if (!airspaceLayerOn) layersOn = (layersOn.split(',').map { it.trim() }.filter { it.isNotEmpty() } + "airspace").joinToString(",") }
     var airspaceClasses: Set<String>
         get() = p.getStringSet("airClasses", null)?.toSet() ?: AirspaceChecker.DEFAULT_WARN
         set(v) = p.edit().putStringSet("airClasses", v).apply()

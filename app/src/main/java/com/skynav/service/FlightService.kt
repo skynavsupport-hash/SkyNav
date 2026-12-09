@@ -382,6 +382,12 @@ class FlightService : LifecycleService() {
         if (computer.nettoAvgSec != app.settings.nettoAvgSec) computer.nettoAvgSec = app.settings.nettoAvgSec
         if (computer.avgSec != app.settings.avgSec) computer.avgSec = app.settings.avgSec
         computer.polar = app.settings.polar()
+        // airspace warnings follow Settings at once: off (toggle or Layers → Airspace off) = no banner and no sound
+        app.settings.let { s ->
+            computer.airspaceClasses = if (s.airspaceWarn && s.airspaceLayerOn) s.airspaceClasses else emptySet()
+            computer.airspaceHorizontalMargin = s.airspaceHorizontal.toDouble()
+            computer.airspaceVerticalMargin = s.airspaceVertical.toDouble()
+        }
         computer.onFix(raw)
         computer.expireAir(System.currentTimeMillis())
         ownThermals(computer.data)

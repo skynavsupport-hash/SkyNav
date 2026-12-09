@@ -229,7 +229,7 @@ private val TOPICS = listOf(
         "Outside the packs, use Around me in the same screen to save the map around your position: 5, 10, 25, 50 or 100 km all round (5 or 10 km is quick, e.g. a site's satellite map). If MapTiler briefly refuses satellite images (too many at once), SkyNav waits a few seconds and carries on by itself; it only says so if that lasts minutes.",
         "Satellite map offline (with your MapTiler key): tick Satellite map too when saving an area, or tap ＋ Satellite on a saved area or a region pack; its card shows 🛰 saved or how far along. A whole-state pack is many tiles: for satellite, an area around your site is quicker."),
     Topic("Airspace warnings", "Classes and distances",
-        "Choose which airspace classes warn you and how close (sideways and vertically). Changes apply the next time a flight starts."),
+        "Airspace warnings (banner and sound) switch on and off with one toggle at the top, and they also stay off while Layers → Airspace is off (loading airspace turns that layer on). Choose which airspace classes warn you and how close (sideways and vertically). Changes apply at once, also in flight."),
 )
 
 @Composable

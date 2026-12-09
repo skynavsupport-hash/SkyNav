@@ -274,8 +274,11 @@ fun SettingsScreen(
             var airClasses by remember { mutableStateOf(s.airspaceClasses) }
             var airH by remember { mutableFloatStateOf(s.airspaceHorizontal) }
             var airV by remember { mutableFloatStateOf(s.airspaceVertical) }
-            Fold("Airspace warnings", "${airClasses.size} classes · ${airH.toInt()} m sideways · ${airV.toInt()} m vertically",
+            var airWarn by remember { mutableStateOf(s.airspaceWarn) }
+            Fold("Airspace warnings", if (!airWarn) "Off" else "${airClasses.size} classes · ${airH.toInt()} m sideways · ${airV.toInt()} m vertically",
                 open == "air", fold("air")) {
+                Toggle("Airspace warnings (banner and sound)", airWarn) { airWarn = it; s.airspaceWarn = it }
+                Text("They also stay off while Layers → Airspace is off. Loading airspace turns that layer on.", color = Sky.dim, fontSize = 12.sp)
                 Text("Classes to warn of", color = Sky.dim, fontSize = 13.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("A", "B", "C", "D", "E", "F", "G", "CTR", "TMA", "R", "P", "Q", "TMZ", "RMZ", "W", "GP").forEach { c ->

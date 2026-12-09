@@ -316,7 +316,7 @@
   "title": "Airspace warnings",
   "summary": "Classes and distances",
   "lines": [
-   "Choose which airspace classes warn you and how close (sideways and vertically). Changes apply the next time a flight starts."
+   "Airspace warnings (banner and sound) switch on and off with one toggle at the top, and they also stay off while Layers → Airspace is off (loading airspace turns that layer on). Choose which airspace classes warn you and how close (sideways and vertically). Changes apply at once, also in flight."
   ]
  }
 ]

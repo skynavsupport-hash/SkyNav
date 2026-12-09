@@ -133,6 +133,7 @@ class NavData(private val ctx: Context) {
                 require(list.isNotEmpty()) { "No airspace found in this file." }
                 airFile.writeText(body)
                 _airspace.value = list
+                (ctx.applicationContext as? com.skynav.SkyNavApp)?.settings?.showAirspaceLayer()
                 ImportResult(ImportKind.AIRSPACE, list.size)
             }
             else -> {

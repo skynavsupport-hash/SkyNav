@@ -169,6 +169,8 @@ final class AppSettings: ObservableObject {
     var trafficAmberM: Int { get { rd("trafficAmberM", 1000) } set { put("trafficAmberM", newValue) } }
 
     // Airspace warnings
+    /// Airspace warnings (banner and sound) at all; they also stay quiet while Layers → Airspace is off.
+    var airspaceWarn: Bool { get { rd("airWarn", true) } set { put("airWarn", newValue) } }
     var airspaceClasses: [String] { get { rd("airClasses", SettingsInfo.shared.defaultAirspaceClasses()) } set { put("airClasses", newValue) } }
     var airspaceHorizontal: Double { get { rd("airH", 500.0) } set { put("airH", newValue) } }
     var airspaceVertical: Double { get { rd("airV", 100.0) } set { put("airV", newValue) } }

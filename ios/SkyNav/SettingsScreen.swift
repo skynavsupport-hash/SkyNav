@@ -546,8 +546,10 @@ private struct AirspaceSection: View {
     @ObservedObject private var s = AppSettings.shared
     @Binding var open: String
     var body: some View {
-        SettingsFold(title: "Airspace warnings", summary: "\(s.airspaceClasses.count) classes · \(Int(s.airspaceHorizontal)) m sideways · \(Int(s.airspaceVertical)) m vertically",
+        SettingsFold(title: "Airspace warnings", summary: !s.airspaceWarn ? "Off" : "\(s.airspaceClasses.count) classes · \(Int(s.airspaceHorizontal)) m sideways · \(Int(s.airspaceVertical)) m vertically",
                      open: $open, id: "air") {
+            SToggle("Airspace warnings (banner and sound)", $s.airspaceWarn)
+            SNote("They also stay off while Layers → Airspace is off. Loading airspace turns that layer on.")
             Text("Classes to warn of").font(.system(size: 13)).foregroundStyle(Sky.dim)
             FlowLayout(spacing: 6) {
                 ForEach(["A", "B", "C", "D", "E", "F", "G", "CTR", "TMA", "R", "P", "Q", "TMZ", "RMZ", "W", "GP"], id: \.self) { c in
