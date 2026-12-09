@@ -534,6 +534,8 @@ fun FlyScreen(
     val cfgL = LocalConfiguration.current
     val bannersAtBottom = !split && cfgL.screenWidthDp > cfgL.screenHeightDp
     @Composable fun TopBar(compact: Boolean) {
+        // landscape (full map): 🔊 and the compass needle in the top row, +/− on the right below it
+        val wideTop = !compact && LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box {
                 TopIcon(Icons.Rounded.Menu, "Menu") { menuOpen = true }
@@ -628,7 +630,9 @@ fun FlyScreen(
             TopIcon(if (Sky.sun) Icons.Outlined.DarkMode else Icons.Outlined.LightMode, "Sunlight mode") {
                 Sky.sun = !Sky.sun; settings.sunTheme = Sky.sun
             }
-            if (compact) SpeakerButton(onLongClick = { readoutPick = true }) { readOut() }
+            if (compact || wideTop) SpeakerButton(onLongClick = { readoutPick = true }) { readOut() }
+            // landscape: the compass needle up here too, so the corners below stay free (+/− go to the right)
+            if (wideTop) MapNeedle()
             MicButton(vListening, settings.zelloHold, btTalking, onTap = { micTapped() })
             TopIcon(Icons.Outlined.Layers, "Map layers") { showLayers = true }
         }
@@ -638,11 +642,12 @@ fun FlyScreen(
             if (data.phase == FlightPhase.FLYING) Box(Modifier.align(Alignment.TopCenter).padding(top = 4.dp)) {
                 StatusDot(Fmt.duration(data.flightSeconds), Sky.accent) }
             // + / − zoom (gloves, stylus): on the left edge below ☰, the same round buttons as the others
-            if (settings.zoomButtons) Column(Modifier.align(Alignment.TopStart)) {
+            // (landscape: on the right edge, where 🔊 and the needle are in portrait)
+            if (settings.zoomButtons) Column(Modifier.align(if (wideTop) Alignment.TopEnd else Alignment.TopStart)) {
                 TopIcon(androidx.compose.material.icons.Icons.Rounded.Add, "Zoom in") { MapZoomNudge.nudge(1.0) }
                 TopIcon(androidx.compose.material.icons.Icons.Rounded.Remove, "Zoom out") { MapZoomNudge.nudge(-1.0) }
             }
-            Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!wideTop) Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 🔊 spoken readout of the values chosen in Settings → Sound & voice → Spoken readout
                 if (!compact) SpeakerButton(onLongClick = { readoutPick = true }) { readOut() }
                 MapNeedle()

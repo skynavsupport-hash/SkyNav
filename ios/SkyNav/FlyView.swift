@@ -18,6 +18,8 @@ struct FlyView: View {
     @State private var noReadout = false
     @State private var confirmExit = false
     @State private var menuOpen = false
+    /// Landscape: 🔊 and the compass needle in the top row, +/− on the right below it (the corners stay free)
+    @State private var wideTop = UIScreen.main.bounds.width > UIScreen.main.bounds.height
     /// Android's dialog cards opened from ☰
     @State private var card: Card?
     enum Card { case selectTask, gotoList }
@@ -58,14 +60,15 @@ struct FlyView: View {
                         .frame(maxWidth: .infinity).padding(.top, 4)
                     }
                     // + / − zoom (gloves, stylus): on the left edge below ☰, the same round buttons as the others
+                    // (landscape: on the right edge, where 🔊 and the needle are in portrait)
                     if settings.zoomButtons {
                         VStack(spacing: 0) {
                             GlassButton(system: "plus") { MapZoomNudge.nudge(1) }.accessibilityLabel("Zoom in")
                             GlassButton(system: "minus") { MapZoomNudge.nudge(-1) }.accessibilityLabel("Zoom out")
                         }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, alignment: wideTop ? .topTrailing : .topLeading)
                     }
-                    VStack(alignment: .trailing, spacing: 8) {
+                    if !wideTop { VStack(alignment: .trailing, spacing: 8) {
                         // 🔊 spoken readout of the values chosen in Settings → Sound & voice → Spoken readout
                         SpeakerButton(onHold: { sheet = .readout }) {
                             if settings.readoutInsts.isEmpty { sheet = .readout } else if !engine.readOut() { noReadout = true }
@@ -73,7 +76,7 @@ struct FlyView: View {
                         NeedleLayer(cam: mapHandle.cam, northUp: settings.northUp) {
                             settings.northUp.toggle(); follow = true
                         }
-                    }
+                    } }
                 }
                 .frame(maxWidth: .infinity, alignment: .topTrailing)
                 VoicePanel(voice: engine.voice)
@@ -104,6 +107,9 @@ struct FlyView: View {
             RemoteKeys.flying = { a in remoteAction(a) }
         }
         .onDisappear { RemoteKeys.flying = nil }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { wideTop = UIScreen.main.bounds.width > UIScreen.main.bounds.height }
+        }
         // full screen while flying, as XCTrack: no status bar, and the home indicator fades away
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
@@ -184,6 +190,12 @@ struct FlyView: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
             Spacer(minLength: 4)
             GlassButton(system: Sky.sun ? "moon" : "sun.max") { settings.sunTheme.toggle() }
+            if wideTop {
+                SpeakerButton(onHold: { sheet = .readout }) {
+                    if settings.readoutInsts.isEmpty { sheet = .readout } else if !engine.readOut() { noReadout = true }
+                }
+                NeedleLayer(cam: mapHandle.cam, northUp: settings.northUp) { settings.northUp.toggle(); follow = true }
+            }
             GlassButton(system: engine.voice.listening ? "mic.slash.fill" : "mic.fill",
                         background: engine.voice.listening ? Sky.c(0xD32F2F) : nil) { engine.voice.toggle() }
             GlassButton(system: "square.3.layers.3d") { sheet = .layers }
