@@ -528,6 +528,7 @@ private struct EditBar: View {
     @State private var barHeight: CGFloat = 0
     @State private var dragStart: Double?
     @State private var all: Float = 0
+    @State private var askReset = false   // Reset asks first: one stray tap replaced a pilot's whole arrangement
 
     private var free: CGFloat { max(room - barHeight - 16, 0) }
 
@@ -604,7 +605,13 @@ private struct EditBar: View {
                 HStack {
                     Spacer()
                     Button("Delete page") { onAction(.deletePage) }.foregroundStyle(Sky.strongSink)
-                    Button("Reset") { onAction(.reset) }
+                    Button("Reset") { askReset = true }
+                }
+                .alert("Reset all pages?", isPresented: $askReset) {
+                    Button("Reset", role: .destructive) { onAction(.reset) }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Every page goes back to the standard layout and your own arrangement is lost. (Until you tap Done, ↶ still brings it back.)")
                 }
             }
         }

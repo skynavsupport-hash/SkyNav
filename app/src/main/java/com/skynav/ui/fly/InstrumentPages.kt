@@ -838,6 +838,15 @@ private fun EditBar(
     // Folded to a small pill (▾ / tap the pill to open it again); kept for the next edit
     var mini by remember { mutableStateOf(prefs.getBoolean("editBarMini", false)) }
     fun setMini(v: Boolean) { mini = v; prefs.edit().putBoolean("editBarMini", v).apply() }
+    // Reset asks first: one stray tap replaced a pilot's whole arrangement (TCL NxtPaper, Dec 2026)
+    var askReset by remember { mutableStateOf(false) }
+    if (askReset) AlertDialog(
+        onDismissRequest = { askReset = false },
+        title = { Text("Reset all pages?") },
+        text = { Text("Every page goes back to the standard layout and your own arrangement is lost. (Until you tap Done, ↶ still brings it back.)") },
+        confirmButton = { TextButton(onClick = { askReset = false; onReset() }) { Text("Reset", color = Sky.strongSink) } },
+        dismissButton = { TextButton(onClick = { askReset = false }) { Text("Cancel") } },
+    )
     // drag anywhere on the handle strip or the title row to move the bar up or down
     val dragBar = Modifier.pointerInput(Unit) {
         detectDragGestures(onDragEnd = { save() }) { ch, d ->
@@ -901,13 +910,13 @@ private fun EditBar(
                 Slider(all, { all = it; onOpacityAll(it) }, valueRange = 0f..1f, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDeletePage) { Text("Delete page", color = Sky.strongSink) }
-                    TextButton(onClick = onReset) { Text("Reset") }
+                    TextButton(onClick = { askReset = true }) { Text("Reset") }
                 }
             } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("All backgrounds", color = Sky.text, fontSize = 13.sp)
                 Slider(all, { all = it; onOpacityAll(it) }, valueRange = 0f..1f, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
                 TextButton(onClick = onDeletePage) { Text("Delete page", color = Sky.strongSink) }
-                TextButton(onClick = onReset) { Text("Reset") }
+                TextButton(onClick = { askReset = true }) { Text("Reset") }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {

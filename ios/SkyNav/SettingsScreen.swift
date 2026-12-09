@@ -620,6 +620,7 @@ private struct DisplaySection: View {
     @ObservedObject private var s = AppSettings.shared
     @Binding var open: String
     @State private var pagesReset = false
+    @State private var askPagesReset = false
     @State private var movedBack = false
     private func label(_ names: [String], _ labels: [String], _ v: String) -> String { names.firstIndex(of: v).map { labels[$0] } ?? v }
     var body: some View {
@@ -631,7 +632,13 @@ private struct DisplaySection: View {
                      open: $open, id: "display") {
             SToggle("Keep screen on while flying screen is open", $s.keepScreenOn)
             SButton(pagesReset ? "✓ Instrument pages reset" : "Reset instrument pages to the standard Task and XC layouts") {
-                s.pages = Pages.shared.write(p: Pages.shared.standard()); pagesReset = true
+                askPagesReset = true
+            }
+            .alert("Reset instrument pages?", isPresented: $askPagesReset) {
+                Button("Reset", role: .destructive) { s.pages = Pages.shared.write(p: Pages.shared.standard()); pagesReset = true }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("All your pages go back to the standard Task and XC layouts. This can't be undone.")
             }
             if OrientationLock.isPad {
                 SNote("Screen rotation: on iPad SkyNav always turns with the iPad, portrait or landscape.")

@@ -383,10 +383,19 @@ fun SettingsScreen(
                 Text(if (autoRot) "In landscape: the map with all its controls on the left half (the aircraft flight alert at its bottom); your tiles, as cards, and the side view below them on the right half (arrange the tiles there by holding one). For tablets and phones on a landscape mount."
                     else "In landscape: the map on the left half; the side view and your tiles on the right half. Needs Screen rotation: Automatic.",
                     color = Sky.dim, fontSize = 12.sp)
-                TextButton(onClick = {
-                    s.pagesStd = ""; s.pagesLand = ""; s.pagesSplit = ""
-                    android.widget.Toast.makeText(ctx, "Instrument pages reset", android.widget.Toast.LENGTH_SHORT).show()
-                }) { Text("Reset instrument pages to the standard Task and XC layouts") }
+                var askPagesReset by remember { mutableStateOf(false) }
+                if (askPagesReset) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { askPagesReset = false },
+                    title = { Text("Reset instrument pages?") },
+                    text = { Text("All your pages (portrait, landscape and split screen) go back to the standard Task and XC layouts. This can't be undone.") },
+                    confirmButton = { TextButton(onClick = {
+                        askPagesReset = false
+                        s.pagesStd = ""; s.pagesLand = ""; s.pagesSplit = ""
+                        android.widget.Toast.makeText(ctx, "Instrument pages reset", android.widget.Toast.LENGTH_SHORT).show()
+                    }) { Text("Reset", color = Sky.strongSink) } },
+                    dismissButton = { TextButton(onClick = { askPagesReset = false }) { Text("Cancel") } },
+                )
+                TextButton(onClick = { askPagesReset = true }) { Text("Reset instrument pages to the standard Task and XC layouts") }
                 Choice("Screen rotation", listOf("PORTRAIT" to "Portrait", "AUTO" to "Automatic"), if (autoRot) "AUTO" else "PORTRAIT") {
                     autoRot = it == "AUTO"; s.autoRotate = autoRot
                     (ctx as? com.skynav.ui.MainActivity)?.applyRotation()
