@@ -785,7 +785,9 @@ fun FlyScreen(
             Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 62.dp))
 
         // ---- Top bar (on the map in the split screen too, with 🔊 in its first row)
-        if (!editing) Column(Modifier.fillMaxWidth().safeDrawingPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
+        // full screen: only the top's cut-out is kept clear (a camera hole in portrait); at the sides the buttons go to
+        // the edges, as the tiles do (a landscape cut-out sits mid-side, away from the corner buttons)
+        if (!editing) Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(horizontal = 8.dp, vertical = 4.dp)) {
             TopBar(compact = split)
         }
         // split screen: the flight alert at the bottom of the map, out of the way of the task banners
@@ -1045,13 +1047,14 @@ private fun FlightAlertBar(data: FlightData, settings: com.skynav.data.Settings,
 private fun StatusBanners(demo: Boolean, running: Boolean, data: FlightData, onStart: () -> Unit, task: com.skynav.core.Task?,
                           settings: com.skynav.data.Settings, offlineJobs: List<OfflineJob>, onTraffic: (String) -> Unit = {},
                           alertBelow: Boolean = false) {
-    // landscape (full-screen map): the banners 60 % of the width, centred, so the map shows on both sides
+    // landscape (full-screen map): the banners as wide as in portrait (the screen's shorter side), centred, so the map
+    // shows on both sides
     val cfg = LocalConfiguration.current
     val land = !alertBelow && cfg.screenWidthDp > cfg.screenHeightDp
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         // hold ~½ s and drag to move the whole stack (alerts included) where it hides the least; one place per layout
         val key = when { alertBelow -> "ban_split"; land -> "ban_land"; else -> "ban_port" }
-        Column(Modifier.fillMaxWidth(if (land) 0.6f else 1f).movable(settings, key)) {
+        Column((if (land) Modifier.widthIn(max = minOf(cfg.screenWidthDp, cfg.screenHeightDp).dp).fillMaxWidth() else Modifier.fillMaxWidth()).movable(settings, key)) {
             StatusBannersList(demo, running, data, onStart, task, settings, offlineJobs, onTraffic, alertBelow)
         }
     }

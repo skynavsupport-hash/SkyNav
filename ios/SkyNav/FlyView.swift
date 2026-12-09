@@ -80,6 +80,9 @@ struct FlyView: View {
                 StatusBanners()
             }
             .padding(.horizontal, 6)
+            // full screen: at the sides the buttons go to the edges as the tiles do (in landscape the notch sits
+            // mid-side, away from the corner buttons); top and bottom keep the safe area
+            .ignoresSafeArea(edges: .horizontal)
 
             // re-centre: appears when you've panned away from the glider (right edge, as on Android)
             if !follow {
@@ -145,7 +148,7 @@ struct FlyView: View {
                                  liveLink: settings.shareLive ? URL(string: settings.liveServer.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) + "/live/" + settings.deviceId) : nil,
                                  act: { a in menuOpen = false; menuDo(a) })
                         .equatable()
-                        .padding(.leading, 8).padding(.top, 52)
+                        .padding(.leading, 8).padding(.top, 52).padding(.bottom, 8)
                 }
             }
         }
@@ -272,6 +275,17 @@ struct MainMenuList: View, Equatable {
     }
 
     var body: some View {
+        // scrolls when the screen is too short for it (iPhone in landscape cut off Settings, Help and Exit)
+        ViewThatFits(in: .vertical) {
+            items
+            ScrollView { items }
+        }
+        .frame(width: 270)
+        .background(RoundedRectangle(cornerRadius: 6).fill(Sky.sun ? Sky.c(0xF3EDF7) : Sky.c(0x2B2930)))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+    }
+
+    private var items: some View {
         VStack(alignment: .leading, spacing: 0) {
             if demo { row("Stop the flight simulator", "stop.fill", .stopDemo) }
             row("Select task to fly", "list.bullet.rectangle", .task)
@@ -293,9 +307,6 @@ struct MainMenuList: View, Equatable {
             row("Exit SkyNav", "power", .exit, red: true)
         }
         .padding(.vertical, 6)
-        .frame(width: 270)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Sky.sun ? Sky.c(0xF3EDF7) : Sky.c(0x2B2930)))
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
     }
 }
 

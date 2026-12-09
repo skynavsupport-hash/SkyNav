@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
@@ -892,7 +893,9 @@ private fun EditBar(
         .offset { androidx.compose.ui.unit.IntOffset(0, (frac * room).toInt()) }
         // see-through while a tile is being dragged under it
         .graphicsLayer { alpha = if (busy) 0.2f else 1f }
-        .fillMaxWidth().background(Sky.panelSolid.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(10.dp)) {
+        // in landscape no wider than in portrait (the screen's shorter side), so the tiles beside it stay in view
+        .fillMaxWidth().widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { minOf(it.screenWidthDp, it.screenHeightDp) }.dp)
+        .background(Sky.panelSolid.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(10.dp)) {
         // Drag handle: a full-width strip on top with a small bar in the middle (like a bottom sheet)
         // Drag handle strip, with the Minimise chip in its top-left corner (above "Edit")
         Box(Modifier.fillMaxWidth().height(30.dp).then(dragBar), contentAlignment = Alignment.Center) {

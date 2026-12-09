@@ -559,6 +559,7 @@ private struct EditBar: View {
         .background(GeometryReader { g in Color.clear.onAppear { barHeight = g.size.height }.onChange(of: g.size.height) { barHeight = $0 } })
         .opacity(busy ? 0.2 : 1)
         .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)          // centred (the full bar is no wider than in portrait)
         .offset(y: 8 + CGFloat(frac) * free)
         .tint(Sky.accent)
     }
@@ -632,6 +633,8 @@ private struct EditBar: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Sky.panelSolid.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
+        // in landscape no wider than in portrait, so the tiles beside it stay in view
+        .frame(maxWidth: min(UIScreen.main.bounds.width, UIScreen.main.bounds.height))
     }
 }
 

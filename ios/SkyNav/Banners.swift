@@ -84,6 +84,8 @@ struct StatusBanners: View {
                 .background(Sky.panel, in: RoundedRectangle(cornerRadius: 8))
             }
         }
+        // in landscape as wide as in portrait (the screen's shorter side), centred, so the map shows on both sides
+        .frame(maxWidth: min(UIScreen.main.bounds.width, UIScreen.main.bounds.height))
         .frame(maxWidth: .infinity)
         .movable("ban_port")
     }
