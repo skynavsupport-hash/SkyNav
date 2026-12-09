@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import androidx.core.content.IntentCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.withContext
 import android.content.pm.PackageManager
 import android.os.Build
@@ -227,6 +228,14 @@ class MainActivity : ComponentActivity() {
         // Back from Android's settings with precise location now allowed: start GPS and the vario right away
         if (needPrecise && hasPrecise()) { needPrecise = false; startFlight() }
         applyRotation()
+        // India airspace downloaded earlier: a newer eAIP edition replaces it (once a day, never in flight, never over
+        // a file of the pilot's)
+        lifecycleScope.launch {
+            val flying = com.skynav.service.FlightRepository.data.value.phase == com.skynav.core.FlightPhase.FLYING
+            com.skynav.data.IndiaAirspace.autoUpdate(application as SkyNavApp, flying)?.let {
+                android.widget.Toast.makeText(this@MainActivity, it, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
         if ((application as SkyNavApp).settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }

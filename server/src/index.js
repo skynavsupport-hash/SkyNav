@@ -96,7 +96,7 @@ async function handle(req, env) {
     if (url.pathname === "/privacy" || url.pathname === "/privacy/") return new Response(site(privacyPage(env), "", { wrap: 800, mail: mailOf(env) }), { headers: HTML });
     // India airspace (OpenAir) converted from the official eAIP every week by .github/workflows/india-airspace.yml:
     // served from the repository, kept 6 h at the edge
-    if (url.pathname === "/airspace/india.txt") {
+    if (url.pathname === "/airspace/india.txt" || url.pathname === "/airspace/india-edition") {
       const cache = caches.default, key = new Request("https://skynav.co.in/airspace/india.txt");
       let r = await cache.match(key);
       if (!r) {
@@ -104,6 +104,12 @@ async function handle(req, env) {
         if (!g.ok) return new Response("India airspace not available right now", { status: 503 });
         r = new Response(await g.text(), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=21600", "access-control-allow-origin": "*" } });
         await cache.put(key, r.clone());
+      }
+      // the apps check this once a day (a few bytes) and download the file only when the edition changed
+      if (url.pathname === "/airspace/india-edition") {
+        const head = (await r.text()).slice(0, 400);
+        const m = head.match(/effective (\d{4}-\d{2}-\d{2})/);
+        return new Response(JSON.stringify({ effective: m ? m[1] : null }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
       }
       return r;
     }

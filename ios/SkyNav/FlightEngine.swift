@@ -849,6 +849,7 @@ final class FlightEngine: ObservableObject {
                 guard let air = NavFiles.shared.airspace(text: text) else { return "Can't read the airspace in \(name)" }
                 airspaceList = air; airVersion += 1
                 AppSettings.shared.setLayer(.airspace, true)   // loading airspace shows it (and so warns) at once
+                AppSettings.shared.airspaceSource = ""   // a file of the pilot's: no automatic India updates over it (the India download sets it back)
                 flightQueue.async { self.computer.airspace = air }
                 try? text.write(to: navFile("airspace.txt"), atomically: true, encoding: .utf8)
                 return "\(air.count) airspaces loaded"
@@ -858,7 +859,7 @@ final class FlightEngine: ObservableObject {
     }
 
     /// Task screen → India airspace: the official eAIP (Airports Authority of India), converted every week on the
-    /// SkyNav server; replaces the airspace loaded now.
+    /// SkyNav server; replaces the airspace loaded now, and is then kept up to date by itself ([autoUpdateIndiaAirspace]).
     @MainActor func downloadIndiaAirspace() async -> String {
         guard let url = URL(string: "https://skynav.co.in/airspace/india.txt") else { return "" }
         do {
@@ -867,11 +868,28 @@ final class FlightEngine: ObservableObject {
                 return "Couldn't download the India airspace: server answered \((resp as? HTTPURLResponse)?.statusCode ?? 0)"
             }
             let r = importText(text, name: "india.txt")
-            let ed = text.range(of: #"effective \d{4}-\d{2}-\d{2}"#, options: .regularExpression).map { String(text[$0].dropFirst(10)) }
-            return r.hasSuffix("airspaces loaded") ? "India airspace loaded: " + r.replacingOccurrences(of: " airspaces loaded", with: " areas") + (ed.map { " (eAIP of \($0))" } ?? "") : r
+            guard r.hasSuffix("airspaces loaded") else { return r }
+            let ed = text.range(of: #"effective \d{4}-\d{2}-\d{2}"#, options: .regularExpression).map { String(text[$0].dropFirst(10)) } ?? ""
+            AppSettings.shared.airspaceSource = "india"; AppSettings.shared.airspaceEdition = ed
+            return "India airspace loaded: " + r.replacingOccurrences(of: " airspaces loaded", with: " areas") + (ed.isEmpty ? "" : " (eAIP of \(ed))")
         } catch {
             return "Couldn't download the India airspace: no connection"
         }
+    }
+
+    /// On opening SkyNav: a newer eAIP edition replaces the India airspace, only if that's what's loaded (not a file of
+    /// the pilot's), not in flight, at most once a day; it asks the server for the edition first (a few bytes).
+    @MainActor func autoUpdateIndiaAirspace() async {
+        let s = AppSettings.shared
+        guard s.airspaceSource == "india", data.phase != FlightPhase.flying else { return }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; let today = f.string(from: Date())
+        guard s.airspaceChecked != today, let url = URL(string: "https://skynav.co.in/airspace/india-edition"),
+              let got = try? await URLSession.shared.data(from: url), (got.1 as? HTTPURLResponse)?.statusCode == 200,
+              let j = try? JSONSerialization.jsonObject(with: got.0) as? [String: Any], let ed = j["effective"] as? String else { return }
+        s.airspaceChecked = today
+        guard ed != s.airspaceEdition else { return }
+        let msg = await downloadIndiaAirspace()
+        if msg.hasPrefix("India airspace loaded") { status = "India airspace updated to the eAIP of \(ed)" }
     }
 
     /// Task screen → Clear waypoints / airspace.
@@ -884,6 +902,7 @@ final class FlightEngine: ObservableObject {
         airspaceList = []; airVersion += 1
         flightQueue.async { self.computer.airspace = [] }
         try? FileManager.default.removeItem(at: navFile("airspace.txt"))
+        AppSettings.shared.airspaceSource = ""
     }
     /// Task screen → XContest task code: the task the organiser published under that code.
     func downloadTaskCode(_ code: String) async -> String {

@@ -169,6 +169,11 @@ final class AppSettings: ObservableObject {
     var trafficAmberM: Int { get { rd("trafficAmberM", 1000) } set { put("trafficAmberM", newValue) } }
 
     // Airspace warnings
+    /// Where the loaded airspace came from: "india" (the India download, kept up to date by itself) or "" (a file),
+    /// the effective date of the India eAIP edition loaded, and the day it was last checked for a newer one.
+    var airspaceSource: String { get { rd("airSrc", "") } set { put("airSrc", newValue) } }
+    var airspaceEdition: String { get { rd("airEd", "") } set { put("airEd", newValue) } }
+    var airspaceChecked: String { get { rd("airChk", "") } set { put("airChk", newValue) } }
     /// Airspace warnings (banner and sound) at all; they also stay quiet while Layers → Airspace is off.
     var airspaceWarn: Bool { get { rd("airWarn", true) } set { put("airWarn", newValue) } }
     var airspaceClasses: [String] { get { rd("airClasses", SettingsInfo.shared.defaultAirspaceClasses()) } set { put("airClasses", newValue) } }

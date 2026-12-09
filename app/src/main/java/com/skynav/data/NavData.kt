@@ -133,7 +133,10 @@ class NavData(private val ctx: Context) {
                 require(list.isNotEmpty()) { "No airspace found in this file." }
                 airFile.writeText(body)
                 _airspace.value = list
-                (ctx.applicationContext as? com.skynav.SkyNavApp)?.settings?.showAirspaceLayer()
+                (ctx.applicationContext as? com.skynav.SkyNavApp)?.settings?.let {
+                    it.showAirspaceLayer()
+                    it.airspaceSource = ""   // a file of the pilot's: no automatic India updates over it (the India download sets it back)
+                }
                 ImportResult(ImportKind.AIRSPACE, list.size)
             }
             else -> {
@@ -190,7 +193,10 @@ class NavData(private val ctx: Context) {
     }
 
     suspend fun clearWaypoints() = withContext(Dispatchers.IO) { wpFile.delete(); _waypoints.value = emptyList() }
-    suspend fun clearAirspace() = withContext(Dispatchers.IO) { airFile.delete(); _airspace.value = emptyList() }
+    suspend fun clearAirspace() = withContext(Dispatchers.IO) {
+        airFile.delete(); _airspace.value = emptyList()
+        (ctx.applicationContext as? com.skynav.SkyNavApp)?.settings?.airspaceSource = ""
+    }
 
     /** Current task as a file in the shareable folder, for sending to friends or other apps. */
     suspend fun exportTask(): File? = withContext(Dispatchers.IO) {

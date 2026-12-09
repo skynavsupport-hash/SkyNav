@@ -290,17 +290,7 @@ fun TaskScreen(onBack: () -> Unit) {
                 OutlinedButton(enabled = !indiaBusy, onClick = {
                     indiaBusy = true
                     scope.launch {
-                        val msg = runCatching {
-                            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                val c = java.net.URL("https://skynav.co.in/airspace/india.txt").openConnection() as java.net.HttpURLConnection
-                                c.connectTimeout = 15000; c.readTimeout = 30000
-                                try { require(c.responseCode == 200) { "server answered ${c.responseCode}" }; c.inputStream.bufferedReader().readText() }
-                                finally { c.disconnect() }
-                            }
-                            val r = nav.import("india.txt", text)
-                            val ed = Regex("""effective (\d{4}-\d{2}-\d{2})""").find(text)?.groupValues?.get(1)
-                            "India airspace loaded: ${r.count} areas" + (ed?.let { " (eAIP of $it)" } ?: "")
-                        }.getOrElse { "Couldn't download the India airspace: ${it.message ?: "no connection"}" }
+                        val msg = com.skynav.data.IndiaAirspace.download(ctx.applicationContext as com.skynav.SkyNavApp)
                         indiaBusy = false
                         Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                     }
@@ -308,7 +298,7 @@ fun TaskScreen(onBack: () -> Unit) {
                     Text(if (indiaBusy) "Downloading…" else "Download India airspace (official AAI eAIP)")
                 }
                 Text("India airspace: control zones and areas, ATZs, prohibited, restricted and danger areas and TRA/TSA from " +
-                    "the AIP of the Airports Authority of India, updated every 28 days (it replaces the airspace loaded now). " +
+                    "the AIP of the Airports Authority of India, updated every 28 days (it replaces the airspace loaded now). SkyNav then keeps it up to date by itself, checking once a day when opened; loading an airspace file of your own stops that. " +
                     "TRA/TSA count only when activated (AUP/UUP), and NOTAMs and AIP supplements aren't included: check them before you fly.",
                     color = Sky.dim, fontSize = 12.sp)
                 Text(

@@ -109,7 +109,7 @@ struct TaskFilesView: View {
                     _Concurrency.Task { @MainActor in engine.status = await engine.downloadIndiaAirspace(); indiaBusy = false }
                 } label: { Label(indiaBusy ? "Downloading…" : "Download India airspace (official AAI eAIP)", systemImage: "arrow.down.circle") }
                 .disabled(indiaBusy)
-                Text("India airspace: control zones and areas, ATZs, prohibited, restricted and danger areas and TRA/TSA from the AIP of the Airports Authority of India, updated every 28 days (it replaces the airspace loaded now). TRA/TSA count only when activated (AUP/UUP), and NOTAMs and AIP supplements aren't included: check them before you fly.")
+                Text("India airspace: control zones and areas, ATZs, prohibited, restricted and danger areas and TRA/TSA from the AIP of the Airports Authority of India, updated every 28 days (it replaces the airspace loaded now). SkyNav then keeps it up to date by itself, checking once a day when opened; loading an airspace file of your own stops that. TRA/TSA count only when activated (AUP/UUP), and NOTAMs and AIP supplements aren't included: check them before you fly.")
                     .font(.system(size: 12)).foregroundStyle(Sky.dim)
                 Text("Warnings: restricted, danger, prohibited and controlled airspace (A–D, CTR, TMA, TMZ/RMZ), as set in Settings → Airspace warnings. Flight levels use standard pressure, so they're approximate.")
                     .font(.system(size: 12)).foregroundStyle(Sky.dim)

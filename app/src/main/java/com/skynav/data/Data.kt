@@ -300,6 +300,17 @@ class Settings(ctx: Context) {
     }
 
     // ---- Airspace warnings
+    /** Where the loaded airspace came from: "india" (the India download, kept up to date by itself) or "" (a file). */
+    var airspaceSource: String
+        get() = p.getString("airSrc", "") ?: ""
+        set(v) = p.edit().putString("airSrc", v).apply()
+    /** Effective date of the India eAIP edition loaded, and the day it was last checked for a newer one. */
+    var airspaceEdition: String
+        get() = p.getString("airEd", "") ?: ""
+        set(v) = p.edit().putString("airEd", v).apply()
+    var airspaceChecked: String
+        get() = p.getString("airChk", "") ?: ""
+        set(v) = p.edit().putString("airChk", v).apply()
     /** Airspace warnings (banner and sound) at all; they also stay quiet while Layers → Airspace is off. */
     var airspaceWarn: Boolean
         get() = p.getBoolean("airWarn", true)
