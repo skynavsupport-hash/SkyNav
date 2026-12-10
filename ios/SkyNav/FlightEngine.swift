@@ -703,10 +703,15 @@ final class FlightEngine: ObservableObject {
 
     /// 🔊: the chosen values read aloud; false when nothing is chosen or none has a value yet.
     @discardableResult func readOut() -> Bool {
+        // not again while it's still being read (and a moment after): some Bluetooth headsets and car kits send a
+        // play / next of their own when sound starts, which would start it again and again (as on Android)
+        if nowMs() < readoutGuardUntil { return true }
         guard let t = Readout.shared.text(names: settings.readoutInsts, d: data, tzOffsetMin: Int32(TimeZone.current.secondsFromGMT() / 60)) else { return false }
         voice.say(t); lastReadoutMs = nowMs()
+        readoutGuardUntil = nowMs() + Int64(t.count) * 80 + 2_000
         return true
     }
+    private var readoutGuardUntil: Int64 = 0
 
     /// The side view's profile, worked out off the main thread every 2 s while its layer is on.
     private func updateSideView() {

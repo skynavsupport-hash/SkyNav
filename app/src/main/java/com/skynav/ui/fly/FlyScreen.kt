@@ -278,8 +278,12 @@ fun FlyScreen(
     /** 🔊: read out the values the pilot chose (tap the button, or double-tap the Bluetooth remote). */
     fun readOut() {
         val list = Readout.parse(settings.readoutInsts)
-        if (list.isEmpty()) readoutPick = true   // nothing chosen yet: choose first
-        else Readout.text(list, data)?.let { say(it) }
+        if (list.isEmpty()) { readoutPick = true; return }   // nothing chosen yet: choose first
+        // not again while it's still being read (and a moment after): some Bluetooth headsets and car kits send a
+        // play / next of their own when sound starts, which was read as another press: the readout went on and on
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now < ReadoutGuard.until) return
+        Readout.text(list, data)?.let { ReadoutGuard.until = now + it.length * 80L + 2_000L; say(it) }
             ?: Toast.makeText(ctx, "None of the chosen values is available yet", Toast.LENGTH_SHORT).show()
     }
     fun reply(t: String) { vMsg = t; say(t) }
@@ -1897,3 +1901,6 @@ private fun PilotDialogs(buddyTapped: String?, pilotsOpen: Boolean, data: Flight
         onPilots(false)
     }
 }
+
+/** When the 🔊 readout may start again: after the one being read (≈ 80 ms a letter) and 2 s more. */
+private object ReadoutGuard { @Volatile var until = 0L }
