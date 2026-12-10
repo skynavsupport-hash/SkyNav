@@ -442,17 +442,7 @@ struct InstrumentPagesView: View {
             let std = Pages.shared.write(p: Pages.shared.standard())
             if editLand {
                 settings.pagesLand = keep.isEmpty ? "" : Pages.shared.write(p: keep)
-                // as Android: portrait pages never arranged by hand follow the landscape ones (fitted to the tall screen)
-                if !settings.pagesStdCustom && !keep.isEmpty {
-                    // portrait pages arranged before this rule came (checked once): they're the pilot's own
-                    if !settings.pagesCustomChecked { settings.pagesCustomChecked = true
-                        if settings.pages != std && !settings.pages.isEmpty { settings.pagesStdCustom = true } }
-                    if !settings.pagesStdCustom {
-                        let b = UIScreen.main.bounds
-                        let long = Double(max(b.width, b.height)), short = Double(min(b.width, b.height))
-                        settings.pages = Pages.shared.write(p: Pages.shared.adapt(p: keep, srcW: long, srcH: short - 68, dstW: short, dstH: long - 68))
-                    }
-                }
+                // portrait is never changed from here: each orientation keeps its own pages (as Android)
             } else {
                 let w = Pages.shared.write(p: keep.isEmpty ? Pages.shared.standard() : keep)
                 settings.pages = w; settings.pagesStdCustom = w != std

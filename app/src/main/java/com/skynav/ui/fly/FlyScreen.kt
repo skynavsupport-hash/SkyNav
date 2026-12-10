@@ -521,10 +521,9 @@ fun FlyScreen(
                 // arranged in the split screen's right half: its own pages
                 if (isDefault) { pagesSplit = null; settings.pagesSplit = "" } else { pagesSplit = lay; settings.pagesSplit = writePages(lay) }
             } else if (isLand) {
-                // arranged in landscape (back to the standard pages: landscape follows portrait again)
+                // arranged in landscape: landscape's own pages (back to the standard pages: landscape follows portrait
+                // again). Portrait is never changed from here (Dec 2026: a landscape edit changed the portrait pages too)
                 if (isDefault) { pagesLand = null; settings.pagesLand = "" } else { pagesLand = lay; settings.pagesLand = writePages(lay) }
-                // portrait never arranged by hand: it follows
-                if (!settings.pagesStdCustom && !isDefault) { pages = adaptPages(lay, tileW, tileH, otherW, otherH); settings.pagesStd = writePages(pages) }
             } else {
                 pages = lay; settings.pagesStd = writePages(lay); settings.pagesStdCustom = !isDefault
             }
