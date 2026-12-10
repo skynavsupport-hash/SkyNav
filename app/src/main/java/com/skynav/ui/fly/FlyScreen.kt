@@ -191,7 +191,13 @@ fun FlyScreen(
     val splitPage = remember(profile) { mutableIntStateOf(profile.startPage) }
     val pagesShown = if (split) pagesSplit ?: adaptedSplit else if (isLand) pagesLand ?: adapted else pages
     // pages arranged before landscape had its own: they're the pilot's portrait pages (never overwritten from landscape)
-    LaunchedEffect(Unit) { if (!settings.pagesStdCustom && writePages(pages) != writePages(standardPages())) settings.pagesStdCustom = true }
+    // (checked once only: after that, portrait pages that followed landscape ones aren't the pilot's own and keep following)
+    LaunchedEffect(Unit) {
+        if (!settings.pagesCustomChecked) {
+            settings.pagesCustomChecked = true
+            if (!settings.pagesStdCustom && writePages(pages) != writePages(standardPages())) settings.pagesStdCustom = true
+        }
+    }
 
     // Heading: phone compass when slow (instant when you turn the phone), GPS track when flying
     val compass by rememberDeviceHeading(data.lat, data.lon, data.gpsAltitude, settings.useCompass)

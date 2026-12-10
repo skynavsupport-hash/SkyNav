@@ -692,6 +692,10 @@ class Settings(ctx: Context) {
     var pagesStdCustom: Boolean
         get() = p.getBoolean("pagesStdCustom", false)
         set(v) = p.edit().putBoolean("pagesStdCustom", v).apply()
+    /** The one-time check above was done (portrait pages from before the rule are the pilot's own). */
+    var pagesCustomChecked: Boolean
+        get() = p.getBoolean("pagesCustomChecked", false)
+        set(v) = p.edit().putBoolean("pagesCustomChecked", v).apply()
     /**
      * A layout saved by an earlier version (it's kept on update; the standard pages are only for a fresh
      * install). Earlier test builds kept separate Task and XC layouts: their first pages become pages 1 and 2.

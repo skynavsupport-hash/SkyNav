@@ -297,6 +297,9 @@ final class AppSettings: ObservableObject {
     var autoRotate: Bool { get { rd("autoRotate", false) } set { put("autoRotate", newValue); OrientationLock.apply() } }
     /// The tile pages arranged in landscape ("" = the portrait ones fitted to the wide screen).
     var pagesLand: String { get { rd("pagesLand", "") } set { put("pagesLand", newValue) } }
+    /// The portrait pages were arranged by hand: landscape changes no longer flow into them (as Android).
+    var pagesStdCustom: Bool { get { rd("pagesStdCustom", false) } set { put("pagesStdCustom", newValue) } }
+    var pagesCustomChecked: Bool { get { rd("pagesCustomChecked", false) } set { put("pagesCustomChecked", newValue) } }
 
     // Thermalling
     var thermalMode: String { get { rd("thermalMode", "BUBBLES") } set { put("thermalMode", newValue) } }
