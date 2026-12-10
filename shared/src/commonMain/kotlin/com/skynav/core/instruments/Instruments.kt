@@ -493,7 +493,6 @@ object Pages {
         val next = TileGrid.matchSize(page.map { cellsOf(it) }, sel, GRID_COLS, GRID_ROWS)
         return page.mapIndexed { i, t -> t.onCells(next[i]) }
     }
-    /** Tiles picked in "Add tiles", side by side three to a row (as Android). */
     /** Narrowest tile in grid columns (see [gridMinCols]). */
     var minCols: Int
         get() = gridMinCols
@@ -508,7 +507,6 @@ object Pages {
         val perRow = (GRID_COLS / c).coerceAtLeast(1)
         return insts.mapIndexed { k, inst -> TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG)
             .onCells(GridBlock((k % perRow) * c, (12 + (k / perRow) * r).coerceAtMost(GRID_ROWS - r), c, r)) }
-    }
     }
     /** The name under a tile's value: "Altitude"-style capitalised label; L/D and netto name their averaging time. */
     fun tileName(inst: Inst, d: FlightData): String = when (inst) {
