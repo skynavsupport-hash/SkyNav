@@ -357,6 +357,9 @@ const val GRID_COLS = 48
  *  8 columns 6 across: sizes go up in half the earlier steps. Old layouts (12 or 24 columns) keep their places and sizes
  *  exactly, as every old column is a whole number of new ones. */
 const val MIN_COLS = 6
+/** The narrowest tile allowed now: [MIN_COLS] in portrait; in landscape the same width on the screen, so fewer
+ *  columns (a tile laid out in portrait keeps its size there instead of growing to 6 columns). Set by the tile view. */
+var gridMinCols = MIN_COLS
 const val GRID_ROWS = 40
 private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
@@ -371,7 +374,7 @@ var gridTopRows = 0
 typealias Cells = com.skynav.core.GridBlock
 
 fun cellsOf(t: TileSpec): Cells {
-    val cols = kotlin.math.round((t.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS)
+    val cols = kotlin.math.round((t.w + 2 * GM_X) / GW).toInt().coerceIn(gridMinCols, GRID_COLS)
     val rows = kotlin.math.round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS + gridTopRows)
     val col = kotlin.math.round((t.x - GM_X) / GW).toInt().coerceIn(0, GRID_COLS - cols)
     val row = kotlin.math.round((t.y - GM_Y) / GH).toInt().coerceIn(-gridTopRows, GRID_ROWS - rows)
@@ -385,7 +388,7 @@ fun gridMove(raw: TileSpec): TileSpec { val c = cellsOf(raw); return raw.onCells
 
 /** Resize on the grid from the bottom-right corner: the top-left corner stays where it is. */
 fun gridResize(start: Cells, raw: TileSpec, base: TileSpec): TileSpec {
-    val cols = kotlin.math.round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS - start.col)
+    val cols = kotlin.math.round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(gridMinCols, GRID_COLS - start.col)
     val rows = kotlin.math.round((raw.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS - start.row)
     return base.onCells(start.copy(cols = cols, rows = rows))
 }
@@ -513,6 +516,8 @@ fun FreeTiles(
     topRoom: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val ownPage = remember(profile) { mutableIntStateOf(profile.startPage) }
+    // new tiles: 8×10 in landscape (not the split screen's panel), 16×4 in portrait
+    val wideNow = !cardEdge && androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
     var page by (pageState ?: ownPage)
     var work by remember(layout, editing) { mutableStateOf(layout) }
     val pagesNow = if (editing) work else layout
@@ -551,6 +556,9 @@ fun FreeTiles(
         val H = constraints.maxHeight - top          // the area tile positions are fractions of
         val topRows = if (H > 0f) kotlin.math.floor(top / (H / GRID_ROWS)).toInt() else 0
         gridTopRows = topRows
+        // landscape: the narrowest tile as wide on the screen as in portrait (fewer columns), so a portrait layout keeps
+        // its sizes when edited here (it grew to 6 columns as soon as editing began)
+        gridMinCols = if (W > constraints.maxHeight) kotlin.math.floor(MIN_COLS * constraints.maxHeight / W).toInt().coerceIn(3, MIN_COLS) else MIN_COLS
         val tiles = (if (editing) work else layout).getOrElse(page) { emptyList() }
 
         fun update(i: Int, t: TileSpec) {
@@ -793,8 +801,14 @@ fun FreeTiles(
             confirmButton = {
                 if (idx < 0) TextButton(enabled = chosen.isNotEmpty(), onClick = {
                     remember0()
+                    // the size of the page's last tile, else 8×10 in landscape and 16×4 in portrait (16×4 came out long
+                    // and flat in landscape), side by side below the others' usual spot
+                    val last = work[page].lastOrNull()?.let { cellsOf(it) }
+                    val c = last?.cols ?: if (wideNow) 8 else 16
+                    val r = last?.rows ?: if (wideNow) 10 else 4
+                    val perRow = (GRID_COLS / c).coerceAtLeast(1)
                     val add = chosen.mapIndexed { k, inst ->
-                        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % 3) * 16, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 16, 4)) }
+                        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % perRow) * c, (12 + (k / perRow) * r).coerceAtMost(GRID_ROWS - r), c, r)) }
                     work = work.mapIndexed { pi, p -> if (pi != page) p else p + add }
                     chosen.clear(); picking = null
                 }) { Text(if (chosen.isEmpty()) "Add" else "Add ${chosen.size}") }

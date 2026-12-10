@@ -233,6 +233,10 @@ struct InstrumentPagesView: View {
             let base = CGSize(width: geo.size.width, height: max(geo.size.height - top, 1))
             let topRows = Int(floor(top / (base.height / CGFloat(Pages.shared.gridRows))))
             let _ = { Pages.shared.topRows = Int32(topRows) }()
+            // landscape: the narrowest tile as wide on the screen as in portrait (fewer columns), so a portrait layout
+            // keeps its sizes when edited there
+            let _ = { Pages.shared.minCols = geo.size.width > geo.size.height
+                ? Int32(max(3, min(6, Int(floor(6 * geo.size.height / geo.size.width))))) : 6 }()
             let selCells: GridBlock? = (extra.isEmpty ? selected : nil).flatMap { tiles.indices.contains($0) ? Pages.shared.cells(t: tiles[$0]) : nil }
             ZStack(alignment: .topLeading) {
                 Color.clear.allowsHitTesting(false)
@@ -393,7 +397,7 @@ struct InstrumentPagesView: View {
     private func pick(_ insts: [Inst]) {
         guard let idx = picking, work.indices.contains(page) else { picking = nil; return }
         saveUndo()
-        if idx < 0 { work[page] += Pages.shared.addTiles(insts: insts) }
+        if idx < 0 { work[page] += Pages.shared.addTiles(insts: insts, page: work[page], wide: UIScreen.main.bounds.width > UIScreen.main.bounds.height) }
         else if let inst = insts.first, work[page].indices.contains(idx) { work[page][idx] = Pages.shared.withInstrument(t: work[page][idx], inst: inst) }
         picking = nil
     }

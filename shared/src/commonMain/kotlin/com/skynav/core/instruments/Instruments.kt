@@ -339,6 +339,9 @@ const val GRID_COLS = 48
  *  8 columns 6 across: sizes go up in half the earlier steps. Old layouts (12 or 24 columns) keep their places and sizes
  *  exactly, as every old column is a whole number of new ones. */
 const val MIN_COLS = 6
+/** The narrowest tile allowed now: [MIN_COLS] in portrait; in landscape the same width on the screen, so fewer
+ *  columns (a tile laid out in portrait keeps its size there instead of growing to 6 columns). Set by the tile view. */
+var gridMinCols = MIN_COLS
 const val GRID_ROWS = 40
 private const val GM_X = 0.004f
 private const val GM_Y = 0.003f
@@ -353,7 +356,7 @@ var gridTopRows = 0
 typealias Cells = GridBlock
 
 fun cellsOf(t: TileSpec): Cells {
-    val cols = round((t.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS)
+    val cols = round((t.w + 2 * GM_X) / GW).toInt().coerceIn(gridMinCols, GRID_COLS)
     val rows = round((t.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS + gridTopRows)
     val col = round((t.x - GM_X) / GW).toInt().coerceIn(0, GRID_COLS - cols)
     val row = round((t.y - GM_Y) / GH).toInt().coerceIn(-gridTopRows, GRID_ROWS - rows)
@@ -367,7 +370,7 @@ fun gridMove(raw: TileSpec): TileSpec { val c = cellsOf(raw); return raw.onCells
 
 /** Resize on the grid from the bottom-right corner: the top-left corner stays where it is. */
 fun gridResize(start: Cells, raw: TileSpec, base: TileSpec): TileSpec {
-    val cols = round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(MIN_COLS, GRID_COLS - start.col)
+    val cols = round((raw.w + 2 * GM_X) / GW).toInt().coerceIn(gridMinCols, GRID_COLS - start.col)
     val rows = round((raw.h + 2 * GM_Y) / GH).toInt().coerceIn(2, GRID_ROWS - start.row)
     return base.onCells(start.copy(cols = cols, rows = rows))
 }
@@ -491,8 +494,21 @@ object Pages {
         return page.mapIndexed { i, t -> t.onCells(next[i]) }
     }
     /** Tiles picked in "Add tiles", side by side three to a row (as Android). */
-    fun addTiles(insts: List<Inst>): List<TileSpec> = insts.mapIndexed { k, inst ->
-        TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(GridBlock((k % 3) * 16, (12 + (k / 3) * 4).coerceAtMost(GRID_ROWS - 4), 16, 4))
+    /** Narrowest tile in grid columns (see [gridMinCols]). */
+    var minCols: Int
+        get() = gridMinCols
+        set(v) { gridMinCols = v }
+
+    /** New tiles, side by side below the others' usual spot: the size of the page's last tile, else 8×10 in landscape
+     *  and 16×4 in portrait (in landscape 16×4 came out long and flat). */
+    fun addTiles(insts: List<Inst>, page: List<TileSpec> = emptyList(), wide: Boolean = false): List<TileSpec> {
+        val last = page.lastOrNull()?.let { cellsOf(it) }
+        val c = last?.cols ?: if (wide) 8 else 16
+        val r = last?.rows ?: if (wide) 10 else 4
+        val perRow = (GRID_COLS / c).coerceAtLeast(1)
+        return insts.mapIndexed { k, inst -> TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG)
+            .onCells(GridBlock((k % perRow) * c, (12 + (k / perRow) * r).coerceAtMost(GRID_ROWS - r), c, r)) }
+    }
     }
     /** The name under a tile's value: "Altitude"-style capitalised label; L/D and netto name their averaging time. */
     fun tileName(inst: Inst, d: FlightData): String = when (inst) {
