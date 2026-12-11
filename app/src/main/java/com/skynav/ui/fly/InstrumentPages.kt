@@ -518,6 +518,7 @@ fun FreeTiles(
     /** The top bar's height: tiles may go up there too (under its buttons); positions count from below it. */
     topRoom: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
+    val ctx0 = androidx.compose.ui.platform.LocalContext.current
     val ownPage = remember(profile) { mutableIntStateOf(profile.startPage) }
     // new tiles: 8×10 in landscape (not the split screen's panel), 16×4 in portrait
     val wideNow = !cardEdge && androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
@@ -545,6 +546,30 @@ fun FreeTiles(
     // Undo: every change (move, resize, add, delete, change, pages, Reset) first saves the layout as it was
     var history by remember(editing) { mutableStateOf(listOf<PageLayout>()) }
     fun remember0() { history = (history + listOf(work)).takeLast(50) }
+    // Share pages with other pilots (a small text file) and bring theirs in: added as new pages or replacing yours
+    var imported by remember { mutableStateOf<PageLayout?>(null) }
+    val importer = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching { ctx0.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }.getOrNull()
+        val p = text?.takeIf { it.length < 200_000 }?.let { com.skynav.core.instruments.Pages.fromShare(it) }
+            ?.let { parsePages(com.skynav.core.instruments.Pages.write(it)) }   // the same text format on both apps
+        if (p == null) android.widget.Toast.makeText(ctx0, "No SkyNav pages in that file", android.widget.Toast.LENGTH_LONG).show()
+        imported = p
+    }
+    imported?.let { p ->
+        AlertDialog(
+            onDismissRequest = { imported = null },
+            title = { Text("Import ${p.size} page${if (p.size == 1) "" else "s"}") },
+            text = { Text("Add them after your pages, or replace all your pages with them? (Until you tap Done, ↶ Undo brings yours back.)") },
+            confirmButton = { TextButton(onClick = {
+                remember0(); work = work + p; page = work.size - p.size; clearSel(); imported = null }) { Text("Add") } },
+            dismissButton = { Row {
+                TextButton(onClick = { remember0(); work = p; page = 0; clearSel(); imported = null }) { Text("Replace all", color = Sky.strongSink) }
+                TextButton(onClick = { imported = null }) { Text("Cancel") }
+            } },
+        )
+    }
     var resizing by remember { mutableStateOf(false) }
 
     val flying = d.phase == com.skynav.core.FlightPhase.FLYING
@@ -735,6 +760,9 @@ fun FreeTiles(
                 onOpacityAll = { a -> work = work.map { p -> p.map { it.copy(bg = a) } } },
                 onAddPage = { remember0(); work = work + listOf(emptyList()); page = work.lastIndex; clearSel() },
                 onReset = { remember0(); work = profile.defaults(); page = 0; clearSel() },
+                onDuplicatePage = { remember0(); work = work.take(page + 1) + listOf(work[page]) + work.drop(page + 1); page += 1; clearSel() },
+                onSharePages = { sharePages(ctx0, work, if (cardEdge) "split" else if (wideNow) "landscape" else "portrait") },
+                onImportPages = { importer.launch(arrayOf("*/*")) },
                 canUndo = history.isNotEmpty(),
                 onGrid = { op ->
                     selected?.takeIf { extra.isEmpty() }?.let { s ->
@@ -869,6 +897,7 @@ private fun EditBar(
     onGrid: ((List<Cells>, Int) -> List<Cells>) -> Unit = {},
     busy: Boolean = false,
     page: Int = 0, pages: Int = 1, onPage: (Int) -> Unit = {},
+    onDuplicatePage: () -> Unit = {}, onSharePages: () -> Unit = {}, onImportPages: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // ‹ 2/3 ›: changes the page while editing (the page arrows on the sides are hidden then)
@@ -961,6 +990,12 @@ private fun EditBar(
         if (selected == null) {
             Text("Tap a tile to select it, then drag near its top-left corner to move it or near its bottom-right corner to resize it · tiles snap to the grid",
                 color = Sky.dim, fontSize = 12.sp)
+            // copy this page; share all pages with other pilots, or bring in theirs
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDuplicatePage) { Text("⧉ Duplicate page") }
+                TextButton(onClick = onSharePages) { Text("↗ Share pages") }
+                TextButton(onClick = onImportPages) { Text("↘ Import pages") }
+            }
             var all by remember { mutableFloatStateOf(0f) }
             if (!roomy()) {
                 // large system font / display size: slider on its own row, or the buttons squeeze it to nothing
@@ -1023,5 +1058,22 @@ private fun HandleDot(move: Boolean, modifier: Modifier = Modifier) {
             val d = 0.7071f; val l = 6.5.dp.toPx()
             arrow(d, d, l); arrow(-d, -d, l)
         }
+    }
+}
+
+/** All pages as a small text file, to the share sheet (WhatsApp, mail…); another pilot opens it with Import pages. */
+private fun sharePages(ctx: android.content.Context, p: PageLayout, shape: String) {
+    runCatching {
+        val dir = java.io.File(ctx.cacheDir, "share").apply { mkdirs() }
+        val f = java.io.File(dir, "SkyNav pages.txt")
+        f.writeText("SkyNav pages 1 $shape\n${writePages(p)}\n")   // as shared Pages.shareText (the iPhone app)
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            putExtra(android.content.Intent.EXTRA_SUBJECT, "SkyNav pages")
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(android.content.Intent.createChooser(send, "Share pages").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

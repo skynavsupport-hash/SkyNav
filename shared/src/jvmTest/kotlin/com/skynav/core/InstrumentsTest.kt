@@ -8,6 +8,7 @@ import com.skynav.core.instruments.writePages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.skynav.core.instruments.Pages
 import java.io.File
 
 class InstrumentsTest {
@@ -42,5 +43,23 @@ class InstrumentsTest {
         assertEquals(writePages(p), writePages(parsePages(writePages(p))))
         assertEquals(2, p.size)
         assertEquals(writePages(standardPages()), writePages(parsePages("old-format-without-positions")))
+    }
+
+    @Test fun sharedPagesComeBackTheSame() {
+        val p = standardPages()
+        val text = Pages.shareText(p, "landscape")
+        assertEquals("landscape", Pages.shareShape(text))
+        assertEquals(writePages(p), writePages(Pages.fromShare(text)!!))
+        assertEquals(null, Pages.fromShare("hello"))
+        // a newer app's instrument this one doesn't know is just left out
+        val q = Pages.fromShare("SkyNav pages 1 portrait\nNOT_AN_INST@0,0,0.5,0.1,0;${Inst.entries.first().name}@0.5,0,0.5,0.1,0\n")!!
+        assertEquals(1, q.single().size)
+    }
+
+    @Test fun duplicatedPageComesRightAfter() {
+        val p = standardPages()
+        val d = Pages.duplicated(p, 0)
+        assertEquals(p.size + 1, d.size)
+        assertEquals(writePages(listOf(p[0])), writePages(listOf(d[1])))
     }
 }

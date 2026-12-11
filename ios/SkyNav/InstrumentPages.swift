@@ -208,6 +208,10 @@ struct InstrumentPagesView: View {
     /// The phone turned (Settings → Display & units → Screen rotation: Automatic): the landscape pages, its own once
     /// arranged there, else the portrait ones fitted to the wide screen (as Android).
     @State private var land = false
+    // share pages with other pilots (a small text file), and bring theirs in: added, or replacing yours
+    @State private var importing = false
+    @State private var imported: [[TileSpec]]?
+    @State private var importFailed = false
     @State private var editLand = false
     private var layout: [[TileSpec]] {
         let portrait = Pages.shared.parse(s: settings.pages)
@@ -264,6 +268,20 @@ struct InstrumentPagesView: View {
                 if l != land { land = l; page = 0; if editing { editing = false; clearSel() } }
             }
         }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText, .text, .data]) { r in
+            guard case .success(let url) = r else { return }
+            let ok = url.startAccessingSecurityScopedResource()
+            defer { if ok { url.stopAccessingSecurityScopedResource() } }
+            let text = (try? Data(contentsOf: url)).flatMap { $0.count < 200_000 ? String(data: $0, encoding: .utf8) : nil }
+            if let t = text, let p = Pages.shared.fromShare(text: t) { imported = p } else { importFailed = true }
+        }
+        .alert("No SkyNav pages in that file", isPresented: $importFailed) { Button("OK", role: .cancel) {} }
+        .alert("Import \(imported?.count ?? 0) page\((imported?.count ?? 0) == 1 ? "" : "s")",
+               isPresented: Binding(get: { imported != nil }, set: { if !$0 { imported = nil } })) {
+            Button("Add") { if let p = imported { saveUndo(); work += p; page = work.count - p.count; clearSel() }; imported = nil }
+            Button("Replace all", role: .destructive) { if let p = imported { saveUndo(); work = p; page = 0; clearSel() }; imported = nil }
+            Button("Cancel", role: .cancel) { imported = nil }
+        } message: { Text("Add them after your pages, or replace all your pages with them? (Until you tap Done, ↶ Undo brings yours back.)") }
         .onChange(of: engine.editLayoutRequested) { req in
             if req { startEditing(nil); engine.editLayoutRequested = false }
         }
@@ -431,6 +449,15 @@ struct InstrumentPagesView: View {
             work = work.map { $0.map { Pages.shared.withBackground(t: $0, bg: a) } }
         case .addPage:
             saveUndo(); work.append([]); page = work.count - 1; clearSel()
+        case .duplicatePage:
+            guard work.indices.contains(p) else { return }
+            saveUndo(); work = Pages.shared.duplicated(p: work, index: Int32(p)); page = p + 1; clearSel()
+        case .sharePages:
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent("SkyNav pages.txt")
+            try? Pages.shared.shareText(p: work, shape: land ? "landscape" : "portrait").write(to: u, atomically: true, encoding: .utf8)
+            presentShare([u])
+        case .importPages:
+            importing = true
         case .reset:
             saveUndo(); work = Pages.shared.standard(); page = 0; clearSel()
         case .matchSize:
@@ -548,7 +575,8 @@ private struct HandleDot: View {
 
 /// The edit bar, as Android's: movable (drag the handle strip), can be minimised; both kept for the next edit.
 private struct EditBar: View {
-    enum Action { case add, change, delete, deletePage, addPage, reset, done, undo, matchSize, opacity(Float), opacityAll(Float) }
+    enum Action { case add, change, delete, deletePage, addPage, reset, done, undo, matchSize, opacity(Float), opacityAll(Float),
+                  duplicatePage, sharePages, importPages }
     let selected: TileSpec?
     let canUndo: Bool
     let busy: Bool
@@ -646,6 +674,14 @@ private struct EditBar: View {
             } else {
                 Text("Tap a tile to select it, then drag near its top-left corner to move it or near its bottom-right corner to resize it · tiles snap to the grid")
                     .font(.system(size: 12)).foregroundStyle(Sky.dim)
+                // copy this page; share all pages with other pilots, or bring in theirs
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) {
+                        Button("⧉ Duplicate page") { onAction(.duplicatePage) }
+                        Button("↗ Share pages") { onAction(.sharePages) }
+                        Button("↘ Import pages") { onAction(.importPages) }
+                    }
+                }
                 HStack {
                     Text("All backgrounds").font(.system(size: 13)).foregroundStyle(Sky.text)
                     Slider(value: Binding(get: { Double(all) }, set: { all = Float($0); onAction(.opacityAll(Float($0))) }), in: 0...1)
@@ -744,4 +780,15 @@ struct InstrumentPicker: View {
         }
         .listRowBackground(inst.name == current || ticked ? Sky.accent.opacity(0.15) : Color.clear)
     }
+}
+
+/// The share sheet (WhatsApp, mail, AirDrop…) for these files, over whatever is on screen.
+func presentShare(_ items: [Any]) {
+    guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
+    var top = root
+    while let p = top.presentedViewController { top = p }
+    let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    vc.popoverPresentationController?.sourceView = top.view
+    vc.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
+    top.present(vc, animated: true)
 }

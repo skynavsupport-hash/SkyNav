@@ -452,6 +452,31 @@ object Pages {
     fun adapt(p: List<List<TileSpec>>, srcW: Double, srcH: Double, dstW: Double, dstH: Double): List<List<TileSpec>> =
         adaptPages(p, srcW.toFloat(), srcH.toFloat(), dstW.toFloat(), dstH.toFloat())
     fun write(p: List<List<TileSpec>>): String = writePages(p)
+
+    // ---- sharing a page arrangement with other pilots: a small text file
+    // "SkyNav pages 1 portrait" on the first line, the pages (as saved) on the second
+    private const val SHARE_HEAD = "SkyNav pages 1"
+    /** [p] as a file to share; [shape]: portrait, landscape or split (where it was arranged). */
+    fun shareText(p: List<List<TileSpec>>, shape: String): String = "$SHARE_HEAD $shape\n${writePages(p)}\n"
+    /** The pages in a shared file (or pasted text); null if there are none in it. Unknown instruments are left out. */
+    fun fromShare(text: String): List<List<TileSpec>>? {
+        val line = text.lineSequence().map { it.trim() }.firstOrNull { it.contains('@') && !it.startsWith(SHARE_HEAD) } ?: return null
+        val p = line.split('|').map { page ->
+            page.split(';').mapNotNull { t ->
+                val inst = Inst.parse(t.substringBefore('@')) ?: return@mapNotNull null
+                val n = t.substringAfter('@').split(',').mapNotNull { it.toFloatOrNull() }
+                if (n.size < 4) null
+                else TileSpec(inst, n[0].coerceIn(0f, 1f), n[1].coerceIn(0f, 1f), n[2].coerceIn(0.01f, 1f), n[3].coerceIn(0.01f, 1f),
+                    n.getOrElse(4) { 0f }.coerceIn(0f, 1f))
+            }
+        }.filter { it.isNotEmpty() }
+        return p.ifEmpty { null }
+    }
+    /** Where the shared file was arranged (portrait, landscape, split), or "". */
+    fun shareShape(text: String): String = text.lineSequence().firstOrNull { it.startsWith(SHARE_HEAD) }?.removePrefix(SHARE_HEAD)?.trim().orEmpty()
+    /** [p] with a copy of page [index] right after it. */
+    fun duplicated(p: List<List<TileSpec>>, index: Int): List<List<TileSpec>> =
+        if (index !in p.indices) p else p.subList(0, index + 1) + listOf(p[index]) + p.subList(index + 1, p.size)
     /** Every instrument, in picker order (grouped). */
     fun instruments(): List<Inst> = InstGroup.entries.flatMap { g -> Inst.entries.filter { it.group == g } }
     fun groups(): List<InstGroup> = InstGroup.entries.toList()
