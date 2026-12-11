@@ -110,7 +110,10 @@ object SideProfile {
                     val g = gnd[j] ?: continue
                     if (g >= crestG) { crestG = g; crestI = j }
                 }
-                if (crestG - g0 < 40.0) {
+                // the lowest ground in the last km before it: up a slope or a face, the line meets ground well above that
+                var lowBefore = g0
+                for (j in 0 until i0) { val g = gnd[j] ?: continue; if (dist[j] >= imp - 1000) lowBefore = minOf(lowBefore, g) }
+                if (crestG - lowBefore < 40.0) {
                     landsAt = imp
                     // how well you clear the hill tops before it (local highs, not the last 300 m before touchdown)
                     minClear = null; minAt = null
