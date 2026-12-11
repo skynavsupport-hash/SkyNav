@@ -75,11 +75,11 @@ class HillAheadTest {
     @Test fun onHillsFromTheTerrainAround() {
         val flat = GroundElevation { _, _ -> 600.0 }
         assertEquals(false, SideProfile.onHills(flat, 18.76, 73.55))
-        // a slope rising 75 m in 500 m to the east (and falling 75 m to the west)
-        val slope = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.15 }
+        // a slope rising 75 m in 300 m to the east (and falling 75 m to the west)
+        val slope = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.25 }
         assertEquals(true, SideProfile.onHills(slope, 18.76, 73.55))
-        // 45 m above the lowest ground within 500 m: off when coming from flat, still on when already on hills (margin)
-        val gentle = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.09 }
+        // 51 m above the lowest ground within 300 m: off when coming from flat, still on when already on hills (margin)
+        val gentle = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.17 }
         assertEquals(false, SideProfile.onHills(gentle, 18.76, 73.55))
         assertEquals(true, SideProfile.onHills(gentle, 18.76, 73.55, wasHills = true))
         assertEquals(null, SideProfile.onHills(GroundElevation { _, _ -> null }, 18.76, 73.55))

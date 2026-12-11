@@ -177,7 +177,8 @@ object SideProfile {
 
     /**
      * On a hill, not over flat ground: the ground under you stands at least [relief] m above the lowest ground within
-     * [radius] m (17 points: here and two rings of 8). The landing zone (fields within glide, the zoom to them, the
+     * [radius] m (17 points: here and two rings of 8; 300 m and 60 m since the 500 m / 50 m first try still came on
+     * only at 60 m AGL over gently falling ground). The landing zone (fields within glide, the zoom to them, the
      * satellite map) stays off there: low on a slope or a ridge top you're soaring or working a thermal off it, not
      * choosing a field. Over the flat at the foot of a hill the ground under you is about the lowest around, so the
      * landing zone shows (Dec 2026: it used to go by all the relief around, and stayed off down to 17 m near Kamshet's
@@ -185,7 +186,7 @@ object SideProfile {
      * Null: the terrain isn't loaded yet.
      */
     fun onHills(ground: GroundElevation, lat: Double, lon: Double, wasHills: Boolean = false,
-                radius: Double = 500.0, relief: Double = 50.0): Boolean? {
+                radius: Double = 300.0, relief: Double = 60.0): Boolean? {
         val here = ground.at(lat, lon) ?: return null
         var lo = Double.MAX_VALUE; var n = 0
         fun add(la: Double, lo2: Double) { ground.at(la, lo2)?.let { lo = minOf(lo, it); n++ } }

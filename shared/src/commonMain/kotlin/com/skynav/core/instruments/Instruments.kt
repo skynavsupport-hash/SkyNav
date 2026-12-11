@@ -172,7 +172,8 @@ enum class Inst(val label: String, val group: InstGroup, val title: String, val 
         CLOCK -> UtcDate.parts((if (d.timeMs > 0) d.timeMs else currentTimeMillis()) + tzOffsetMin * 60_000L).let { Shown(fmt("%02d:%02d", it.hour, it.minute), "") }
         // While a "Go to" is set it takes over the NEXT TP tile (like SeeYou's goto)
         NEXT_DIST -> d.goTo?.let { dShown(it.distance, Tone.ACCENT) }
-            ?: if (d.task.active) dShown(d.task.distanceToNext) else Shown("--", "")
+            // after goal there's no next turnpoint (it showed the distance back to the goal line, Dec 2026)
+            ?: if (d.task.active && !d.task.goalReached) dShown(d.task.distanceToNext) else Shown("--", "")
         GOTO_DIST -> d.goTo?.let {
             val rel = ((it.bearing - d.track) % 360 + 360) % 360
             Fmt.dist(it.distance).let { (v, u) -> Shown("${"↑↗→↘↓↙←↖"[(((rel + 22.5) / 45).toInt()) % 8]} $v", u, Tone.ACCENT) }

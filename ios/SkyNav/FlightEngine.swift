@@ -555,7 +555,7 @@ final class FlightEngine: ObservableObject {
             if key != landHillsKey {
                 landHillsKey = key
                 landHills = SideProfile.shared.onHills(ground: ground, lat: d.lat, lon: d.lon, wasHills: landHills,
-                                                       radius: 500, relief: 50)?.boolValue ?? false
+                                                       radius: 300, relief: 60)?.boolValue ?? false
             }
             if landHills { on = false }
         }
