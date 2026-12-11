@@ -78,6 +78,7 @@ class FlightService : LifecycleService() {
     private var lastCeilingTone = 0L
     private var lastAirspaceToneMs = 0L
     private var lastAirspaceSaidMs = 0L
+    private var lastCeilingSaid = 0L
 
     private val app get() = application as SkyNavApp
 
@@ -459,6 +460,11 @@ class FlightService : LifecycleService() {
             if (state > ceilingState || (state == 2 && nowMs - lastCeilingTone > 5_000)) {
                 tg.startTone(if (state == 2) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP, if (state == 2) 500 else 200)
                 lastCeilingTone = nowMs
+            }
+            // above it: spoken too, as for airspace (when it's crossed, then once a minute)
+            if (state == 2 && (ceilingState < 2 || nowMs - lastCeilingSaid > 60_000)) {
+                speak("Above the ceiling, ${com.skynav.core.Units.alt(-margin)} ${if (com.skynav.core.Units.alt.label == "ft") "feet" else "metres"} over.", always = true)
+                lastCeilingSaid = nowMs
             }
             ceilingState = state
         }
@@ -879,7 +885,7 @@ class FlightService : LifecycleService() {
             com.skynav.service.TaskEvent.Kind.STARTED -> "Task started"
             com.skynav.service.TaskEvent.Kind.ESS -> "End of speed section"
             com.skynav.service.TaskEvent.Kind.GOAL -> "Goal. Task completed"
-            else -> null
+            com.skynav.service.TaskEvent.Kind.TAGGED -> "${task.points[idx].waypoint.name} tagged"
         }
         words?.let { w -> handler.postDelayed({ speak(w) }, if (goal) 2700L else 900L) }
         if (goal) {

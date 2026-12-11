@@ -91,7 +91,7 @@ final class FlightEngine: ObservableObject {
     private var trafficCfg = AppSettings.shared.trafficSettings()
     private var ceilingM = 0.0, ceilingWarnM = 100.0
     private var ceilingState = 0, lastCeilingToneMs: Int64 = 0
-    private var lastAirspaceAlert: Int32 = -1, lastAirspaceToneMs: Int64 = 0, lastAirspaceSaidMs: Int64 = 0
+    private var lastAirspaceAlert: Int32 = -1, lastAirspaceToneMs: Int64 = 0, lastAirspaceSaidMs: Int64 = 0, lastCeilingSaidMs: Int64 = 0
     private var responseLevel: Int32 = -1
     private var testUntilMs: Int64 = 0
     private var lastReadoutMs: Int64 = 0
@@ -587,6 +587,12 @@ final class FlightEngine: ObservableObject {
                 if state == 2 { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
                 lastCeilingToneMs = now
             }
+            // above it: spoken too, as for airspace (when it's crossed, then once a minute)
+            if state == 2 && (ceilingState < 2 || now - lastCeilingSaidMs > 60_000) {
+                let t = "Above the ceiling, \(Fmt.shared.alt(m: -margin)) \(Fmt.shared.altU == "ft" ? "feet" : "metres") over."
+                DispatchQueue.main.async { self.voice.say(t) }
+                lastCeilingSaidMs = now
+            }
             ceilingState = state
         }
         let alert = d.airspaceWarnings.first?.alert
@@ -676,7 +682,8 @@ final class FlightEngine: ObservableObject {
         let ev = TaskEventInfo(kind: kind, name: task.points[idx].waypoint.name,
                                nextName: goal ? nil : d.task.nextName, nextDistance: goal ? nil : d.task.distanceToNext,
                                speedSectionSec: d.task.speedSectionSeconds?.int64Value, atMs: nowMs())
-        let words: String? = kind == .started ? "Task started" : (kind == .ess ? "End of speed section" : (goal ? "Goal. Task completed" : nil))
+        let words: String? = kind == .started ? "Task started" : (kind == .ess ? "End of speed section"
+            : (goal ? "Goal. Task completed" : "\(task.points[idx].waypoint.name) tagged"))
         DispatchQueue.main.async {
             self.taskEvent = ev
             if goal {

@@ -646,6 +646,11 @@ fun FlyScreen(
             if (compact || wideTop) SpeakerButton(onLongClick = { readoutPick = true }) { readOut() }
             // landscape: the compass needle up here too, so the corners below stay free (+/− go to the right)
             if (wideTop) MapNeedle()
+            // landscape: + and − up here too (plenty of room)
+            if (wideTop && settings.zoomButtons) {
+                TopIcon(androidx.compose.material.icons.Icons.Rounded.Add, "Zoom in") { MapZoomNudge.nudge(1.0) }
+                TopIcon(androidx.compose.material.icons.Icons.Rounded.Remove, "Zoom out") { MapZoomNudge.nudge(-1.0) }
+            }
             MicButton(vListening, settings.zelloHold, btTalking, onTap = { micTapped() })
             TopIcon(Icons.Outlined.Layers, "Map layers") { showLayers = true }
         }
@@ -656,7 +661,7 @@ fun FlyScreen(
                 StatusDot(Fmt.duration(data.flightSeconds), Sky.accent) }
             // + / − zoom (gloves, stylus): on the left edge below ☰, the same round buttons as the others
             // (landscape: on the right edge, where 🔊 and the needle are in portrait)
-            if (settings.zoomButtons) Column(Modifier.align(if (wideTop) Alignment.TopEnd else Alignment.TopStart)) {
+            if (settings.zoomButtons && !wideTop) Column(Modifier.align(Alignment.TopStart)) {
                 TopIcon(androidx.compose.material.icons.Icons.Rounded.Add, "Zoom in") { MapZoomNudge.nudge(1.0) }
                 TopIcon(androidx.compose.material.icons.Icons.Rounded.Remove, "Zoom out") { MapZoomNudge.nudge(-1.0) }
             }

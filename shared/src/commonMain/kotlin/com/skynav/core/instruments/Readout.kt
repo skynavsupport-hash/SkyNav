@@ -19,6 +19,9 @@ object Readout {
         val s = runCatching { i.show(d, null, tzOffsetMin) }.getOrNull() ?: return null
         var v = s.value.filter { it.isLetterOrDigit() || it in ".:+-−" }.trim()
         if (v.isEmpty() || v == "--") return when (i) { Inst.FAI_CLOSE -> if ("✓" in s.value) "Triangle closed" else null; else -> null }
+        // under the ground (a GPS or terrain error): "Below ground 80 metres", not "Above ground -80 metres"
+        if (i == Inst.AGL && (v.startsWith("-") || v.startsWith("−")))
+            return listOf("Below ground", v.drop(1), unitWords(s.unit)).filter { it.isNotBlank() }.joinToString(" ")
         val climb = i in CLIMBS
         v = when {
             climb && v.startsWith("-") || climb && v.startsWith("−") -> "down " + v.drop(1)

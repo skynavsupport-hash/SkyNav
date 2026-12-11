@@ -62,7 +62,7 @@ struct FlyView: View {
                     }
                     // + / − zoom (gloves, stylus): on the left edge below ☰, the same round buttons as the others
                     // (landscape: on the right edge, where 🔊 and the needle are in portrait)
-                    if settings.zoomButtons {
+                    if settings.zoomButtons && !wideTop {
                         VStack(spacing: 0) {
                             GlassButton(system: "plus") { MapZoomNudge.nudge(1) }.accessibilityLabel("Zoom in")
                             GlassButton(system: "minus") { MapZoomNudge.nudge(-1) }.accessibilityLabel("Zoom out")
@@ -198,6 +198,11 @@ struct FlyView: View {
                     if settings.readoutInsts.isEmpty { sheet = .readout } else if !engine.readOut() { noReadout = true }
                 }
                 NeedleLayer(cam: mapHandle.cam, northUp: settings.northUp) { settings.northUp.toggle(); follow = true }
+                // landscape: + and − up here too (plenty of room)
+                if settings.zoomButtons {
+                    GlassButton(system: "plus") { MapZoomNudge.nudge(1) }.accessibilityLabel("Zoom in")
+                    GlassButton(system: "minus") { MapZoomNudge.nudge(-1) }.accessibilityLabel("Zoom out")
+                }
             }
             GlassButton(system: engine.voice.listening ? "mic.slash.fill" : "mic.fill",
                         background: engine.voice.listening ? Sky.c(0xD32F2F) : nil) { engine.voice.toggle() }

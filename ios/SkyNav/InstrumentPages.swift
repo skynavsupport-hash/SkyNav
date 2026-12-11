@@ -269,8 +269,8 @@ struct InstrumentPagesView: View {
         .onChange(of: engine.pageRequest?.n) { _ in voicePage() }
         .sheet(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } })) {
             InstrumentPicker(adding: (picking ?? -1) < 0,
-                             current: currentPicked, onPage: Set(pageTiles.map { $0.inst.name }), pageOf: pageOfOthers) { insts in
-                pick(insts)
+                             current: currentPicked, onPage: Set(pageTiles.map { $0.inst.name }), pageOf: pageOfOthers) { insts, off in
+                pick(insts, remove: off)
             }
         }
     }
@@ -394,9 +394,12 @@ struct InstrumentPagesView: View {
         engine.pageRequest = nil
     }
 
-    private func pick(_ insts: [Inst]) {
+    private func pick(_ insts: [Inst], remove off: Set<String> = []) {
         guard let idx = picking, work.indices.contains(page) else { picking = nil; return }
         saveUndo()
+        // unticked in Add tiles: off the page
+        if idx < 0 && !off.isEmpty { work[page] = work[page].filter { !off.contains($0.inst.name) }; clearSel() }
+        if idx < 0 && insts.isEmpty { picking = nil; return }
         if idx < 0 { work[page] += Pages.shared.addTiles(insts: insts, page: work[page], wide: UIScreen.main.bounds.width > UIScreen.main.bounds.height) }
         else if let inst = insts.first, work[page].indices.contains(idx) { work[page][idx] = Pages.shared.withInstrument(t: work[page][idx], inst: inst) }
         picking = nil
@@ -657,15 +660,17 @@ struct InstrumentPicker: View {
     let current: String?
     let onPage: Set<String>
     let pageOf: [String: Int]
-    let onPick: ([Inst]) -> Void
+    /// The ticked ones to add, and the names of those on the page that were unticked (to take off).
+    let onPick: ([Inst], Set<String>) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var chosen: [Inst] = []
+    @State private var unticked: Set<String> = []
 
     var body: some View {
         NavigationStack {
             List {
                 if adding {
-                    Text("Tick as many as you like, then Add. ✓ = already on this page.").font(.system(size: 12)).foregroundStyle(Sky.dim)
+                    Text("Ticked = on this page. Tick more to add them, untick one to take it off.").font(.system(size: 12)).foregroundStyle(Sky.dim)
                 }
                 ForEach(Pages.shared.groups(), id: \.name) { g in
                     Section {
@@ -682,7 +687,7 @@ struct InstrumentPicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 if adding {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(chosen.isEmpty ? "Add" : "Add \(chosen.count)") { onPick(chosen); dismiss() }.disabled(chosen.isEmpty)
+                        Button(confirmTitle) { onPick(chosen, unticked); dismiss() }.disabled(chosen.isEmpty && unticked.isEmpty)
                     }
                 }
             }
@@ -691,18 +696,27 @@ struct InstrumentPicker: View {
         .preferredColorScheme(Sky.sun ? .light : .dark)
     }
 
+    private var confirmTitle: String {
+        if unticked.isEmpty { return chosen.isEmpty ? "Add" : "Add \(chosen.count)" }
+        return chosen.isEmpty ? "Remove \(unticked.count)" : "Add \(chosen.count), remove \(unticked.count)"
+    }
+
     private func row(_ inst: Inst) -> some View {
-        let ticked = chosen.contains { $0.name == inst.name }
+        // ticked: on this page already (unless unticked here), or picked to add
+        let here = adding && onPage.contains(inst.name)
+        let ticked = chosen.contains { $0.name == inst.name } || (here && !unticked.contains(inst.name))
         return Button {
-            if adding { if ticked { chosen.removeAll { $0.name == inst.name } } else { chosen.append(inst) } }
-            else { onPick([inst]); dismiss() }
+            if adding {
+                if here { if unticked.contains(inst.name) { unticked.remove(inst.name) } else { unticked.insert(inst.name) } }
+                else if ticked { chosen.removeAll { $0.name == inst.name } } else { chosen.append(inst) }
+            }
+            else { onPick([inst], []); dismiss() }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     if adding { Text(ticked ? "☑" : "☐").font(.system(size: 18)).foregroundStyle(ticked ? Sky.accent : Sky.dim) }
                     Text(inst.title).font(.system(size: 16)).foregroundStyle(Sky.text).frame(maxWidth: .infinity, alignment: .leading)
-                    if onPage.contains(inst.name) { Text("✓ on this page").font(.system(size: 11, weight: .bold)).foregroundStyle(Sky.accent) }
-                    else if let p = pageOf[inst.name] { Text("page \(p)").font(.system(size: 11)).foregroundStyle(Sky.dim) }
+                    if !onPage.contains(inst.name), let p = pageOf[inst.name] { Text("page \(p)").font(.system(size: 11)).foregroundStyle(Sky.dim) }
                     Text(inst.label).font(.system(size: 11)).foregroundStyle(Sky.dim)
                 }
                 Text(inst.desc).font(.system(size: 12)).foregroundStyle(Sky.dim)

@@ -537,6 +537,7 @@ fun FreeTiles(
     fun clearSel() { selected = null; extra = emptySet() }
     var picking by remember { mutableStateOf<Int?>(null) } // tile index, -1 = add new
     val chosen = remember { androidx.compose.runtime.mutableStateListOf<Inst>() }   // tiles ticked in "Add tile"
+    val unticked = remember { androidx.compose.runtime.mutableStateListOf<Inst>() } // on the page, unticked there: to take off
     var dragging by remember { mutableStateOf<Int?>(null) }
     // Undo: every change (move, resize, add, delete, change, pages, Reset) first saves the layout as it was
     var history by remember(editing) { mutableStateOf(listOf<PageLayout>()) }
@@ -753,7 +754,7 @@ fun FreeTiles(
 
     picking?.let { idx ->
         AlertDialog(
-            onDismissRequest = { chosen.clear(); picking = null },
+            onDismissRequest = { chosen.clear(); unticked.clear(); picking = null },
             title = { Text(if (idx < 0) "Add tiles" else "Show in this tile") },
             text = {
                 // Grouped (Height, Climb and thermals, …), alphabetical inside each group, with a line
@@ -764,7 +765,7 @@ fun FreeTiles(
                 val pageOf = HashMap<Inst, Int>(); work.forEachIndexed { pi, p -> if (pi != page) p.forEach { pageOf.putIfAbsent(it.inst, pi + 1) } }
                 LazyColumn(Modifier.heightIn(max = 460.dp)) {
                     if (idx < 0) item(key = "hint") {
-                        Text("Tick as many as you like, then Add. ✓ = already on this page.", color = Sky.dim, fontSize = 12.sp)
+                        Text("Ticked = on this page. Tick more to add them, untick one to take it off.", color = Sky.dim, fontSize = 12.sp)
                     }
                     InstGroup.entries.forEach { g ->
                         item(key = "group-" + g.name) {
@@ -772,9 +773,13 @@ fun FreeTiles(
                                 modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
                         }
                         items(Inst.entries.filter { it.group == g }.sortedBy { it.title }, key = { "tile-" + it.name }) { inst ->
-                            val ticked = inst in chosen
+                            // ticked: on this page already (unless unticked here), or picked to add
+                            val ticked = inst in chosen || (idx < 0 && inst in onPage && inst !in unticked)
                             Column(Modifier.fillMaxWidth().clickable {
-                                if (idx < 0) { if (ticked) chosen.remove(inst) else chosen.add(inst) }   // adding: pick several
+                                if (idx < 0) {
+                                    if (inst in onPage) { if (inst in unticked) unticked.remove(inst) else unticked.add(inst) }   // untick: take it off
+                                    else if (inst in chosen) chosen.remove(inst) else chosen.add(inst)                       // tick: add it
+                                }
                                 else {
                                     remember0()
                                     work = work.mapIndexed { pi, p -> if (pi != page) p else p.mapIndexed { ti, old -> if (ti == idx) old.copy(inst = inst) else old } }
@@ -785,10 +790,7 @@ fun FreeTiles(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (idx < 0) Text(if (ticked) "☑ " else "☐ ", color = if (ticked) Sky.accent else Sky.dim, fontSize = 18.sp)
                                     Text(inst.title, color = Sky.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                    when {
-                                        inst in onPage -> Text("✓ on this page  ", color = Sky.accent, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                                        pageOf[inst] != null -> Text("page ${pageOf[inst]}  ", color = Sky.dim, fontSize = 11.sp)
-                                    }
+                                    if (inst !in onPage && pageOf[inst] != null) Text("page ${pageOf[inst]}  ", color = Sky.dim, fontSize = 11.sp)
                                     Text(inst.label, color = Sky.dim, fontSize = 11.sp)
                                 }
                                 Text(inst.desc, color = Sky.dim, fontSize = 12.sp, lineHeight = 15.sp)
@@ -799,8 +801,10 @@ fun FreeTiles(
             },
             // adding: the ticked tiles go in together, side by side three to a row below the others' usual spot
             confirmButton = {
-                if (idx < 0) TextButton(enabled = chosen.isNotEmpty(), onClick = {
+                if (idx < 0) TextButton(enabled = chosen.isNotEmpty() || unticked.isNotEmpty(), onClick = {
                     remember0()
+                    // unticked: off the page
+                    if (unticked.isNotEmpty()) work = work.mapIndexed { pi, p -> if (pi != page) p else p.filter { it.inst !in unticked } }
                     // the size of the page's last tile, else 8×10 in landscape and 16×4 in portrait (16×4 came out long
                     // and flat in landscape), side by side below the others' usual spot
                     val last = work[page].lastOrNull()?.let { cellsOf(it) }
@@ -810,10 +814,15 @@ fun FreeTiles(
                     val add = chosen.mapIndexed { k, inst ->
                         TileSpec(inst, 0f, 0f, 0f, 0f, TILE_BG).onCells(Cells((k % perRow) * c, (12 + (k / perRow) * r).coerceAtMost(GRID_ROWS - r), c, r)) }
                     work = work.mapIndexed { pi, p -> if (pi != page) p else p + add }
-                    chosen.clear(); picking = null
-                }) { Text(if (chosen.isEmpty()) "Add" else "Add ${chosen.size}") }
+                    chosen.clear(); unticked.clear(); clearSel(); picking = null
+                }) { Text(when {
+                    unticked.isEmpty() && chosen.isEmpty() -> "Add"
+                    unticked.isEmpty() -> "Add ${chosen.size}"
+                    chosen.isEmpty() -> "Remove ${unticked.size}"
+                    else -> "Add ${chosen.size}, remove ${unticked.size}"
+                }) }
             },
-            dismissButton = { TextButton(onClick = { chosen.clear(); picking = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { chosen.clear(); unticked.clear(); picking = null }) { Text("Cancel") } },
         )
     }
 }
