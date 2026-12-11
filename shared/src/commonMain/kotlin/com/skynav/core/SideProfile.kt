@@ -99,23 +99,24 @@ object SideProfile {
         // Along your track: where the line meets the ground, is that a slope you'd fly into (the ground keeps rising
         // beyond it) or flat ground behind the hills where you'd simply land? Landing isn't "short".
         var landsAt: Double? = null
-        if (targetM == null && impact != null) {
-            val i0 = dist.indexOfFirst { it >= impact }.coerceAtLeast(0)
+        val imp = impact
+        if (targetM == null && imp != null) {
+            val i0 = dist.indexOfFirst { it >= imp }.coerceAtLeast(0)
             val g0 = (i0 until n).firstNotNullOfOrNull { gnd[it] }
             if (g0 != null) {
-                var crestI = i0; var crestG = g0
+                var crestI = i0; var crestG: Double = g0
                 for (j in i0 until n) {
-                    if (dist[j] > impact + 2000) break
+                    if (dist[j] > imp + 2000) break
                     val g = gnd[j] ?: continue
                     if (g >= crestG) { crestG = g; crestI = j }
                 }
                 if (crestG - g0 < 40.0) {
-                    landsAt = impact
+                    landsAt = imp
                     // how well you clear the hill tops before it (local highs, not the last 300 m before touchdown)
                     minClear = null; minAt = null
                     for (i in 1 until i0) {
                         val g = gnd[i] ?: continue
-                        if (dist[i] > impact - 300) break
+                        if (dist[i] > imp - 300) break
                         val gp = gnd[i - 1] ?: continue; val gn = gnd.getOrNull(i + 1) ?: continue
                         if (g < gp || g < gn || g < g0 + 30.0) continue    // a hill top, standing above where you land
                         val c = clear(i) ?: continue
