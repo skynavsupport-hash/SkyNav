@@ -368,6 +368,8 @@ fun SettingsScreen(
                     Slider(window, { window = it; s.startWindowMin = it.toInt() }, valueRange = 1f..30f, steps = 28)
                 }
                 Toggle("Voice: task started, end of speed section, goal", voice) { voice = it; s.voiceAnnounce = it }
+                var tagged by remember { mutableStateOf(s.voiceTagged) }
+                Toggle("Voice: turnpoint tagged (\"TP01 tagged\")", tagged) { tagged = it; s.voiceTagged = it }
             }
 
             // ---- Display & units

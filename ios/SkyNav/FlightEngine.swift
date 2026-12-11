@@ -51,6 +51,8 @@ final class FlightEngine: ObservableObject {
     private var lastHillMs: Int64 = 0, sideTick = 0
     /// The landing zone is showing (you're low): the map zooms to it and hides the kk7 colours, as Android.
     @Published private(set) var landingShown = false
+    /// The touchdown dot is on the map (the compass ring's wind fades so it shows).
+    @Published private(set) var landingSpot = false
     /// SkyNav Buddies → Where?: the pilot you're going to (the Go to follows them as they fly).
     @Published var followBuddy: String?
     /// Other pilots (OGN) from the live server, when that layer is on.
@@ -558,7 +560,7 @@ final class FlightEngine: ObservableObject {
             if landHills { on = false }
         }
         if !on {
-            if landingJson != MapOverlays.shared.EMPTY { landingJson = MapOverlays.shared.EMPTY; DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = false } }
+            if landingJson != MapOverlays.shared.EMPTY { landingJson = MapOverlays.shared.EMPTY; DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = false; self.landingSpot = false } }
             return
         }
         let now = nowMs()
@@ -568,7 +570,8 @@ final class FlightEngine: ObservableObject {
         landingJson = MapOverlays.shared.landingJson(lat: d.lat, lon: d.lon, alt: d.altitude, trimSpeed: s.trimSpeed, landingGlide: s.glide,
                                                      wind: d.wind, groundSpeed: d.groundSpeed, track: d.track, glideNow: glide,
                                                      ground: ground, groundHere: g0)
-        DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = true }
+        let spot = landingJson.contains("\"k\":\"spot\"")
+        DispatchQueue.main.async { self.landingVersion += 1; self.landingShown = true; if self.landingSpot != spot { self.landingSpot = spot } }
     }
     private struct LandingCfg { var on = false; var agl = 0.0; var trimSpeed = 10.0; var glide = 7.0 }
     private var landingCfg = LandingCfg()
@@ -693,7 +696,7 @@ final class FlightEngine: ObservableObject {
                 AlertTones.tagged()
                 UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             }
-            if let w = words, self.settings.announcements {
+            if let w = words, self.settings.announcements, kind != .tagged || self.settings.voiceTagged {
                 DispatchQueue.main.asyncAfter(deadline: .now() + (goal ? 2.7 : 0.9)) { self.voice.say(w) }
             }
         }

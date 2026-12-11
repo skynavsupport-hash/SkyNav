@@ -36,7 +36,8 @@ struct FlyView: View {
             // distance rings, thermal bubbles, core, compass ring with the heading line and wind, your glider: redrawn
             // every frame with the camera, on their own (the rest of the screen only when the flight data changes)
             AroundGliderLayer(cam: mapHandle.cam, map: mapHandle.map, d: d, settings: settings,
-                              heading: engine.heading, compassHeading: engine.compassHeading, shownWind: ForecastStore.shared.windToShow(d))
+                              heading: engine.heading, compassHeading: engine.compassHeading, shownWind: ForecastStore.shared.windToShow(d),
+                              landingSpot: engine.landingSpot)
 
             // the instrument pages (shared layouts, as on Android), over the whole screen edge to edge, the top bar's
             // strip and the safe-area margins too (its buttons stay on top); tile positions count from below that strip
@@ -339,6 +340,7 @@ private struct AroundGliderLayer: View {
     let heading: Double
     let compassHeading: Bool
     let shownWind: (Wind, Bool)?
+    var landingSpot = false
 
     var body: some View {
         ZStack {
@@ -346,7 +348,8 @@ private struct AroundGliderLayer: View {
                 .ignoresSafeArea()
             if settings.layer(.compass), let g = cam.glider {
                 CompassRing(center: g, mapBearing: cam.bearing, track: heading, moving: compassHeading || d.groundSpeed > 1.5,
-                            wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false)
+                            wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false,
+                            windAlpha: landingSpot ? 0.3 : 1)
                     .ignoresSafeArea()
             }
             if settings.windFixed, d.hasFix, let w = shownWind {

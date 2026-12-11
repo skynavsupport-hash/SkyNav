@@ -39,6 +39,8 @@ final class AppSettings: ObservableObject {
     @Published var sinkThreshold: Double { didSet { d.set(sinkThreshold, forKey: "sinkThreshold") } }
     /// Spoken task announcements (turnpoint tagged, start open, goal).
     @Published var announcements: Bool { didSet { d.set(announcements, forKey: "announcements") } }
+    /// Spoken "TP01 tagged" when a turnpoint is tagged (the banner shows either way).
+    @Published var voiceTagged: Bool { didSet { d.set(voiceTagged, forKey: "voiceTagged") } }
 
     /// Instrument pages (the shared layout text, as Android saves it).
     @Published var pages: String { didSet { d.set(pages, forKey: "pages") } }
@@ -80,6 +82,7 @@ final class AppSettings: ObservableObject {
         climbThreshold = d.object(forKey: "climbThreshold") as? Double ?? 0.1
         sinkThreshold = d.object(forKey: "sinkThreshold") as? Double ?? -2.5
         announcements = d.object(forKey: "announcements") as? Bool ?? true
+        voiceTagged = d.object(forKey: "voiceTagged") as? Bool ?? true
         pages = d.string(forKey: "pages") ?? Pages.shared.write(p: Pages.shared.standard())
         layersOn = d.string(forKey: "layersOn") ?? "track,compass,nofai,nobuddies,nooffline,kk7th,nolth"
         trafficRed = d.object(forKey: "trafficRed") as? Bool ?? true

@@ -248,6 +248,10 @@ class Settings(ctx: Context) {
     var voiceAnnounce: Boolean
         get() = p.getBoolean("voiceAnnounce", true)
         set(v) = p.edit().putBoolean("voiceAnnounce", v).apply()
+    /** Spoken "TP01 tagged" when a turnpoint is tagged (the banner shows either way). */
+    var voiceTagged: Boolean
+        get() = p.getBoolean("voiceTagged", true)
+        set(v) = p.edit().putBoolean("voiceTagged", v).apply()
     var audioEnabled: Boolean
         get() = p.getBoolean("audio", true)
         set(v) = p.edit().putBoolean("audio", v).apply()

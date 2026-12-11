@@ -62,13 +62,59 @@ fun HeadsetKeys(enabled: Boolean, onPress: () -> Unit, onDouble: () -> Unit, onT
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
             .setState(PlaybackState.STATE_PLAYING, 0L, 1f).build())
-        ms.isActive = true
+        // Android gives the headset's button to the app that last played sound, not just to an active session: in the
+        // simulator, or on the ground before the vario makes a sound, the press went to another app until the headset
+        // was switched off and on (Dec 2026). So SkyNav plays a moment of silence to become that app: now, when a
+        // Bluetooth headset connects, and when the screen comes back.
+        fun claim() {
+            ms.isActive = false; ms.isActive = true
+            playSilence()
+        }
+        claim()
+        val am = ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val devices = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) {
+                if (added.any { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                        it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        (Build.VERSION.SDK_INT >= 31 && it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET) })
+                    Handler(Looper.getMainLooper()).postDelayed({ claim() }, 1500)
+            }
+        }
+        am.registerAudioDeviceCallback(devices, Handler(Looper.getMainLooper()))
+        val owner = (ctx as? androidx.lifecycle.LifecycleOwner)
+        val resume = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) claim()
+        }
+        owner?.lifecycle?.addObserver(resume)
         onDispose {
+            owner?.lifecycle?.removeObserver(resume)
+            am.unregisterAudioDeviceCallback(devices)
             ms.isActive = false
             ms.release()
             stop()
         }
     }
+}
+
+/** About a quarter of a second of silence through the media stream: makes SkyNav the app the headset buttons go to. */
+private fun playSilence() {
+    Thread {
+        try {
+            val rate = 22050; val n = rate / 4
+            val t = android.media.AudioTrack.Builder()
+                .setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(android.media.AudioFormat.Builder().setSampleRate(rate)
+                    .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(android.media.AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build()
+            t.write(ShortArray(n), 0, n)
+            t.play()
+            Thread.sleep(400)
+            t.stop(); t.release()
+        } catch (_: Throwable) { }
+    }.start()
 }
 
 /** A next this soon after a play/pause: one triple press, as headsets like the Shokz OpenRun send it. */

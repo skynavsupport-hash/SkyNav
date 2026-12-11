@@ -27,8 +27,8 @@ android {
         applicationId = "com.skynav4all.skynav"
         minSdk = 26
         targetSdk = 36
-        versionCode = 89
-        versionName = "0.9.87"
+        versionCode = 90
+        versionName = "0.9.88"
         // Only ship the CPU architectures real phones use: keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         buildConfigField("String", "XCONTEST_KEY", "\"${localProp("XCONTEST_KEY")}\"")

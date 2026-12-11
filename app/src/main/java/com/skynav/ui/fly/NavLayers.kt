@@ -325,8 +325,8 @@ object NavLayers {
         s.addLayer(LineLayer("reach-spotline", SRC_REACH).withFilter(Expression.raw("""["==",["get","k"],"spotline"]""")).withProperties(
             lineColor("#263238"), lineWidth(2f), lineOpacity(0.85f), lineCap(Property.LINE_CAP_ROUND)))
         s.addLayer(CircleLayer("reach-spot", SRC_REACH).withFilter(Expression.raw("""["==",["get","k"],"spot"]""")).withProperties(
-            circleRadius(6f), circleColor(reachCol), circleStrokeColor("#ffffff"),
-            org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth(2.5f)))
+            circleRadius(9f), circleColor(reachCol), circleStrokeColor("#ffffff"),     // bigger, white ring (Dec 2026)
+            org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth(3f)))
 
         // In flight: line back to the takeoff point, green = within glide, red = not
         s.addSource(GeoJsonSource(SRC_HOME, exact))

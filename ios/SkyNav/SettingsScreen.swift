@@ -612,6 +612,7 @@ private struct CompSection: View {
                 Slider(value: Binding(get: { Double(s.startWindowMin) }, set: { s.startWindowMin = Int($0) }), in: 1...30, step: 1)
             }
             SToggle("Voice: task started, end of speed section, goal", $s.announcements)
+            SToggle("Voice: turnpoint tagged (\"TP01 tagged\")", $s.voiceTagged)
         }
     }
 }

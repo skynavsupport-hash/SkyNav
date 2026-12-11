@@ -74,6 +74,8 @@ struct CompassRing: View {
     let wind: Wind?
     /// The wind is the forecast, not measured: dark navy arrow, "fcst" in the label (measured: bright blue).
     var windIsForecast = false
+    /// Faded while the landing zone's touchdown dot is shown, so the dot isn't hidden under the wind.
+    var windAlpha: Double = 1
 
     var body: some View {
         Canvas { ctx, _ in
@@ -104,6 +106,7 @@ struct CompassRing: View {
             }
             // wind: blue arrow on the upwind side of the ring, pointing the way the air moves, and its speed
             guard let w = wind else { return }
+            ctx.opacity = windAlpha
             let blue = windIsForecast ? Sky.c(0x1B3E9E) : Color(red: 0x1F / 255, green: 0x4F / 255, blue: 0xD1 / 255)
             let tagBg = windIsForecast ? Sky.c(0x16337F) : blue
             let pre = windIsForecast ? "fcst " : ""

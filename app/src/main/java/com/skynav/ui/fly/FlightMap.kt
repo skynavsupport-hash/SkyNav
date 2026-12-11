@@ -597,7 +597,9 @@ fun FlightMap(
         val s = style ?: return@LaunchedEffect
         val src = s.getSourceAs<GeoJsonSource>(NavLayers.SRC_REACH) ?: return@LaunchedEffect
         val empty = """{"type":"FeatureCollection","features":[]}"""
-        if (!landOn) { src.setGeoJson(empty); return@LaunchedEffect }
+        if (!landOn) { src.setGeoJson(empty); LandingSpot.shown.value = false; return@LaunchedEffect }
+        // the touchdown dot on top of the map's own layers (track, waypoints, Go-to line…)
+        for (id in listOf("reach-spotline", "reach-spot")) s.getLayer(id)?.let { l -> s.removeLayer(l); s.addLayer(l) }
         val app = context.applicationContext as com.skynav.SkyNavApp
         while (true) {
             val data = landData.value
@@ -625,6 +627,7 @@ fun FlightMap(
                 NavLayers.reachJson(outer, inner, com.skynav.core.LandingReach.intoWind(outer.size, w), lat to lon, spot, spotInto)
             }
             src.setGeoJson(json)
+            LandingSpot.shown.value = json.contains("\"k\":\"spot\"")
             kotlinx.coroutines.delay((1000 - (android.os.SystemClock.uptimeMillis() - t0)).coerceAtLeast(200))
         }
     }
@@ -1361,3 +1364,6 @@ internal fun GliderOnTop(modifier: Modifier) {
     }
 }
 
+
+/** The landing zone's touchdown dot is on the map: the wind arrow and speed on the compass ring fade so it shows. */
+object LandingSpot { val shown = androidx.compose.runtime.mutableStateOf(false) }

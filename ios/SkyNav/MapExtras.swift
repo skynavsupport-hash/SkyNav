@@ -156,14 +156,15 @@ struct MovableSideView: View {
             let h = min(max(max(geo.size.height, geo.size.width) * 0.17, 130), 170)
             let maxUp = Double(max(geo.size.height - h - 90, 0) / max(geo.size.height, 1))
             let dy = min(max(s.sideViewDy + Double(-drag / max(geo.size.height, 1)), 0), maxUp)
-            SideViewPanel(calc: calc)
+            SideViewPanel(calc: calc, badgeRight: onClose != nil ? 46 : 8)
                 .frame(height: h)
                 .overlay(alignment: .topTrailing) {
                     if let onClose {
                         Button(action: onClose) {
-                            Text("\u{2715}").font(.system(size: 17, weight: .bold)).foregroundStyle(Sky.text)
+                            // see-through, so nothing under it is hidden
+                            Text("\u{2715}").font(.system(size: 17, weight: .bold)).foregroundStyle(Sky.text.opacity(0.8))
                                 .frame(width: 30, height: 30)
-                                .background(Sky.panel.opacity(0.85), in: Circle())
+                                .background(Sky.panel.opacity(0.25), in: Circle())
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -186,6 +187,8 @@ struct MovableSideView: View {
 
 struct SideViewPanel: View {
     let calc: SideViewData
+    /// Room on the right of the badge (for the ✕).
+    var badgeRight: CGFloat = 8
     private let TERRAIN = Sky.c(0xD9AE62), EDGE = Sky.c(0x8A6A46), CLEAR = Sky.c(0x2E9E4F), SHORT = Sky.c(0xE24B4A), AIR = Sky.c(0xE24B4A)
     private let TXT: CGFloat = 1.6
 
@@ -214,7 +217,19 @@ struct SideViewPanel: View {
                 ctx.fill(Path(CGRect(x: x(b.fromM), y: yT, width: max(2, x(b.toM) - x(b.fromM)), height: yB - yT)), with: .color(AIR.opacity(0.18)))
                 var l = Path(); l.move(to: CGPoint(x: x(b.fromM), y: yB)); l.addLine(to: CGPoint(x: x(b.toM), y: yB))
                 ctx.stroke(l, with: .color(AIR), lineWidth: 1.5)
-                if b.floor >= lo && b.floor <= hi { label("\(b.name) \(Fmt.shared.alt(m: b.floor))", CGPoint(x: x(b.fromM) + 3, y: yB - 28), AIR, 10) }
+            }
+            // their names and floors (e.g. "VAR38 Pune 742"), one under the other where they'd overlap, left out with no room
+            var placed: [CGRect] = []
+            for b in calc.bands().sorted(by: { $0.fromM < $1.fromM }) where b.floor >= lo && b.floor <= hi {
+                let r = ctx.resolve(Text("\(b.name) \(Fmt.shared.alt(m: b.floor))").font(.system(size: 10 * TXT, weight: .semibold)).foregroundColor(AIR))
+                let sz = r.measure(in: CGSize(width: 600, height: 60))
+                let lx = min(x(b.fromM) + 3, right - sz.width)
+                var rect = CGRect(x: lx, y: y(b.floor) - 28, width: sz.width, height: sz.height)
+                var tries = 0
+                while placed.contains(where: { $0.intersects(rect) }) && tries < 3 { rect.origin.y += sz.height; tries += 1 }
+                if placed.contains(where: { $0.intersects(rect) }) || rect.maxY > bottom { continue }
+                placed.append(rect)
+                ctx.draw(r, at: CGPoint(x: rect.midX, y: rect.midY))
             }
             // terrain: filled, broken where tiles are still loading
             var edge = Path(); var fill: Path?; var firstX: CGFloat = 0, lastX: CGFloat = 0
@@ -246,7 +261,7 @@ struct SideViewPanel: View {
             if calc.impactM >= 0 {
                 let p = CGPoint(x: x(calc.impactM), y: y(calc.glideAt(m: calc.impactM)))
                 let c = Path(ellipseIn: CGRect(x: p.x - 4.5, y: p.y - 4.5, width: 9, height: 9))
-                ctx.fill(c, with: .color(SHORT)); ctx.stroke(c, with: .color(.white), lineWidth: 1.2)
+                ctx.fill(c, with: .color(calc.landsAtM >= 0 ? CLEAR : SHORT)); ctx.stroke(c, with: .color(.white), lineWidth: 1.2)
             }
             // you
             let gx = x(0), gy = y(calc.startAlt), s: CGFloat = 7
@@ -254,13 +269,16 @@ struct SideViewPanel: View {
             ctx.fill(me, with: .color(SHORT))
             // badge: clears by / short by
             let known = calc.anyGround()
-            let badge: String = !known ? "Terrain loading…" : (clearance == nil ? "" : (clears ? "Clears by \(Fmt.shared.altStr(m: clearance!))"
+            let lands = calc.landsAtM >= 0
+            let badge: String = !known ? "Terrain loading…" : lands
+                ? (clearance.map { "Clears by \(Fmt.shared.altStr(m: $0)), " } ?? "") + "lands at \(Fmt.shared.distStr(m: calc.landsAtM))"
+                : (clearance == nil ? "" : (clears ? "Clears by \(Fmt.shared.altStr(m: clearance!))"
                 : "Short by \(Fmt.shared.altStr(m: abs(clearance!))) at \(Fmt.shared.distStr(m: calc.clearanceAtM))"))
             if !badge.isEmpty {
                 let r = ctx.resolve(Text(badge).font(.system(size: 11 * TXT, weight: .bold))
                     .foregroundColor(!known ? Sky.dim : (clears ? Sky.c(0x1B6B33) : Sky.c(0x8F1D1D))))
                 let sz = r.measure(in: CGSize(width: 400, height: 60))
-                let bw = sz.width + 12, bh = sz.height + 4, bx = size.width - bw - 8, by: CGFloat = 2
+                let bw = sz.width + 12, bh = sz.height + 4, bx = size.width - bw - badgeRight, by: CGFloat = 2
                 if known { ctx.fill(Path(roundedRect: CGRect(x: bx, y: by, width: bw, height: bh), cornerRadius: 6), with: .color(clears ? Sky.c(0xDDF3E2) : Sky.c(0xFCE3E3))) }
                 ctx.draw(r, at: CGPoint(x: bx + bw / 2, y: by + bh / 2))
             }

@@ -28,6 +28,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -775,7 +776,10 @@ fun FlyScreen(
             val shown = com.skynav.data.ForecastStore.windToShow(data)
             if (shown != null) {
                 val pt = m.projection.toScreenLocation(if (follow) m.cameraPosition.target ?: LatLng(data.lat, data.lon) else LatLng(data.lat, data.lon))
-                CompassRing(pt.x, pt.y, mapBearing, heading, false, shown.first, Modifier.fillMaxSize(),
+                // faded while the landing dot is shown, so the dot isn't hidden under it
+                val fade = if (LandingSpot.shown.value) 0.3f else 1f
+                CompassRing(pt.x, pt.y, mapBearing, heading, false, shown.first,
+                    Modifier.fillMaxSize().graphicsLayer { alpha = fade },
                     windIsForecast = shown.second, windOnly = true)
             }
         }

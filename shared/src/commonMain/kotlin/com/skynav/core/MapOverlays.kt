@@ -151,8 +151,6 @@ object MapOverlays {
 {"id":"reach-fill","type":"fill","source":"$SRC_REACH","filter":["==",["geometry-type"],"Polygon"],"paint":{"fill-color":$REACH_COLOR,"fill-opacity":["case",["==",["get","p"],"core"],0.2,0.09]}},
 {"id":"reach-max","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"max"],"layout":{"line-join":"round"},"paint":{"line-color":$REACH_COLOR,"line-width":2.5,"line-opacity":0.9}},
 {"id":"reach-min","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"min"],"layout":{"line-join":"round"},"paint":{"line-color":$REACH_COLOR,"line-width":2,"line-opacity":0.9,"line-dasharray":[2,1.5]}},
-{"id":"reach-spotline","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"spotline"],"layout":{"line-cap":"round"},"paint":{"line-color":"#263238","line-width":2,"line-opacity":0.85}},
-{"id":"reach-spot","type":"circle","source":"$SRC_REACH","filter":["==",["get","k"],"spot"],"paint":{"circle-radius":6,"circle-color":$REACH_COLOR,"circle-stroke-color":"#ffffff","circle-stroke-width":2.5}},
 {"id":"home-line","type":"line","source":"$SRC_HOME","filter":${kind("ln")},
  "paint":{"line-color":["case",["==",["get","ok"],1],"#19a64a","#e53935"],"line-width":3,"line-opacity":0.9,"line-dasharray":[3,2]}},
 {"id":"home-dot","type":"circle","source":"$SRC_HOME","filter":${kind("pt")},
@@ -168,6 +166,8 @@ object MapOverlays {
  "layout":{"text-field":["get","name"],"text-font":$FONT_BOLD,"text-size":13,"text-offset":[0,0.9],"text-anchor":"top","text-optional":true},
  "paint":{"text-color":"#0b2a6f","text-halo-color":"#ffffff","text-halo-width":2}},
 {"id":"track","type":"line","source":"$SRC_TRACK","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-width":5,"line-color":$liftColor}},
+{"id":"reach-spotline","type":"line","source":"$SRC_REACH","filter":["==",["get","k"],"spotline"],"layout":{"line-cap":"round"},"paint":{"line-color":"#263238","line-width":2,"line-opacity":0.85}},
+{"id":"reach-spot","type":"circle","source":"$SRC_REACH","filter":["==",["get","k"],"spot"],"paint":{"circle-radius":9,"circle-color":$REACH_COLOR,"circle-stroke-color":"#ffffff","circle-stroke-width":3}},
 {"id":"glider","type":"symbol","source":"$SRC_GLIDER",
  "layout":{"icon-image":"$IMG_GLIDER","icon-rotate":["get","b"],"icon-rotation-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true}}
 ]"""

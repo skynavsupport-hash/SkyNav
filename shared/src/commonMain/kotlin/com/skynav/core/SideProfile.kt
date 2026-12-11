@@ -39,6 +39,11 @@ object SideProfile {
         val bands: List<Band>,
         val targetM: Double?,
         val targetName: String?,
+        /**
+         * Along your track (no target): where the glide line simply meets flat or falling ground after the hills,
+         * i.e. where you'd land, m. Then [clearance] is over the hills before it (null: no hill before it), not "short".
+         */
+        val landsAtM: Double? = null,
     ) {
         fun glideAt(m: Double) = startAlt - m / groundGlide
     }
@@ -74,10 +79,14 @@ object SideProfile {
         val gg = groundGlide.coerceAtLeast(0.5)
         var impact: Double? = null
         var minClear: Double? = null; var minAt: Double? = null
+        // with a target (next turnpoint, Go-to point) only the terrain up to it counts: beyond it the line going into
+        // the ground doesn't matter (Dec 2026: "Short by 380 m at 10 km" with the turnpoint at 6.8 km)
+        val limit = (targetM ?: rangeM) + 1.0
+        fun clear(i: Int): Double? = gnd[i]?.let { altitude - dist[i] / gg - it }
         for (i in 0 until n) {
             val g = gnd[i] ?: continue
             val c = altitude - dist[i] / gg - g
-            if (minClear == null || c < minClear) { minClear = c; minAt = dist[i] }
+            if (dist[i] <= limit && (minClear == null || c < minClear)) { minClear = c; minAt = dist[i] }
             if (impact == null && c < 0 && i > 0) {
                 // interpolate between the last clear sample and this one
                 val pg = gnd[i - 1]
@@ -85,6 +94,41 @@ object SideProfile {
                     val pc = altitude - dist[i - 1] / gg - pg
                     dist[i - 1] + (dist[i] - dist[i - 1]) * (pc / (pc - c)).coerceIn(0.0, 1.0)
                 } else dist[i]
+            }
+        }
+        // Along your track: where the line meets the ground, is that a slope you'd fly into (the ground keeps rising
+        // beyond it) or flat ground behind the hills where you'd simply land? Landing isn't "short".
+        var landsAt: Double? = null
+        if (targetM == null && impact != null) {
+            val i0 = dist.indexOfFirst { it >= impact }.coerceAtLeast(0)
+            val g0 = (i0 until n).firstNotNullOfOrNull { gnd[it] }
+            if (g0 != null) {
+                var crestI = i0; var crestG = g0
+                for (j in i0 until n) {
+                    if (dist[j] > impact + 2000) break
+                    val g = gnd[j] ?: continue
+                    if (g >= crestG) { crestG = g; crestI = j }
+                }
+                if (crestG - g0 < 40.0) {
+                    landsAt = impact
+                    // how well you clear the hill tops before it (local highs, not the last 300 m before touchdown)
+                    minClear = null; minAt = null
+                    for (i in 1 until i0) {
+                        val g = gnd[i] ?: continue
+                        if (dist[i] > impact - 300) break
+                        val gp = gnd[i - 1] ?: continue; val gn = gnd.getOrNull(i + 1) ?: continue
+                        if (g < gp || g < gn || g < g0 + 30.0) continue    // a hill top, standing above where you land
+                        val c = clear(i) ?: continue
+                        if (minClear == null || c < minClear) { minClear = c; minAt = dist[i] }
+                    }
+                } else {
+                    // a slope: short by the most the hill stands above the line, up to its crest
+                    minClear = null; minAt = null
+                    for (i in 0..crestI) {
+                        val c = clear(i) ?: continue
+                        if (minClear == null || c < minClear) { minClear = c; minAt = dist[i] }
+                    }
+                }
             }
         }
         // airspace crossing the line: contiguous runs of samples inside each airspace
@@ -104,7 +148,7 @@ object SideProfile {
                 }
             }
         }
-        return Result(rangeM, dist, gnd, altitude, gg, impact, minClear, minAt, bands, targetM, targetName)
+        return Result(rangeM, dist, gnd, altitude, gg, impact, minClear, minAt, bands, targetM, targetName, landsAt)
     }
 
     /** Range to show: 4 km low down, growing with height above ground, up to 20 km. Rounded to a nice number. */

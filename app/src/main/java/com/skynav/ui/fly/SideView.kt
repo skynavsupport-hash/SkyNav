@@ -97,15 +97,17 @@ fun SideView(calc: SideCalc, modifier: Modifier = Modifier, bgAlpha: Float = 1f,
             val r = result
             label(measurer, "Side view · $mode", Offset(10.dp.toPx(), 3.dp.toPx()), dimC, 8)   // ~13 sp: the title matters least
             if (r == null) return@Canvas
-            drawProfile(r, measurer, textC, dimC)
+            // the badge keeps clear of the ✕ (it hid the end of "Short by … at 10 km")
+            drawProfile(r, measurer, textC, dimC, badgeRight = if (onClose != null) 46.dp.toPx() else 8.dp.toPx())
         }
         // ✕: close it until the next hill (or, when it's set to always show, until you land)
         if (onClose != null) Box(
             Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(30.dp).background(panel.copy(alpha = 0.85f), CircleShape), contentAlignment = Alignment.Center) {
-                Text("\u2715", color = textC, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            // see-through, so nothing under it is hidden
+            Box(Modifier.size(30.dp).background(panel.copy(alpha = 0.25f), CircleShape), contentAlignment = Alignment.Center) {
+                Text("\u2715", color = textC.copy(alpha = 0.8f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -131,7 +133,7 @@ private fun DrawScope.labelEnd(m: TextMeasurer, s: String, right: Float, y: Floa
     drawText(lay, topLeft = Offset(right - lay.size.width, y))
 }
 
-private fun DrawScope.drawProfile(r: SideProfile.Result, m: TextMeasurer, textC: Color, dimC: Color) {
+private fun DrawScope.drawProfile(r: SideProfile.Result, m: TextMeasurer, textC: Color, dimC: Color, badgeRight: Float) {
     val left = 14.dp.toPx(); val right = size.width - 10.dp.toPx()
     // title row and distance labels, room for the large text
     val top = 32.dp.toPx(); val bottom = size.height - 26.dp.toPx()
@@ -154,7 +156,24 @@ private fun DrawScope.drawProfile(r: SideProfile.Result, m: TextMeasurer, textC:
         if (yBot <= yTop) continue
         drawRect(AIR.copy(alpha = 0.18f), Offset(x(b.fromM), yTop), Size(maxOf(2f, x(b.toM) - x(b.fromM)), yBot - yTop))
         drawLine(AIR, Offset(x(b.fromM), yBot), Offset(x(b.toM), yBot), 1.5.dp.toPx())
-        if (b.floor in lo..hi) label(m, "${b.name} ${Fmt.alt(b.floor)}", Offset(x(b.fromM) + 3.dp.toPx(), yBot - 28.dp.toPx()), AIR, 10)
+    }
+    // their names and floors (e.g. "VAR38 Pune 742": restricted area VAR38, floor 742 m), one under the other where
+    // they'd overlap, and left out when there's no room
+    val placed = ArrayList<androidx.compose.ui.geometry.Rect>()
+    for (b in r.bands.sortedBy { it.fromM }) {
+        if (b.floor !in lo..hi) continue
+        val lay = m.measure("${b.name} ${Fmt.alt(b.floor)}", TextStyle(color = AIR, fontSize = (10 * TXT).sp, fontWeight = FontWeight.SemiBold))
+        val lx = minOf(x(b.fromM) + 3.dp.toPx(), right - lay.size.width)
+        var ly = y(b.floor) - 28.dp.toPx()
+        var rect = androidx.compose.ui.geometry.Rect(Offset(lx, ly), Size(lay.size.width.toFloat(), lay.size.height.toFloat()))
+        var tries = 0
+        while (placed.any { it.overlaps(rect) } && tries < 3) {
+            ly += lay.size.height; tries++
+            rect = androidx.compose.ui.geometry.Rect(Offset(lx, ly), rect.size)
+        }
+        if (placed.any { it.overlaps(rect) } || ly + lay.size.height > bottom) continue
+        placed += rect
+        drawText(lay, topLeft = Offset(lx, ly))
     }
 
     // terrain: filled, broken where tiles are still loading
@@ -186,7 +205,7 @@ private fun DrawScope.drawProfile(r: SideProfile.Result, m: TextMeasurer, textC:
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx())))
     r.impactM?.let { im ->
         val p = Offset(x(im), y(r.glideAt(im)))
-        drawCircle(SHORT, 4.5.dp.toPx(), p)
+        drawCircle(if (r.landsAtM != null) CLEAR else SHORT, 4.5.dp.toPx(), p)
         drawCircle(Color.White, 4.5.dp.toPx(), p, style = Stroke(1.2.dp.toPx()))
     }
 
@@ -197,6 +216,9 @@ private fun DrawScope.drawProfile(r: SideProfile.Result, m: TextMeasurer, textC:
     // badge: clear by / short by
     val badge = when {
         known.isEmpty() -> "Terrain loading…"
+        // along your track: over the hills and down to flat ground, where you'd land
+        r.landsAtM != null -> (if (r.clearance != null) "Clears by ${Fmt.alt(r.clearance!!)} ${Fmt.altU}, " else "") +
+            "lands at ${Fmt.distStr(r.landsAtM!!)}"
         r.clearance == null -> ""
         clears -> "Clears by ${Fmt.alt(r.clearance!!)} ${Fmt.altU}"
         else -> "Short by ${Fmt.alt(abs(r.clearance!!))} ${Fmt.altU} at ${Fmt.distStr(r.clearanceAtM ?: 0.0)}"
@@ -205,7 +227,7 @@ private fun DrawScope.drawProfile(r: SideProfile.Result, m: TextMeasurer, textC:
         val lay = m.measure(badge, TextStyle(fontSize = (11 * TXT).sp, fontWeight = FontWeight.Bold,
             color = if (known.isEmpty()) dimC else if (clears) Color(0xFF1B6B33) else Color(0xFF8F1D1D)))
         val bw = lay.size.width + 12.dp.toPx(); val bh = lay.size.height + 4.dp.toPx()
-        val bx = size.width - bw - 8.dp.toPx(); val by = 2.dp.toPx()
+        val bx = size.width - bw - badgeRight; val by = 2.dp.toPx()
         if (known.isNotEmpty()) drawRoundRect(if (clears) Color(0xFFDDF3E2) else Color(0xFFFCE3E3), Offset(bx, by), Size(bw, bh), CornerRadius(6.dp.toPx()))
         drawText(lay, topLeft = Offset(bx + 6.dp.toPx(), by + 2.dp.toPx()))
     }

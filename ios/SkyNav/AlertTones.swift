@@ -10,7 +10,7 @@ enum AlertTones {
     /// One short beep (near an airspace, entering the ceiling band).
     static func beep() { play([(880, 0.15)]) }
     /// A soft double beep (inside an airspace, above the ceiling).
-    static func double() { play([(660, 0.2), (0, 0.12), (660, 0.2)]) }
+    static func double() { play([(660, 0.22), (0, 0.26), (660, 0.22)]) }   // two clear beeps (the 0.12 s gap ran them together)
     /// Aircraft too close: three quick higher beeps.
     static func alarm() { play([(1000, 0.16), (0, 0.08), (1000, 0.16), (0, 0.08), (1000, 0.16)]) }
     /// Turnpoint tagged: three beeps.

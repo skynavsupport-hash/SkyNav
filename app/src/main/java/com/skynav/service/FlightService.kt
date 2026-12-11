@@ -86,6 +86,12 @@ class FlightService : LifecycleService() {
     private var tts: android.speech.tts.TextToSpeech? = null
     @Volatile private var ttsReady = false
 
+    /** Two clear beeps with a gap between them (Android's own double beep ran them together, Dec 2026). */
+    private fun doubleBeep(tg: ToneGenerator) {
+        tg.startTone(ToneGenerator.TONE_PROP_BEEP, 220)
+        handler.postDelayed({ tg.startTone(ToneGenerator.TONE_PROP_BEEP, 220) }, 480L)
+    }
+
     private fun speak(text: String, always: Boolean = false) {
         val t = tts ?: return
         if (!ttsReady || (!always && !app.settings.voiceAnnounce)) return
@@ -458,7 +464,7 @@ class FlightService : LifecycleService() {
             val nowMs = System.currentTimeMillis()
             val state = when { margin < 0 -> 2; margin <= app.settings.ceilingWarn -> 1; else -> 0 }
             if (state > ceilingState || (state == 2 && nowMs - lastCeilingTone > 5_000)) {
-                tg.startTone(if (state == 2) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP, if (state == 2) 500 else 200)
+                if (state == 2) doubleBeep(tg) else tg.startTone(ToneGenerator.TONE_PROP_BEEP, 200)
                 lastCeilingTone = nowMs
             }
             // above it: spoken too, as for airspace (when it's crossed, then once a minute)
@@ -475,8 +481,7 @@ class FlightService : LifecycleService() {
         val repeat = alert == AirspaceAlert.INSIDE && now - lastAirspaceToneMs > 4_000
         if (worse || repeat) {
             // a soft double beep inside, one beep near (the harsh alarm was too much; the words say the rest)
-            tg.startTone(if (alert == AirspaceAlert.INSIDE) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP,
-                if (alert == AirspaceAlert.INSIDE) 500 else 200)
+            if (alert == AirspaceAlert.INSIDE) doubleBeep(tg) else tg.startTone(ToneGenerator.TONE_PROP_BEEP, 200)
             lastAirspaceToneMs = now
             // spoken too: when it gets worse, and once a minute while inside
             if (worse || now - lastAirspaceSaidMs > 60_000) {
@@ -885,7 +890,7 @@ class FlightService : LifecycleService() {
             com.skynav.service.TaskEvent.Kind.STARTED -> "Task started"
             com.skynav.service.TaskEvent.Kind.ESS -> "End of speed section"
             com.skynav.service.TaskEvent.Kind.GOAL -> "Goal. Task completed"
-            com.skynav.service.TaskEvent.Kind.TAGGED -> "${task.points[idx].waypoint.name} tagged"
+            com.skynav.service.TaskEvent.Kind.TAGGED -> if (app.settings.voiceTagged) "${task.points[idx].waypoint.name} tagged" else null
         }
         words?.let { w -> handler.postDelayed({ speak(w) }, if (goal) 2700L else 900L) }
         if (goal) {

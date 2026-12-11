@@ -12,6 +12,8 @@ class SideViewData(val result: SideProfile.Result, val mode: String) {
     /** Null when the terrain isn't known yet. */
     val clearance: Double? get() = result.clearance
     val clearanceAtM: Double get() = result.clearanceAtM ?: 0.0
+    /** Where you'd land on flat ground behind the hills (along your track), m; -1: not that case. */
+    val landsAtM: Double get() = result.landsAtM ?: -1.0
     val targetM: Double get() = result.targetM ?: -1.0
     val targetName: String get() = result.targetName ?: ""
     fun dist(): List<Double> = result.dist.toList()

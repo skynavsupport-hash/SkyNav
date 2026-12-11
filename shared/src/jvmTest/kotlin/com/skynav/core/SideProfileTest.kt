@@ -31,6 +31,20 @@ class SideProfileTest {
         assertEquals(-157.0, r.clearance!!, 10.0)
     }
 
+    @Test fun landingOnFlatGroundBehindTheHillIsNotShort() {
+        // over the ridge with 43 m to spare (1600 − 3200/7 = 1143 m at its far edge), then down to the 600 m plain at ~7 km
+        val r = SideProfile.compute(18.7, 73.4, 0.0, 10000.0, 1600.0, 7.0, ridge, emptyList(), samples = 201)
+        assertEquals(7000.0, r.landsAtM!!, 100.0)
+        assertEquals(43.0, r.clearance!!, 10.0)
+    }
+
+    @Test fun onlyTheTerrainUpToTheTargetCounts() {
+        // 1000 − 3000/8 = 625 m over the 600 m ground at the turnpoint; beyond it the line goes into the ground
+        val r = SideProfile.compute(18.7, 73.4, 0.0, 8000.0, 1000.0, 8.0, flat, emptyList(), targetM = 3000.0, targetName = "TP1")
+        assertEquals(25.0, r.clearance!!, 1.0)
+        assertNull(r.landsAtM)
+    }
+
     @Test fun windChangesTheGroundGlide() {
         val tail = Wind(east = 0.0, north = 3.0, quality = 3)   // blowing north, i.e. a tailwind flying north
         assertEquals(8.0 * 13.0 / 10.0, SideProfile.groundGlide(8.0, 0.0, tail), 0.01)
