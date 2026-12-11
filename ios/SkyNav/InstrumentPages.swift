@@ -252,6 +252,8 @@ struct InstrumentPagesView: View {
                 if editing {
                     EditBar(selected: selected.flatMap { tiles.indices.contains($0) ? tiles[$0] : nil },
                             canUndo: !history.isEmpty, busy: dragging != nil, room: geo.size.height,
+                            page: p, pages: all.count,
+                            onPage: { delta in let n = max(all.count, 1); page = (p + delta + n) % n; clearSel() },
                             onAction: { act($0, page: p) })
                 }
             }
@@ -491,7 +493,9 @@ private struct PageArrows: View {
         let recording = data.phase == FlightPhase.flying
         let canSkip = !editing && recording && tk.active && !tk.goalReached && tk.nextType != TpType.goal
         let canBack = !editing && recording && tk.active && tk.backTo != nil
-        if count > 1 || canSkip || canBack {
+        // not while editing: a tile's move or resize corner under an arrow couldn't be grabbed (Dec 2026);
+        // the edit bar has its own ‹ 2/3 › then
+        if !editing && (count > 1 || canSkip || canBack) {
             HStack {
                 arrow("chevron.left", hold: canBack ? { engine.back() } : nil) { if count > 1 { onPage(-1) } }
                 Spacer()
@@ -549,7 +553,19 @@ private struct EditBar: View {
     let canUndo: Bool
     let busy: Bool
     let room: CGFloat
+    var page = 0
+    var pages = 1
+    var onPage: (Int) -> Void = { _ in }
     let onAction: (Action) -> Void
+
+    /// ‹ 2/3 ›: changes the page while editing (the page arrows on the sides are hidden then).
+    @ViewBuilder private var pageNav: some View {
+        if pages > 1 {
+            Button { onPage(-1) } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).frame(width: 30, height: 30) }
+            Text("\(page + 1)/\(pages)").bold().foregroundStyle(Sky.text).lineLimit(1).fixedSize()
+            Button { onPage(1) } label: { Image(systemName: "chevron.right").font(.system(size: 17, weight: .bold)).frame(width: 30, height: 30) }
+        }
+    }
 
     @AppStorage("editBarY") private var frac: Double = 0
     @AppStorage("editBarMini") private var mini = false
@@ -582,6 +598,7 @@ private struct EditBar: View {
     private var miniBar: some View {
         HStack(spacing: 4) {
             Button("▴ Expand · \(selected?.inst.label ?? "Edit")") { mini = false }.bold()
+            pageNav
             Button("↶") { onAction(.undo) }.disabled(!canUndo)
             Button("Done") { onAction(.done) }.buttonStyle(.borderedProminent).foregroundStyle(.black)
         }
@@ -606,7 +623,9 @@ private struct EditBar: View {
             }
             .frame(height: 30).frame(maxWidth: .infinity).contentShape(Rectangle()).gesture(dragBar)
             HStack(spacing: 10) {
-                Text("Edit").bold().foregroundStyle(Sky.text).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 2) {
+                    if pages > 1 { pageNav } else { Text("Edit").bold().foregroundStyle(Sky.text) }
+                }.frame(maxWidth: .infinity, alignment: .leading)
                 Button("↶ Undo") { onAction(.undo) }.disabled(!canUndo)
                 Button("+ Tile") { onAction(.add) }
                 Button("+ Page") { onAction(.addPage) }

@@ -483,6 +483,9 @@ fun androidx.compose.foundation.layout.BoxScope.PageArrows(d: FlightData, count:
     val tk = d.task
     val canSkip = !editing && recording && tk.active && !tk.goalReached && tk.nextType != com.skynav.core.TpType.GOAL
     val canBack = !editing && recording && tk.active && tk.backTo != null
+    // not while editing: a tile's move or resize corner under an arrow couldn't be grabbed (Dec 2026);
+    // the edit bar has its own ‹ Page 2/3 › then
+    if (editing) return
     if (count > 1 || canSkip || canBack) {
         PageArrow(Icons.Rounded.ChevronLeft, Modifier.align(Alignment.CenterStart),
             onLongClick = if (canBack) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); TaskSkip.back(ctx) }) else null,
@@ -704,6 +707,8 @@ fun FreeTiles(
         if (editing) {
             EditBar(
                 title = "Edit",
+                page = page, pages = work.size,
+                onPage = { delta -> val n = work.size.coerceAtLeast(1); page = (page + delta + n) % n; clearSel() },
                 selected = selected?.let { work[page].getOrNull(it) },
                 onAdd = { picking = -1 },
                 onChange = { selected?.let { picking = it } },
@@ -863,8 +868,19 @@ private fun EditBar(
     canUndo: Boolean = false, onUndo: () -> Unit = {},
     onGrid: ((List<Cells>, Int) -> List<Cells>) -> Unit = {},
     busy: Boolean = false,
+    page: Int = 0, pages: Int = 1, onPage: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    // ‹ 2/3 ›: changes the page while editing (the page arrows on the sides are hidden then)
+    @Composable fun PageNav() {
+        if (pages > 1) {
+            Box(Modifier.size(34.dp).clickable { onPage(-1) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ChevronLeft, "Previous page", tint = Sky.accent) }
+            Text("${page + 1}/$pages", color = Sky.text, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Box(Modifier.size(34.dp).clickable { onPage(+1) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ChevronRight, "Next page", tint = Sky.accent) }
+        }
+    }
     // Movable: drag the handle strip on top so tiles at the top of the screen can be reached.
     // Where it was left is kept for the next edit (as a fraction of the free height).
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -903,6 +919,7 @@ private fun EditBar(
             .then(dragBar).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { setMini(false) }) { Text("▴ Expand · ${selected?.inst?.label ?: title}", fontWeight = FontWeight.Bold) }
+            PageNav()
             TextButton(onClick = onUndo, enabled = canUndo) { Text("↶") }
             Button(onClick = onDone, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Done") }
         }
@@ -933,7 +950,9 @@ private fun EditBar(
             }
         }
         Row(dragBar, verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = Sky.text, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                if (pages > 1) PageNav() else Text(title, color = Sky.text, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            }
             TextButton(onClick = onUndo, enabled = canUndo) { Text("↶ Undo") }
             TextButton(onClick = onAdd) { Text("+ Tile") }
             TextButton(onClick = onAddPage) { Text("+ Page") }
