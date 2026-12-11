@@ -76,6 +76,8 @@ struct CompassRing: View {
     var windIsForecast = false
     /// Faded while the landing zone's touchdown dot is shown, so the dot isn't hidden under the wind.
     var windAlpha: Double = 1
+    /// The arrow (and its speed) moved out so its point stays outside the ring: the landing dot near the glider shows.
+    var windOut = false
 
     var body: some View {
         Canvas { ctx, _ in
@@ -113,9 +115,10 @@ struct CompassRing: View {
             if w.speed > 0.5 {
                 let from = w.fromDeg - mapBearing
                 let len = CGFloat(26 + min(w.speed, 12) * 3), aw: CGFloat = 13
+                let out: CGFloat = windOut ? len * 0.45 + 8 : 0
                 var g = ctx
                 g.translateBy(x: c.x, y: c.y); g.rotate(by: .degrees(from))
-                let top = -r - len * 0.55, tip = -r + len * 0.45, head = tip - aw * 1.6
+                let top = -r - out - len * 0.55, tip = -r - out + len * 0.45, head = tip - aw * 1.6
                 var arrow = Path()
                 arrow.move(to: CGPoint(x: -aw * 0.45, y: top)); arrow.addLine(to: CGPoint(x: aw * 0.45, y: top))
                 arrow.addLine(to: CGPoint(x: aw * 0.45, y: head)); arrow.addLine(to: CGPoint(x: aw, y: head))
@@ -123,7 +126,7 @@ struct CompassRing: View {
                 arrow.closeSubpath()
                 g.stroke(arrow, with: .color(.white), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
                 g.fill(arrow, with: .color(blue))
-                let lp = at(w.fromDeg, r + len * 0.55 + 22)
+                let lp = at(w.fromDeg, r + out + len * 0.55 + 22)
                 let label = Text(pre + Fmt.shared.kmh(ms: w.speed) + " " + Fmt.shared.speedU)
                     .font(.system(size: 22, weight: .bold, design: .rounded)).foregroundColor(.white)
                 let res = ctx.resolve(label)

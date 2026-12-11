@@ -780,10 +780,11 @@ fun FlyScreen(
             if (shown != null) {
                 val pt = m.projection.toScreenLocation(if (follow) m.cameraPosition.target ?: LatLng(data.lat, data.lon) else LatLng(data.lat, data.lon))
                 // faded while the landing dot is shown, so the dot isn't hidden under it
-                val fade = if (LandingSpot.shown.value) 0.3f else 1f
+                // a little faded and moved out from the ring (Dec 2026: 30 % was too faint)
+                val landing = LandingSpot.shown.value
                 CompassRing(pt.x, pt.y, mapBearing, heading, false, shown.first,
-                    Modifier.fillMaxSize().graphicsLayer { alpha = fade },
-                    windIsForecast = shown.second, windOnly = true)
+                    Modifier.fillMaxSize().graphicsLayer { alpha = if (landing) 0.7f else 1f },
+                    windIsForecast = shown.second, windOnly = true, windOut = landing)
             }
         }
         }

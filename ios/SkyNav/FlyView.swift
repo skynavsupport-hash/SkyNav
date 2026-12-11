@@ -349,7 +349,7 @@ private struct AroundGliderLayer: View {
             if settings.layer(.compass), let g = cam.glider {
                 CompassRing(center: g, mapBearing: cam.bearing, track: heading, moving: compassHeading || d.groundSpeed > 1.5,
                             wind: settings.windFixed ? nil : shownWind?.0, windIsForecast: shownWind?.1 ?? false,
-                            windAlpha: landingSpot ? 0.3 : 1)
+                            windAlpha: landingSpot ? 0.7 : 1, windOut: landingSpot)
                     .ignoresSafeArea()
             }
             if settings.windFixed, d.hasFix, let w = shownWind {

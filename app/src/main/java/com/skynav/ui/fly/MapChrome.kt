@@ -142,6 +142,8 @@ fun CompassRing(
     windFixed: Boolean = false,
     /** Draw only the wind (arrow, speed, "calm"), not the ring: used to put the wind on top of pilot names. */
     windOnly: Boolean = false,
+    /** The arrow (and its speed) moved out so its point stays outside the ring: the landing dot near the glider shows. */
+    windOut: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     val k = mapButtonScale()   // bigger on tablets, like the map buttons
@@ -211,9 +213,10 @@ fun CompassRing(
             val from = wind.fromDeg - mapBearing
             val len = (26 + wind.speed.coerceAtMost(12.0) * 3).dp.toPx() // longer arrow for stronger wind
             val w = 13.dp.toPx()
+            val out = if (windOut) len * 0.45f + 8.dp.toPx() else 0f
             rotate(from.toFloat(), c) {
-                val top = cy - r - len * 0.55f          // tail, outside the ring
-                val tip = cy - r + len * 0.45f          // point, inside the ring (towards the glider)
+                val top = cy - r - out - len * 0.55f    // tail, outside the ring
+                val tip = cy - r - out + len * 0.45f    // point, inside the ring (towards the glider); just outside it with windOut
                 val head = tip - w * 1.6f
                 val arrow = Path().apply {
                     moveTo(cx - w * 0.45f, top); lineTo(cx + w * 0.45f, top)
@@ -224,7 +227,8 @@ fun CompassRing(
                 drawPath(arrow, if (windIsForecast) Color(0xFF1B3E9E) else Color(0xFF1F4FD1))
             }
             val a = Math.toRadians(from)
-            val lp = Offset(cx + (sin(a) * (r + len * 0.55f + 22.dp.toPx())).toFloat(), cy - (cos(a) * (r + len * 0.55f + 22.dp.toPx())).toFloat())
+            val lr = r + out + len * 0.55f + 22.dp.toPx()
+            val lp = Offset(cx + (sin(a) * lr).toFloat(), cy - (cos(a) * lr).toFloat())
             val t = measurer.measure((if (windIsForecast) "fcst " else "") + "${Fmt.kmh(wind.speed)} ${Fmt.speedU}",
                 TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Color.White))
             val pad = 4.dp.toPx()
