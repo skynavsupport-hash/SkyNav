@@ -510,11 +510,8 @@ fun FlyScreen(
     // 200 m above (or not clear at all), and goes away 15 s after the hill is behind you or you
     // start circling – the rest of the flight the screen stays free for the map and instruments.
     // The simulator follows the layer as a real flight does (it used to show it with the layer off too).
-    // the side view shows the airspace the map shows: none with the Airspace layer off, only the classes ticked
-    val sideAir = remember(airspace, layers.airspace, settings.airspaceClasses) {
-        if (!layers.airspace) emptyList() else settings.airspaceClasses.let { c -> airspace.filter { it.cls in c } }
-    }
-    val (sideCalc, sideH) = rememberSideView(data, sideAir, app.terrain, settings, layers.sideView, editing)
+    // no airspace in the side view: terrain and glide only (airspace has its own alerts, Dec 2026)
+    val (sideCalc, sideH) = rememberSideView(data, emptyList(), app.terrain, settings, layers.sideView, editing)
     // ---- Instrument tiles (between the top bar and the bottom controls)
     @Composable fun Tiles(modifier: Modifier, topRoom: androidx.compose.ui.unit.Dp = 0.dp) = FreeTiles(
         d = data, layout = pagesShown, profile = profile, editing = editing,

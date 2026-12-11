@@ -726,9 +726,8 @@ final class FlightEngine: ObservableObject {
     /// The side view's profile, worked out off the main thread every 2 s while its layer is on.
     private func updateSideView() {
         guard settings.layer(.sideView) else { if sideView != nil { sideView = nil }; return }
-        // the airspace the map shows: none with the Airspace layer off, only the classes ticked
-        let shownClasses = Set(settings.airspaceClasses)
-        let d = data, air = settings.layer(.airspace) ? airspaceList.filter { shownClasses.contains($0.cls) } : [], glide = max(settings.arrivalGlide, 2), auto = settings.sideViewAuto
+        // no airspace in the side view: terrain and glide only (airspace has its own alerts, Dec 2026)
+        let d = data, air: [Airspace] = [], glide = max(settings.arrivalGlide, 2), auto = settings.sideViewAuto
         flightQueue.async {
             let r = SideViewData.companion.compute(d: d, airspace: air, ground: self.computer.ground, airGlide: glide)
             DispatchQueue.main.async {
