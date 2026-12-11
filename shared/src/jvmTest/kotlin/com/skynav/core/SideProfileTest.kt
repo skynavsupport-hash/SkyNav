@@ -38,6 +38,12 @@ class SideProfileTest {
         assertEquals(43.0, r.clearance!!, 10.0)
     }
 
+    @Test fun aHillFurtherOnDoesntMakeTheLandingShort() {
+        // 650 m over the 600 m plain at L/D 5: down at ~250 m; the ridge at 2.8 km is far beyond that
+        val r = SideProfile.compute(18.7, 73.4, 0.0, 4000.0, 650.0, 5.0, ridge, emptyList(), samples = 81)
+        assertEquals(250.0, r.landsAtM!!, 60.0)
+    }
+
     @Test fun onlyTheTerrainUpToTheTargetCounts() {
         // 1000 − 3000/8 = 625 m over the 600 m ground at the turnpoint; beyond it the line goes into the ground
         val r = SideProfile.compute(18.7, 73.4, 0.0, 8000.0, 1000.0, 8.0, flat, emptyList(), samples = 81, targetM = 3000.0, targetName = "TP1")

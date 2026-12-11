@@ -106,7 +106,9 @@ object SideProfile {
             if (g0 != null) {
                 var crestI = i0; var crestG: Double = g0
                 for (j in i0 until n) {
-                    if (dist[j] > imp + 2000) break
+                    // only the ground right where you'd touch down: a hill 1.5 km further on doesn't make it a slope
+                    // (Dec 2026 video: "Short by 680 m at 2.0 km" while landing on the flat before it)
+                    if (dist[j] > imp + 500) break
                     val g = gnd[j] ?: continue
                     if (g >= crestG) { crestG = g; crestI = j }
                 }
