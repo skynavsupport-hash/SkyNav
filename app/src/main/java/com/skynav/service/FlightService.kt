@@ -239,6 +239,17 @@ class FlightService : LifecycleService() {
         audio.volume = s.audioVolume
         audio.climbThreshold = s.climbThreshold.toDouble()
         audio.sinkThreshold = s.sinkThreshold.toDouble()
+        // and again whenever they're changed, also mid-flight (they used to wait for the next start; the iPhone app
+        // always applied them at once)
+        stopAudioListen?.invoke()
+        stopAudioListen = s.listen { k ->
+            if (k in setOf("audio", "volume", "climbThr", "sinkThr")) handler.post {
+                audio.enabled = s.audioEnabled
+                audio.volume = s.audioVolume
+                audio.climbThreshold = s.climbThreshold.toDouble()
+                audio.sinkThreshold = s.sinkThreshold.toDouble()
+            }
+        }
 
         handler.post {
             computer.ground = app.terrain
@@ -1091,7 +1102,10 @@ class FlightService : LifecycleService() {
         getSystemService(android.app.NotificationManager::class.java).notify(NOTIF_ID, notification(text))
     }
 
+    private var stopAudioListen: (() -> Unit)? = null
+
     override fun onDestroy() {
+        stopAudioListen?.invoke(); stopAudioListen = null
         FlyQuiet.stop(applicationContext)
         handler.removeCallbacks(demoTick)
         demo = null

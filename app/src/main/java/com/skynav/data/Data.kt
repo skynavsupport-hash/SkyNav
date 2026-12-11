@@ -131,6 +131,12 @@ class AppDatabase private constructor(ctx: Context) :
 /** Small key-value settings. SharedPreferences is plenty and adds no dependency. */
 class Settings(ctx: Context) {
     private val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    /** [onChange] with the key of each setting changed from now on; call the result to stop. */
+    fun listen(onChange: (String) -> Unit): () -> Unit {
+        val l = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, k -> if (k != null) onChange(k) }
+        p.registerOnSharedPreferenceChangeListener(l)
+        return { p.unregisterOnSharedPreferenceChangeListener(l) }
+    }
 
     var pilotName: String
         get() = p.getString("pilot", "") ?: ""
