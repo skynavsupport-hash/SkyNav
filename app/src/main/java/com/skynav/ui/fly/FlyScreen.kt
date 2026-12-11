@@ -189,7 +189,9 @@ fun FlyScreen(
     val splitW = conf.screenWidthDp / 2f; val splitH = (conf.screenHeightDp - 16).toFloat()
     // the portrait pages spread over the whole panel (no map between them there)
     val adaptedSplit = remember(pages) { fitPanel(pages) }
-    val splitPage = remember(profile) { mutableIntStateOf(profile.startPage) }
+    // the page last chosen there, kept (not switched by loading or clearing a task)
+    val splitPage = remember { mutableIntStateOf(ctx.getSharedPreferences("skynav_ui", android.content.Context.MODE_PRIVATE)
+        .getInt("lastPageSplit", profile.startPage)) }
     val pagesShown = if (split) pagesSplit ?: adaptedSplit else if (isLand) pagesLand ?: adapted else pages
     // pages arranged before landscape had its own: they're the pilot's portrait pages (never overwritten from landscape)
     // (checked once only: after that, portrait pages that followed landscape ones aren't the pilot's own and keep following)

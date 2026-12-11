@@ -455,7 +455,7 @@ private val XC_PAGE = listOf(
 /** The standard two pages: 1 = Task, 2 = XC. */
 fun standardPages(): PageLayout = listOf(TASK_PAGE, XC_PAGE)
 
-/** Which page to open on: Task when a task is selected to fly, XC otherwise. */
+/** The standard layouts. [startPage]: the page a first start opens on (after that, the one the pilot last chose). */
 enum class LayoutProfile(val label: String, val startPage: Int) {
     TASK("Task", 0), XC("XC", 1);
     fun defaults(): PageLayout = standardPages()
@@ -519,10 +519,15 @@ fun FreeTiles(
     topRoom: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val ctx0 = androidx.compose.ui.platform.LocalContext.current
-    val ownPage = remember(profile) { mutableIntStateOf(profile.startPage) }
+    // The page the pilot last chose, kept (also over a restart), task or not: the Task and XC pages are only the starting
+    // layout, pilots have their own pages for their own reasons (Dec 2026). A first start opens on the profile's page.
+    val uiPrefs = remember { ctx0.getSharedPreferences("skynav_ui", android.content.Context.MODE_PRIVATE) }
+    val pageKey = if (pageState != null) "lastPageSplit" else "lastPage"
+    val ownPage = remember { mutableIntStateOf(uiPrefs.getInt("lastPage", profile.startPage)) }
     // new tiles: 8×10 in landscape (not the split screen's panel), 16×4 in portrait
     val wideNow = !cardEdge && androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
     var page by (pageState ?: ownPage)
+    LaunchedEffect(page) { uiPrefs.edit().putInt(pageKey, page).apply() }
     var work by remember(layout, editing) { mutableStateOf(layout) }
     val pagesNow = if (editing) work else layout
     if (page >= pagesNow.size) page = (pagesNow.size - 1).coerceAtLeast(0)

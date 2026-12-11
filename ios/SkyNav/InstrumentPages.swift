@@ -188,7 +188,8 @@ struct InstrumentPagesView: View {
     var fullScreen = false
     @EnvironmentObject var engine: FlightEngine
     @ObservedObject private var settings = AppSettings.shared
-    @State private var page = 0
+    /// The page last chosen, kept (also over a restart), task or not: the Task and XC pages are only the starting layout.
+    @AppStorage("lastPage") private var page = 0
     @State private var editing = false
     @State private var work: [[TileSpec]] = []
     @State private var selected: Int?
@@ -265,7 +266,7 @@ struct InstrumentPagesView: View {
             .onAppear { land = geo.size.width > geo.size.height }
             .onChange(of: geo.size) { sz in
                 let l = sz.width > sz.height
-                if l != land { land = l; page = 0; if editing { editing = false; clearSel() } }
+                if l != land { land = l; if editing { editing = false; clearSel() } }   // the page stays (shown within range)
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText, .text, .data]) { r in
