@@ -570,7 +570,7 @@ fun FlightMap(
     // (sinking air, the turns of the approach). Worked out off the main thread, about once a second.
     // the simulator follows the layers as a real flight does (FAI areas, landing zone: only when their layer is on)
     val demoOn by com.skynav.service.FlightRepository.demo.collectAsStateWithLifecycle()
-    // On a hill (the ground within 500 m rises or falls 100 m or more) there's no landing zone: low there you're soaring
+    // On a hill (the ground under you 50 m or more above the lowest within 500 m) there's no landing zone: low there you're soaring
     // the slope or working a thermal off it. Checked every ~50 m of movement, off the main thread.
     val terrainRef = (context.applicationContext as com.skynav.SkyNavApp).terrain
     val onHills by LandingHills.on

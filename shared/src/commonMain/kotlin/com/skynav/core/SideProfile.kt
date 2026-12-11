@@ -176,15 +176,19 @@ object SideProfile {
     }
 
     /**
-     * On a hill, not over flat ground: the terrain within [radius] m of you, all round, rises or falls by at least [relief] m
-     * (17 points: here and two rings of 8). The landing zone (fields within glide, the zoom to them) stays off there:
-     * low on a hill you're soaring the slope or working a thermal off it, not choosing a field. [wasHills] gives it
-     * a margin (on at [relief], off again 20 m below) so it doesn't flicker. Null: the terrain isn't loaded yet.
+     * On a hill, not over flat ground: the ground under you stands at least [relief] m above the lowest ground within
+     * [radius] m (17 points: here and two rings of 8). The landing zone (fields within glide, the zoom to them, the
+     * satellite map) stays off there: low on a slope or a ridge top you're soaring or working a thermal off it, not
+     * choosing a field. Over the flat at the foot of a hill the ground under you is about the lowest around, so the
+     * landing zone shows (Dec 2026: it used to go by all the relief around, and stayed off down to 17 m near Kamshet's
+     * hill). [wasHills] gives it a margin (on at [relief], off again 20 m below) so it doesn't flicker.
+     * Null: the terrain isn't loaded yet.
      */
     fun onHills(ground: GroundElevation, lat: Double, lon: Double, wasHills: Boolean = false,
-                radius: Double = 500.0, relief: Double = 100.0): Boolean? {
-        var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE; var n = 0
-        fun add(la: Double, lo2: Double) { ground.at(la, lo2)?.let { lo = minOf(lo, it); hi = maxOf(hi, it); n++ } }
+                radius: Double = 500.0, relief: Double = 50.0): Boolean? {
+        val here = ground.at(lat, lon) ?: return null
+        var lo = Double.MAX_VALUE; var n = 0
+        fun add(la: Double, lo2: Double) { ground.at(la, lo2)?.let { lo = minOf(lo, it); n++ } }
         add(lat, lon)
         val mLat = 1.0 / 111_195.0
         val mLon = 1.0 / (111_195.0 * kotlin.math.cos(lat * kotlin.math.PI / 180.0).coerceAtLeast(0.01))
@@ -193,7 +197,7 @@ object SideProfile {
             add(lat + kotlin.math.cos(a) * r * mLat, lon + kotlin.math.sin(a) * r * mLon)
         }
         if (n < 9) return null
-        return hi - lo >= (if (wasHills) relief - 20 else relief)
+        return here - lo >= (if (wasHills) relief - 20 else relief)
     }
 
     fun autoRange(agl: Double?, groundGlide: Double): Double {

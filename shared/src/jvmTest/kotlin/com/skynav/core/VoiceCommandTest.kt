@@ -78,11 +78,17 @@ class HillAheadTest {
         // a slope rising 75 m in 500 m to the east (and falling 75 m to the west)
         val slope = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.15 }
         assertEquals(true, SideProfile.onHills(slope, 18.76, 73.55))
-        // 95 m of relief within 500 m: off when coming from flat, still on when already on hills (margin)
+        // 45 m above the lowest ground within 500 m: off when coming from flat, still on when already on hills (margin)
         val gentle = GroundElevation { _, lon -> 600.0 + (lon - 73.55) * 111_195.0 * 0.09 }
         assertEquals(false, SideProfile.onHills(gentle, 18.76, 73.55))
         assertEquals(true, SideProfile.onHills(gentle, 18.76, 73.55, wasHills = true))
         assertEquals(null, SideProfile.onHills(GroundElevation { _, _ -> null }, 18.76, 73.55))
+        // at the foot of a hill: flat to the west, rising steeply east of here: not on the hill (fields are here)
+        val foot = GroundElevation { _, lon -> 600.0 + maxOf(0.0, (lon - 73.55) * 111_195.0 * 0.4) }
+        assertEquals(false, SideProfile.onHills(foot, 18.76, 73.55))
+        // a ridge top: falling away on both sides
+        val top = GroundElevation { _, lon -> 900.0 - kotlin.math.abs(lon - 73.55) * 111_195.0 * 0.3 }
+        assertEquals(true, SideProfile.onHills(top, 18.76, 73.55))
     }
 }
 
